@@ -7,13 +7,16 @@ import { requireUser } from "@/lib/auth";
 import { geocode } from "@/lib/geo";
 import { HOUSE_TYPES, STRUCTURES } from "@/lib/constants";
 import { optStr, str } from "@/lib/util";
+import { fillRegion } from "@/lib/address";
 
 export async function saveHome(_: { error?: string } | undefined, fd: FormData) {
   const user = await requireUser();
-  const address = str(fd, "address");
-  const sido = str(fd, "sido");
-  const sigungu = str(fd, "sigungu");
-  const village = str(fd, "village");
+  const { address, sido, sigungu, village } = fillRegion({
+    address: str(fd, "address"),
+    sido: str(fd, "sido"),
+    sigungu: str(fd, "sigungu"),
+    village: str(fd, "village"),
+  });
   const houseType = str(fd, "houseType");
   const structure = str(fd, "structure") || "unknown";
   if (!address || !sigungu) return { error: "주소를 골라 주세요" };
