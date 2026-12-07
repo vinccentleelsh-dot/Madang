@@ -21,7 +21,7 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
     .from(schema.shareCards)
     .where(and(eq(schema.shareCards.homeId, home.id), gt(schema.shareCards.expiresAt, new Date())))
     .orderBy(desc(schema.shareCards.createdAt));
-  const base = process.env.APP_URL ?? "";
+  const base = process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
   const fresh = token ? cards.find((c) => c.token === token) : null;
   const freshProducts = fresh?.productIds.length ? await db.select().from(schema.products).where(inArray(schema.products.id, fresh.productIds)) : [];
 
