@@ -1,0 +1,132 @@
+import Link from "next/link";
+import { and, eq, like } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { requireHome } from "@/lib/auth";
+import { tasksForMonth } from "@/lib/tasks";
+import { CHECKLISTS, seasonOf } from "@/content/season";
+import { CARE_LABEL, SPECIES } from "@/content/plants";
+import { Header } from "@/components/ui";
+import { TaskRow } from "@/components/TaskRow";
+import { cn, nowKST, todayKST } from "@/lib/util";
+import { addCustomTask, toggleCheck } from "./actions";
+
+export default async function CarePage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
+  const { home } = await requireHome();
+  const now = nowKST();
+  const { m } = await searchParams;
+  const [year, month] = m && /^\d{4}-\d{2}$/.test(m) ? m.split("-").map(Number) : [now.year, now.month];
+  const tasks = await tasksForMonth(home, year, month);
+  const today = todayKST();
+  const season = seasonOf(month);
+  const checkYear = month <= 2 ? year - 1 : year; // 겨울(12~2월)은 시작 연도로 묶음
+  const prefix = `${season.key}-${checkYear}:`;
+  const db = await getDb();
+  const checked = new Set(
+    (await db.select({ k: schema.checkDone.itemKey }).from(schema.checkDone).where(and(eq(schema.checkDone.homeId, home.id), like(schema.checkDone.itemKey, `${prefix}%`)))).map((r) => r.k),
+  );
+  const items = CHECKLISTS[season.key];
+  const doneCount = items.filter((i) => checked.has(prefix + i.key)).length;
+  const plants = await db.select().from(schema.plants).where(eq(schema.plants.homeId, home.id));
+  const months = [-1, 0, 1, 2].map((d) => {
+    const dt = new Date(Date.UTC(now.year, now.month - 1 + d, 1));
+    return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1 };
+  });
+  const left = tasks.filter((t) => !t.done).length;
+
+  return (
+    <>
+      <Header title="집 관리" />
+      <main className="space-y-5 p-4">
+        <div className="flex gap-2">
+          {months.map((x) => {
+            const on = x.y === year && x.m === month;
+            return (
+              <Link key={`${x.y}-${x.m}`} href={`/care?m=${x.y}-${String(x.m).padStart(2, "0")}`} className={cn(on ? "chip-on" : "chip", "flex-1 justify-center")}>
+                {x.m}월{x.y === now.year && x.m === now.month && " · 이번 달"}
+              </Link>
+            );
+          })}
+        </div>
+
+        <section>
+          <div className="mb-2 flex items-end justify-between">
+            <h2 className="section-title">{month}월 · {season.label} 할 일</h2>
+            <span className="text-[13px] text-mute">남은 일 {left}개</span>
+          </div>
+          <div className="card divide-y divide-line">
+            {tasks.map((t) => <TaskRow key={t.key} t={t} today={today} />)}
+            {tasks.length === 0 && <p className="p-4 text-[14px] text-mute">이 달엔 할 일이 없어요.</p>}
+          </div>
+          <details className="mt-2">
+            <summary className="cursor-pointer text-[14px] font-semibold text-moss-700">+ 할 일 직접 추가</summary>
+            <form action={addCustomTask} className="card mt-2 space-y-2 p-3">
+              <input name="title" className="input" placeholder="예: 데크 난간 나사 조이기" required />
+              <div className="flex gap-2">
+                <input name="dueDate" type="date" className="input" defaultValue={today} />
+                <button className="btn-primary shrink-0">추가</button>
+              </div>
+            </form>
+          </details>
+          <p className="mt-2 text-[12px] text-mute">완료하면 집 기록 타임라인에 자동으로 남아요. 중부지방 기준이에요.</p>
+        </section>
+
+        <section>
+          <div className="mb-2 flex items-end justify-between">
+            <h2 className="section-title">{season.label} 점검표</h2>
+            <span className="text-[13px] font-semibold text-moss-700">{doneCount} / {items.length}</span>
+          </div>
+          <div className="mb-2 h-2 overflow-hidden rounded-full bg-sand">
+            <div className="h-full bg-moss-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
+          </div>
+          <div className="card divide-y divide-line">
+            {items.map((i) => {
+              const on = checked.has(prefix + i.key);
+              return (
+                <form key={i.key} action={toggleCheck.bind(null, prefix + i.key)} className="flex gap-3 px-4 py-3">
+                  <button className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-2 text-[13px] text-white", on ? "border-moss-600 bg-moss-600" : "border-moss-300")} aria-label="점검 완료">
+                    {on && "✓"}
+                  </button>
+                  <div className={cn(on && "opacity-60")}>
+                    <p className="font-semibold">{i.title}</p>
+                    <p className="text-[13px] text-mute">{i.note}</p>
+                  </div>
+                </form>
+              );
+            })}
+          </div>
+        </section>
+
+        <section>
+          <div className="mb-2 flex items-end justify-between">
+            <h2 className="section-title">내 정원</h2>
+            <Link href="/care/plants" className="text-[13px] font-semibold text-moss-700">식물 관리 ›</Link>
+          </div>
+          {plants.length === 0 ? (
+            <Link href="/care/plants" className="card block p-4 text-[14px] text-mute">
+              🌳 소나무, 배롱나무, 잔디처럼 이름만 적으면 가지치기·방제·비료 시기를 할 일에 넣어 드려요.
+            </Link>
+          ) : (
+            <ul className="card divide-y divide-line">
+              {plants.map((p) => {
+                const sp = SPECIES.find((s) => s.key === p.speciesKey);
+                const next = sp?.care
+                  .map(([cm, k]) => ({ m: cm, k, d: (cm - month + 12) % 12 }))
+                  .sort((a, b) => a.d - b.d)[0];
+                return (
+                  <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                    <span className="text-2xl">{sp?.icon ?? "🌱"}</span>
+                    <div className="flex-1">
+                      <p className="font-semibold">{p.name}</p>
+                      <p className="text-[13px] text-mute">{p.location ?? "위치 미정"}</p>
+                    </div>
+                    {next && <span className="text-[12px] text-moss-700">다음: {next.m}월 {CARE_LABEL[next.k]}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </main>
+    </>
+  );
+}

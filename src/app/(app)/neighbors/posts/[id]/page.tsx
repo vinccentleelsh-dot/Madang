@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { requireHome } from "@/lib/auth";
+import { BOARDS, TOPICS, labelOf } from "@/lib/constants";
+import { Header, Thumb } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
+import { ago, distLabel, distanceKm, imgSrc } from "@/lib/util";
+import { addFromNeighbor } from "@/app/(app)/products/actions";
+import { addComment, deleteComment, deletePost, toggleLike } from "../../actions";
+
+export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
+  const { user, home } = await requireHome();
+  const { id } = await params;
+  const db = await getDb();
+  const [row] = await db
+    .select({ post: schema.posts, nickname: schema.users.nickname, village: schema.homes.village })
+    .from(schema.posts)
+    .innerJoin(schema.users, eq(schema.users.id, schema.posts.userId))
+    .leftJoin(schema.homes, eq(schema.homes.id, schema.posts.homeId))
+    .where(eq(schema.posts.id, id))
+    .limit(1);
+  if (!row) notFound();
+  const { post } = row;
+  const cmts = await db
+    .select({ c: schema.comments, nickname: schema.users.nickname })
+    .from(schema.comments)
+    .innerJoin(schema.users, eq(schema.users.id, schema.comments.userId))
+    .where(eq(schema.comments.postId, id))
+    .orderBy(asc(schema.comments.createdAt));
+  const [{ likes, liked }] = await db
+    .select({
+      likes: sql<number>`count(*)::int`,
+      liked: sql<boolean>`coalesce(bool_or(${schema.postLikes.userId} = ${user.id}), false)`,
+    })
+    .from(schema.postLikes)
+    .where(eq(schema.postLikes.postId, id));
+  const products = post.productIds.length
+    ? await db.select().from(schema.products).where(and(inArray(schema.products.id, post.productIds)))
+    : [];
+  const tag = post.board === "wanted" ? "찾아요" : labelOf(BOARDS, post.board);
+
+  return (
+    <>
+      <Header title={tag} back={post.board === "wanted" ? "/neighbors?tab=tools" : "/neighbors"} />
+      <main className="space-y-4 p-4">
+        <article className="space-y-3">
+          <p className="text-[12px] font-semibold text-moss-600">{tag}{post.topic && ` · ${labelOf(TOPICS, post.topic)}`}</p>
+          <h2 className="text-[21px] font-extrabold leading-snug">{post.title}</h2>
+          <p className="text-[13px] text-mute">{row.nickname} · {distLabel(distanceKm(home, post))} · {row.village} · {ago(post.createdAt)}</p>
+          <p className="whitespace-pre-wrap text-[16px] leading-relaxed">{post.body}</p>
+          {post.imageIds.map((i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={i} src={imgSrc(i)!} alt="" className="w-full rounded-2xl" />
+          ))}
+          {products.length > 0 && (
+            <div className="space-y-2">
+              <p className="label">글쓴이가 쓴 제품</p>
+              {products.map((p) => (
+                <div key={p.id} className="card flex items-center gap-3 p-3">
+                  <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} className="size-12" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{p.name}</p>
+                    <p className="truncate text-[12px] text-mute">{[p.spec, p.shop].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  {p.homeId !== home.id && (
+                    <form action={addFromNeighbor.bind(null, p.id)}>
+                      <SubmitButton className="btn-soft !px-3 !py-2 text-[13px]" pendingText="…">내 집에 담기</SubmitButton>
+                    </form>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center gap-3">
+            <form action={toggleLike.bind(null, id)}>
+              <button className={liked ? "chip-on" : "chip"}>👍 도움돼요 {likes}</button>
+            </form>
+            {post.userId === user.id && (
+              <form action={deletePost.bind(null, id)} className="ml-auto">
+                <button className="text-[13px] text-mute underline">글 지우기</button>
+              </form>
+            )}
+          </div>
+        </article>
+
+        <section className="space-y-2 border-t border-line pt-4">
+          <h3 className="font-bold">댓글 {cmts.length}</h3>
+          {cmts.map(({ c, nickname }) => (
+            <div key={c.id} className="card p-3">
+              <p className="text-[12px] text-mute">{nickname} · {ago(c.createdAt)}
+                {c.userId === user.id && (
+                  <form action={deleteComment.bind(null, c.id, id)} className="inline">
+                    <button className="ml-2 underline">지우기</button>
+                  </form>
+                )}
+              </p>
+              <p className="mt-1 whitespace-pre-wrap text-[15px]">{c.body}</p>
+            </div>
+          ))}
+          <form action={addComment.bind(null, id)} className="flex gap-2">
+            <input name="body" className="input" placeholder={post.board === "wanted" ? "가지고 있어요, 빌려드릴게요" : "댓글 남기기"} required />
+            <SubmitButton className="btn-primary shrink-0" pendingText="…">등록</SubmitButton>
+          </form>
+          {post.board === "wanted" && (
+            <Link href="/neighbors/tools/new" className="block text-center text-[13px] text-moss-700 underline">가지고 있다면 빌려주기 등록하기</Link>
+          )}
+        </section>
+      </main>
+    </>
+  );
+}

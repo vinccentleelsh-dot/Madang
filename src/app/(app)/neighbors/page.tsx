@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { requireHome } from "@/lib/auth";
+import { getFeed } from "@/lib/feed";
+import { visibleTools } from "@/lib/toolsQuery";
+import { BOARDS, NEIGHBOR_RADIUS_KM, TOOL_KINDS, labelOf } from "@/lib/constants";
+import { Empty, Header, Notice, Thumb } from "@/components/ui";
+import { PostCard } from "@/components/PostCard";
+import { cn, distLabel, imgSrc } from "@/lib/util";
+
+export default async function NeighborsPage({ searchParams }: { searchParams: Promise<{ tab?: string; board?: string; q?: string; kind?: string }> }) {
+  const { home } = await requireHome();
+  const { tab = "posts", board = "", q = "", kind = "" } = await searchParams;
+
+  return (
+    <>
+      <Header
+        title="이웃"
+        right={
+          <Link href={tab === "tools" ? "/neighbors/tools/new" : `/neighbors/posts/new${board ? `?board=${board}` : ""}`} className="btn-primary !px-3 !py-2 text-[14px]">
+            {tab === "tools" ? "+ 빌려주기" : "글쓰기"}
+          </Link>
+        }
+      />
+      <div className="grid grid-cols-2 border-b border-line bg-paper text-center text-[15px] font-semibold">
+        <Link href="/neighbors" className={cn("py-3", tab !== "tools" ? "border-b-2 border-moss-600 text-moss-700" : "text-mute")}>이웃 글</Link>
+        <Link href="/neighbors?tab=tools" className={cn("py-3", tab === "tools" ? "border-b-2 border-moss-600 text-moss-700" : "text-mute")}>공구 나눔</Link>
+      </div>
+      <main className="space-y-4 p-4">{tab === "tools" ? <Tools kind={kind} home={home} /> : <Posts board={board} q={q} home={home} />}</main>
+    </>
+  );
+}
+
+async function Posts({ board, q, home }: { board: string; q: string; home: Awaited<ReturnType<typeof requireHome>>["home"] }) {
+  const feed = await getFeed(home, { board: board || undefined, q: q || undefined });
+  return (
+    <>
+      <form>
+        <input name="q" defaultValue={q} className="input" placeholder="🔍 이웃 글 검색" />
+        {board && <input type="hidden" name="board" value={board} />}
+      </form>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <Link href="/neighbors" className={!board ? "chip-on" : "chip"}>전체</Link>
+        {BOARDS.map((b) => (
+          <Link key={b.value} href={`/neighbors?board=${b.value}`} className={board === b.value ? "chip-on" : "chip"}>{b.label}</Link>
+        ))}
+      </div>
+      <p className="text-[12px] text-mute">
+        동네 글은 {home.lat != null ? `${NEIGHBOR_RADIUS_KM}km 안` : `${home.sigungu}`} 이웃끼리만, 질문·자랑은 모든 단독주택 이웃이 봐요.
+      </p>
+      {feed.length === 0 ? (
+        <Empty icon="💬" title="아직 글이 없어요">첫 글을 남겨 보세요. 근처 이웃이 가입하면 바로 보여요.</Empty>
+      ) : (
+        <div className="space-y-2">{feed.map((r) => <PostCard key={r.post.id} r={r} />)}</div>
+      )}
+    </>
+  );
+}
+
+async function Tools({ kind, home }: { kind: string; home: Awaited<ReturnType<typeof requireHome>>["home"] }) {
+  const tools = await visibleTools(home, { kind: kind || undefined });
+  const wanted = await getFeed(home, { board: "wanted", limit: 3 });
+  const others = tools.filter((t) => !t.mine);
+  return (
+    <>
+      <div className="card bg-moss-600 p-4 text-white">
+        <p className="text-[13px] opacity-80">이웃 창고 · 집에서 약 {NEIGHBOR_RADIUS_KM}km</p>
+        <p className="mt-1 text-[18px] font-bold">빌릴 수 있는 장비 {others.filter((t) => !t.busy).length}개</p>
+        <p className="mt-1 text-[13px] opacity-80">무료 나눔, 사례는 자율이에요.</p>
+        <div className="mt-3 flex gap-2">
+          <Link href="/neighbors/tools/new" className="btn !bg-white !py-2 text-[14px] text-moss-700">+ 빌려주기 등록</Link>
+          <Link href="/neighbors/posts/new?board=wanted" className="btn !py-2 text-[14px] ring-1 ring-white/50">찾아요 글쓰기</Link>
+        </div>
+      </div>
+      <Link href="/neighbors/rentals" className="card flex items-center justify-between p-4 text-[15px]">
+        <span>📋 내 대여 (빌린 것·빌려준 것)</span>
+        <span className="text-mute">›</span>
+      </Link>
+      {wanted.length > 0 && (
+        <div className="space-y-2">
+          {wanted.map((w) => (
+            <Link key={w.post.id} href={`/neighbors/posts/${w.post.id}`} className="card block border-dashed p-3">
+              <p className="text-[12px] font-semibold text-sun">찾아요 · {distLabel(w.km)}</p>
+              <p className="font-semibold">{w.post.title}</p>
+              <p className="text-[12px] text-mute">답변 {w.comments}</p>
+            </Link>
+          ))}
+        </div>
+      )}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <Link href="/neighbors?tab=tools" className={!kind ? "chip-on" : "chip"}>전체</Link>
+        {TOOL_KINDS.map((k) => (
+          <Link key={k.value} href={`/neighbors?tab=tools&kind=${k.value}`} className={kind === k.value ? "chip-on" : "chip"}>{k.label}</Link>
+        ))}
+      </div>
+      {tools.length === 0 ? (
+        <Empty icon="🧰" title="아직 근처에 등록된 장비가 없어요">
+          사다리, 고압세척기, 예초기처럼 1년에 몇 번 쓰는 장비를 먼저 올려 보세요. 제품 기록에서 &lsquo;빌려줄 수 있음&rsquo;만 켜도 돼요.
+        </Empty>
+      ) : (
+        <ul className="grid grid-cols-2 gap-2">
+          {tools.map((t) => (
+            <li key={t.tool.id}>
+              <Link href={`/neighbors/tools/${t.tool.id}`} className="card block overflow-hidden">
+                <Thumb src={imgSrc(t.tool.imageId)} className="aspect-[4/3] w-full rounded-none" fallback="🧰" />
+                <div className="p-3">
+                  <p className="truncate font-semibold">{t.tool.name}</p>
+                  <p className="truncate text-[12px] text-mute">{t.mine ? "내 장비" : `${distLabel(t.km)} · ${t.village}`}</p>
+                  <p className="mt-1 text-[12px]">
+                    {t.busy ? <span className="text-sun">대여 중</span> : <span className="text-moss-700">빌릴 수 있음</span>}
+                    <span className="text-mute"> · {labelOf(TOOL_KINDS, t.tool.kind)}</span>
+                  </p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Notice>앱은 대여 당사자가 아니에요. 상태와 조건은 빌려주는 이웃과 직접 확인해 주세요.</Notice>
+    </>
+  );
+}
