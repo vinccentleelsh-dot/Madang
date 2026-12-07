@@ -17,16 +17,25 @@ export async function geocode(address: string, sigungu: string, village: string)
         if (d) return { lat: Number(d.y), lng: Number(d.x) };
       }
     }
-    for (const q of [village, sigungu.split(" ").pop() ?? ""].filter(Boolean)) {
+    const strip = (w: string) => {
+      const x = w.replace(/(특별자치시|특별자치도|광역시|특별시|시|군|구|읍|면|동|리)$/, "");
+      return x.length >= 2 ? x : w;
+    };
+    const key2 = (w: string) =>
+      w.replace(/^(충청|전라|경상)(북|남)도?/, (_, a: string, b: string) => ({ 충청: "충", 전라: "전", 경상: "경" })[a] + b).slice(0, 2);
+    const sidoKey = key2(sigungu.split(" ")[0] ?? "");
+    const words = [village.split(" ").pop() ?? "", ...sigungu.split(" ").slice(1).reverse(), sigungu.split(" ")[0] ?? ""].filter(Boolean);
+    const queries = [...new Set(words.flatMap((w) => [w, strip(w)]))];
+    for (const q of queries) {
       const r = await fetch(
-        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ko&countryCode=KR`,
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=ko&countryCode=KR`,
         { signal: AbortSignal.timeout(4000) },
       );
       if (!r.ok) continue;
       const j = await r.json();
-      const hit = j.results?.find((x: { admin2?: string; admin1?: string }) =>
-        sigungu ? [x.admin2, x.admin1].some((a) => a && sigungu.includes(a.replace(/(시|군|구)$/, ""))) : true,
-      ) ?? j.results?.[0];
+      const list: { latitude: number; longitude: number; admin1?: string }[] = j.results ?? [];
+      // 같은 시·도 안의 결과만 씀 (동명이인 지명 방지)
+      const hit = list.find((x) => !sidoKey || key2(x.admin1 ?? "") === sidoKey);
       if (hit) return { lat: hit.latitude, lng: hit.longitude };
     }
   } catch {
