@@ -5,6 +5,7 @@ import { useActionState, useRef, useState } from "react";
 import { HOUSE_TYPES, STRUCTURES } from "@/lib/constants";
 import { cn } from "@/lib/util";
 import { saveHome } from "./actions";
+import { fillRegion } from "@/lib/address";
 
 type Addr = { address: string; sido: string; sigungu: string; village: string };
 
@@ -103,9 +104,20 @@ export function OnboardingForm({
           </p>
         </div>
         <div className="mt-8">
-          <button type="button" className="btn-primary w-full" disabled={!addr.address || !addr.sigungu} onClick={() => setStep(2)}>
+          <button
+            type="button"
+            className="btn-primary w-full"
+            disabled={addr.address.trim().length < 4}
+            onClick={() => {
+              setAddr(fillRegion(addr));
+              setStep(2);
+            }}
+          >
             다음
           </button>
+          {addr.address.trim().length < 4 && (
+            <p className="mt-2 text-center text-[13px] text-mute">주소를 찾거나 적으면 다음으로 넘어갈 수 있어요</p>
+          )}
         </div>
       </div>
 
