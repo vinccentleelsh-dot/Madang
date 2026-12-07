@@ -1,0 +1,119 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useState, useTransition } from "react";
+import { ProductForm, type ProductInit } from "@/components/ProductForm";
+import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { createProduct, lookupBarcode, previewLink } from "../actions";
+import { cn } from "@/lib/util";
+
+type Mode = "link" | "barcode" | "quick";
+
+export function Composer({ initialMode = "link" }: { initialMode?: Mode }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [text, setText] = useState("");
+  const [filled, setFilled] = useState<{ init: ProductInit; note: string } | null>(null);
+  const [pending, start] = useTransition();
+  const [code, setCode] = useState("");
+  const [scanning, setScanning] = useState(false);
+
+  function fromLink(t = text) {
+    if (!t.trim()) return;
+    start(async () => {
+      const info = await previewLink(t);
+      setFilled({
+        init: { name: info.name, brand: info.brand, model: info.model, price: info.price, imageUrl: info.imageUrl, shop: info.shop, url: info.url },
+        note: info.ok ? "자동으로 채웠어요 · 고칠 수 있어요" : `${info.shop ?? "이 쇼핑몰"}은(는) 자동으로 못 읽었어요. 이름만 적어 주세요.`,
+      });
+    });
+  }
+
+  async function paste() {
+    try {
+      const t = await navigator.clipboard.readText();
+      setText(t);
+      fromLink(t);
+    } catch {
+      /* 권한 없으면 직접 붙여넣기 */
+    }
+  }
+
+  const onCode = useCallback((c: string) => {
+    setScanning(false);
+    setCode(c);
+    start(async () => {
+      const hit = await lookupBarcode(c);
+      setFilled({
+        init: { ...(hit ?? {}), barcode: c },
+        note: hit ? "이웃이 기록한 같은 바코드 제품이에요" : `바코드 ${c} · 처음 기록되는 제품이에요. 이름을 적어 주면 다음 이웃은 바로 채워져요.`,
+      });
+    });
+  }, []);
+
+  if (filled) {
+    return (
+      <div className="space-y-3">
+        <button className="text-[14px] text-mute" onClick={() => setFilled(null)}>‹ 다른 방법으로</button>
+        <ProductForm init={filled.init} action={createProduct} filledNote={filled.note} compact />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-sand p-1 text-[14px]">
+        {([
+          ["link", "🔗 링크"],
+          ["barcode", "▥ 바코드"],
+          ["quick", "✏️ 빠른 입력"],
+        ] as [Mode, string][]).map(([m, l]) => (
+          <button key={m} onClick={() => setMode(m)} className={cn("rounded-lg py-2 font-semibold", mode === m ? "bg-white shadow-sm" : "text-mute")}>{l}</button>
+        ))}
+      </div>
+
+      {mode === "link" && (
+        <div className="card space-y-3 p-4">
+          <p className="font-bold">쇼핑 링크 붙여넣기</p>
+          <p className="text-[14px] text-mute">산 곳의 상품 링크만 넣으면 제품명·가격·구매처가 채워져요. 앱의 &lsquo;공유 → 링크 복사&rsquo; 그대로 붙여도 돼요.</p>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="input" placeholder="https://..." />
+          <div className="flex gap-2">
+            <button type="button" className="btn-ghost" onClick={paste}>📋 붙여넣기</button>
+            <button type="button" className="btn-primary flex-1" disabled={!text.trim() || pending} onClick={() => fromLink()}>
+              {pending ? "읽는 중…" : "제품 정보 가져오기"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {mode === "barcode" && (
+        <div className="card space-y-3 p-4">
+          <p className="font-bold">바코드 찍기</p>
+          {scanning ? (
+            <BarcodeScanner onCode={onCode} />
+          ) : (
+            <button className="btn-primary w-full" onClick={() => setScanning(true)}>📷 카메라 켜기</button>
+          )}
+          <div className="flex gap-2">
+            <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" className="input" placeholder="또는 바코드 숫자 입력" />
+            <button className="btn-ghost" disabled={!code || pending} onClick={() => onCode(code)}>확인</button>
+          </div>
+        </div>
+      )}
+
+      {mode === "quick" && (
+        <div className="card p-4">
+          <ProductForm action={createProduct} compact />
+        </div>
+      )}
+
+      <Link href="/products/neighbors" className="card flex items-center gap-3 p-4 hover:border-moss-300">
+        <span className="text-2xl">🏘️</span>
+        <span className="flex-1">
+          <span className="block font-bold">이웃이 기록한 제품에서 찾기</span>
+          <span className="text-[13px] text-mute">근처 단독주택에서 많이 쓰는 제품이에요. 담으면 내 기록이 돼요.</span>
+        </span>
+        <span className="text-mute">›</span>
+      </Link>
+    </div>
+  );
+}

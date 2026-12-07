@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --color-moss-50: #eef5f1;
+  --color-moss-100: #d7e8de;
+  --color-moss-200: #b0d0bd;
+  --color-moss-300: #7fb196;
+  --color-moss-500: #3f8461;
+  --color-moss-600: #2f6b4f;
+  --color-moss-700: #255640;
+  --color-moss-800: #1c4132;
+  --color-paper: #f5f3ee;
+  --color-sand: #ebe7de;
+  --color-ink: #1f2420;
+  --color-mute: #6b716c;
+  --color-line: #e2ded4;
+  --color-warn: #b5542f;
+  --color-sun: #c98a1b;
+  --font-sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@utility card {
+    @apply rounded-2xl bg-white border border-line;
+  }
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-[15px] font-semibold transition active:scale-[0.98] disabled:opacity-50;
+  }
+
+@utility btn-primary {
+    @apply btn bg-moss-600 text-white hover:bg-moss-700;
+  }
+
+@utility btn-ghost {
+    @apply btn bg-white text-ink border border-line hover:bg-sand;
+  }
+
+@utility btn-soft {
+    @apply btn bg-moss-50 text-moss-700 hover:bg-moss-100;
+  }
+
+@utility input {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-3 text-[15px] outline-none focus:border-moss-500 focus:ring-2 focus:ring-moss-100;
+  }
+
+@utility label {
+    @apply mb-1.5 block text-[13px] font-semibold text-mute;
+  }
+
+@utility chip {
+    @apply inline-flex items-center rounded-full border border-line bg-white px-3 py-1.5 text-[13px] text-ink whitespace-nowrap;
+  }
+
+@utility chip-on {
+    @apply chip border-moss-600 bg-moss-600 text-white;
+  }
+
+@utility section-title {
+    @apply text-[17px] font-bold;
+  }
