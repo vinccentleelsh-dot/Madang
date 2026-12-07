@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { tasksForMonth, upcoming } from "@/lib/tasks";
 import { getWeather } from "@/lib/weather";
+import { geocode } from "@/lib/geo";
 import { getFeed } from "@/lib/feed";
 import { visibleTools } from "@/lib/toolsQuery";
 import { HOUSE_TYPES, STRUCTURES, labelOf } from "@/lib/constants";
@@ -13,6 +14,15 @@ import { cn, distLabel, imgSrc, nowKST, todayKST } from "@/lib/util";
 
 export default async function HomePage() {
   const { user, home } = await requireHome();
+  // 가입 때 위치를 못 찾았으면 한 번 더 찾아 저장 (날씨·이웃 거리용)
+  if (home.lat == null) {
+    const pos = await geocode(home.address, `${home.sido} ${home.sigungu}`, home.village);
+    if (pos) {
+      const db0 = await getDb();
+      await db0.update(schema.homes).set(pos).where(eq(schema.homes.id, home.id));
+      Object.assign(home, pos);
+    }
+  }
   const { year, month } = nowKST();
   const today = todayKST();
   const db = await getDb();
