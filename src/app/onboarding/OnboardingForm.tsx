@@ -63,7 +63,7 @@ export function OnboardingForm({
 
   return (
     <form action={action} className="flex min-h-[calc(100dvh-3.5rem)] flex-col p-5">
-      <Script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" strategy="afterInteractive" />
+      <Script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" strategy="afterInteractive" />
       <p className="text-[13px] font-semibold text-moss-600">{step} / 2</p>
 
       {/* 1단계: 주소 */}
