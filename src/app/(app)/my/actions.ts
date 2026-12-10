@@ -25,35 +25,6 @@ export async function saveDetails(fd: FormData) {
   redirect("/my");
 }
 
-export async function createComplex(fd: FormData) {
-  const { home } = await requireHome();
-  const name = str(fd, "complexName");
-  if (!name) return;
-  const code = randomBytes(4).toString("hex").toUpperCase();
-  const db = await getDb();
-  await db.update(schema.homes).set({ complexName: name.slice(0, 40), complexCode: code }).where(eq(schema.homes.id, home.id));
-  revalidatePath("/my");
-}
-
-export async function joinComplex(_: { error?: string } | undefined, fd: FormData) {
-  const { home } = await requireHome();
-  const code = str(fd, "code").toUpperCase();
-  const db = await getDb();
-  const [other] = await db.select().from(schema.homes).where(eq(schema.homes.complexCode, code)).limit(1);
-  if (!other) return { error: "초대 코드를 다시 확인해 주세요" };
-  await db.update(schema.homes).set({ complexName: other.complexName, complexCode: code }).where(eq(schema.homes.id, home.id));
-  revalidatePath("/my");
-  return {};
-}
-
-export async function leaveComplex() {
-  const { home } = await requireHome();
-  const db = await getDb();
-  await db.update(schema.homes).set({ complexName: null, complexCode: null }).where(eq(schema.homes.id, home.id));
-  await db.update(schema.tools).set({ scope: "neighborhood" }).where(eq(schema.tools.homeId, home.id));
-  revalidatePath("/my");
-}
-
 export async function addRecord(fd: FormData) {
   const { home } = await requireHome();
   const kind = str(fd, "kind");

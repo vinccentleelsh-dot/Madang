@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { desc, eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { requireOfficer } from "@/lib/complex";
+import { Header, Notice } from "@/components/ui";
+import { shortDate } from "@/lib/util";
+import { ImportUploader } from "./ImportUploader";
+
+export default async function ImportPage() {
+  const { complex } = await requireOfficer();
+  const db = await getDb();
+  const list = await db.select().from(schema.complexImports).where(eq(schema.complexImports.complexId, complex.id)).orderBy(desc(schema.complexImports.createdAt));
+  return (
+    <>
+      <Header title="카톡 대화 가져오기" back="/complex" />
+      <main className="space-y-5 p-4">
+        <Notice>
+          단톡방에 쌓인 공지, 투표, 업체, 공용 장비 위치, 올라온 파일, 답이 없던 질문을 찾아 후보로 보여 드려요.
+          빈 앱이 아니라 지난 기록을 담은 상태로 시작할 수 있어요.
+        </Notice>
+        <section className="card space-y-2 p-4 text-[14px]">
+          <p className="font-bold">대화 파일 받는 법</p>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>카카오톡에서 단톡방을 열고 오른쪽 위 ☰ 메뉴를 눌러요.</li>
+            <li>오른쪽 아래 ⚙️ 설정 → &lsquo;대화 내용 내보내기&rsquo;를 눌러요.</li>
+            <li>&lsquo;텍스트만 보내기&rsquo;를 골라 휴대폰에 저장하거나 나에게 보내요.</li>
+            <li>아래 버튼으로 그 .txt 파일을 골라요.</li>
+          </ol>
+          <p className="text-[12px] text-mute">대화 원문은 이 휴대폰 안에서만 읽고 서버에 올리지 않아요. 가린 후보 중 운영진이 고른 것만 저장돼요.</p>
+        </section>
+        <ImportUploader />
+        {list.length > 0 && (
+          <section className="space-y-2">
+            <h3 className="section-title">가져온 대화</h3>
+            <ul className="card divide-y divide-line">
+              {list.map((imp) => {
+                const left = imp.candidates.filter((c) => c.status === "new").length;
+                const added = imp.candidates.filter((c) => c.status === "added").length;
+                return (
+                  <li key={imp.id}>
+                    <Link href={`/complex/import/${imp.id}`} className="flex items-center gap-2 px-4 py-3">
+                      <span className="flex-1">
+                        <span className="block font-semibold">{imp.label || "대화방"}</span>
+                        <span className="text-[13px] text-mute">{shortDate(imp.createdAt)} · 넣음 {added} · 남은 후보 {left}</span>
+                      </span>
+                      <span>›</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+      </main>
+    </>
+  );
+}

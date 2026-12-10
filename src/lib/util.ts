@@ -67,3 +67,8 @@ export function optInt(fd: FormData, k: string) {
   const v = str(fd, k).replace(/[^\d]/g, "");
   return v === "" ? null : Number(v);
 }
+
+/** 오늘부터 n일 뒤 날짜 (YYYY-MM-DD, 한국 시간) */
+export function daysFromToday(n: number) {
+  return todayKST(new Date(Date.now() + n * 864e5));
+}

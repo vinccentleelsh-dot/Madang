@@ -1,0 +1,30 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { shortDate } from "@/lib/util";
+
+export const metadata = { robots: { index: false } };
+
+/** 단톡방에 붙인 공지 링크: 로그인 없이 그 공지 하나만 보여 줍니다. */
+export default async function SharedNotice({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const db = await getDb();
+  const [row] = await db
+    .select({ n: schema.complexNotices, name: schema.complexes.name })
+    .from(schema.complexNotices)
+    .innerJoin(schema.complexes, eq(schema.complexes.id, schema.complexNotices.complexId))
+    .where(eq(schema.complexNotices.shareToken, token))
+    .limit(1);
+  if (!row) notFound();
+  const { n, name } = row;
+  return (
+    <main className="mx-auto max-w-[480px] space-y-4 p-5">
+      <p className="text-[14px] font-semibold text-moss-700">📢 {name} 공지</p>
+      <h1 className="text-[24px] font-extrabold leading-snug">{n.title}</h1>
+      <p className="text-[14px] text-mute">{shortDate(n.sourceDate ?? n.createdAt)}</p>
+      <p className="whitespace-pre-wrap text-[18px] leading-relaxed">{n.body}</p>
+      <Link href="/complex" className="btn-soft w-full">단지 앱에서 다른 공지 보기</Link>
+    </main>
+  );
+}

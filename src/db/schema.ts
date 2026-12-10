@@ -346,3 +346,251 @@ export const notifications = pgTable(
   },
   (t) => [index("notifications_user_idx").on(t.userId, t.createdAt)],
 );
+
+// ── 단지 (가입 승인형 단지 공간) ───────────────────────────
+export type ComplexAccount = { label: string; bank: string; number: string; holder: string; fund?: string };
+export type ComplexFund = { key: string; name: string };
+
+export const complexes = pgTable("complexes", {
+  id: id(),
+  code: text("code").notNull().unique(), // 초대 코드 (homes.complex_code와 같은 값)
+  name: text("name").notNull(),
+  createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+  households: integer("households").notNull().default(0), // 입주 세대 수 (세대당 부담액 계산)
+  lots: integer("lots").notNull().default(0), // 전체 필지 수
+  funds: jsonb("funds")
+    .$type<ComplexFund[]>()
+    .notNull()
+    .default([
+      { key: "residents", name: "입주민 관리비" },
+      { key: "union", name: "조합 관리비" },
+    ]),
+  feeGuide: text("fee_guide"), // 관리비 납부 안내 (무엇을 언제 얼마)
+  accounts: jsonb("accounts").$type<ComplexAccount[]>().notNull().default([]),
+  createdAt: createdAt(),
+});
+
+// 필지·세대: 번지·지번·도로명·별명 (미입주 필지 포함)
+export const complexUnits = pgTable(
+  "complex_units",
+  {
+    id: id(),
+    complexId: text("complex_id")
+      .notNull()
+      .references(() => complexes.id, { onDelete: "cascade" }),
+    lotNo: text("lot_no").notNull().default(""), // 필지 번호 (예: 33)
+    jibun: text("jibun").notNull().default(""), // 지번 (예: 499-15)
+    road: text("road").notNull().default(""), // 도로명 (예: 밀마루2길 6)
+    alias: text("alias").notNull().default(""), // 별명 (예: 초록이네)
+    occupied: boolean("occupied").notNull().default(true),
+    contactKnown: boolean("contact_known").notNull().default(true),
+    memo: text("memo"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("complex_units_idx").on(t.complexId)],
+);
+
+export const complexMembers = pgTable(
+  "complex_members",
+  {
+    id: id(),
+    complexId: text("complex_id")
+      .notNull()
+      .references(() => complexes.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    homeId: text("home_id")
+      .notNull()
+      .references(() => homes.id, { onDelete: "cascade" }),
+    unitId: text("unit_id").references(() => complexUnits.id, { onDelete: "set null" }),
+    role: text("role").notNull().default("member"), // leader | officer | member
+    title: text("title"), // 회장 · 총무 · 시설관리인 등
+    resident: boolean("resident").notNull().default(true), // false = 미입주 필지 소유자
+    status: text("status").notNull().default("pending"), // pending | approved
+    note: text("note"), // 가입 요청 때 남긴 말 (번지 등)
+    createdAt: createdAt(),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("complex_members_uniq").on(t.complexId, t.userId), index("complex_members_user_idx").on(t.userId)],
+);
+
+export const complexNotices = pgTable(
+  "complex_notices",
+  {
+    id: id(),
+    complexId: text("complex_id")
+      .notNull()
+      .references(() => complexes.id, { onDelete: "cascade" }),
+    authorId: text("author_id").references(() => users.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    audience: text("audience").notNull().default("all"), // all | residents
+    pinned: boolean("pinned").notNull().default(false),
+    forNewcomers: boolean("for_newcomers").notNull().default(false), // 새로 온 세대가 꼭 읽을 공지
+    shareToken: text("share_token").unique(), // 단톡방 공유 링크 (로그인 없이 이 공지만)
+    sourceDate: date("source_date"), // 카톡에서 가져온 경우 원래 날짜
+    createdAt: createdAt(),
+  },
+  (t) => [index("complex_notices_idx").on(t.complexId, t.createdAt)],
+);
+
+export const complexNoticeReads = pgTable(
+  "complex_notice_reads",
+  {
+    noticeId: text("notice_id")
+      .notNull()
+      .references(() => complexNotices.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    readAt: timestamp("read_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("complex_notice_reads_uniq").on(t.noticeId, t.userId)],
+);
+
+// 단지 백과·업체 수첩·공용 장비·자료실·할 일
+export const complexItems = pgTable(
+  "complex_items",
+  {
+    id: id(),
+    complexId: text("complex_id")
+      .notNull()
+      .references(() => complexes.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // wiki | vendor | equipment | doc | todo
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    fields: jsonb("fields").$type<Record<string, string>>().notNull().default({}),
+    status: text("status"), // todo: open|done · doc: have|missing|elsewhere|outdated · equipment: in|out
+    dueDate: date("due_date"),
+    imageIds: jsonb("image_ids").$type<string[]>().notNull().default([]),
+    source: text("source").notNull().default("manual"), // manual | import
+    sourceDate: date("source_date"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("complex_items_idx").on(t.complexId, t.kind)],
+);
+
+// 안건: 제안 → 견적 → 투표 → 결정 → 진행 → 완료
+export const complexAgendas = pgTable(
+  "complex_agendas",
+  {
+    id: id(),
+    complexId: text("complex_id")
+      .notNull()
+      .references(() => complexes.id, { onDelete: "cascade" }),
+    authorId: text("author_id").references(() => users.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    stage: text("stage").notNull().default("proposed"), // proposed | quotes | voting | decided | doing | done | rejected
+    fundKey: text("fund_key"), // 어느 돈에서 쓰는지
+    payers: text("payers").notNull().default("households"), // households(입주 세대) | lots(전체 필지)
+    budget: integer("budget"), // 예상 비용
+    decision: text("decision"),
+    votesYes: integer("votes_yes"),
+    votesNo: integer("votes_no"),
+    decidedAt: date("decided_at"),
+    finalAmount: integer("final_amount"),
+    vendor: text("vendor"),
+    warrantyUntil: date("warranty_until"),
+    source: text("source").notNull().default("manual"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("complex_agendas_idx").on(t.complexId, t.createdAt)],
+);
+
+export const complexQuotes = pgTable(
+  "complex_quotes",
+  {
+    id: id(),
+    agendaId: text("agenda_id")
+      .notNull()
+      .references(() => complexAgendas.id, { onDelete: "cascade" }),
+    vendor: text("vendor").notNull(),
+    amount: integer("amount").notNull(),
+    includes: text("includes").notNull().default(""), // 쉼표로 나눈 포함 항목
+    note: text("note"),
+    chosen: boolean("chosen").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("complex_quotes_idx").on(t.agendaId)],
+);
+
+// 세대당 한 표 (집 기준)
+export const complexVotes = pgTable(
+  "complex_votes",
+  {
+    id: id(),
+    agendaId: text("agenda_id")
+      .notNull()
+      .references(() => complexAgendas.id, { onDelete: "cascade" }),
+    homeId: text("home_id")
+      .notNull()
+      .references(() => homes.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    choice: text("choice").notNull(), // yes | no
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("complex_votes_uniq").on(t.agendaId, t.homeId)],
+);
+
+// 공개 장부: 앱은 돈을 보내거나 보관하지 않고 기록만 합니다.
+export const complexLedger = pgTable(
+  "complex_ledger",
+  {
+    id: id(),
+    complexId: text("complex_id")
+      .notNull()
+      .references(() => complexes.id, { onDelete: "cascade" }),
+    fundKey: text("fund_key").notNull(),
+    date: date("date").notNull(),
+    kind: text("kind").notNull(), // in | out
+    amount: integer("amount").notNull(),
+    title: text("title").notNull(),
+    memo: text("memo"),
+    imageIds: jsonb("image_ids").$type<string[]>().notNull().default([]), // 영수증
+    agendaId: text("agenda_id").references(() => complexAgendas.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("complex_ledger_idx").on(t.complexId, t.date)],
+);
+
+// 필지별 연 관리비 납부 (운영진만 표시, 본인은 자기 필지만, 나머지는 개수만)
+export const complexDues = pgTable(
+  "complex_dues",
+  {
+    id: id(),
+    complexId: text("complex_id")
+      .notNull()
+      .references(() => complexes.id, { onDelete: "cascade" }),
+    unitId: text("unit_id")
+      .notNull()
+      .references(() => complexUnits.id, { onDelete: "cascade" }),
+    year: integer("year").notNull(),
+    amount: integer("amount"),
+    paidAt: date("paid_at"),
+    memo: text("memo"),
+  },
+  (t) => [uniqueIndex("complex_dues_uniq").on(t.unitId, t.year)],
+);
+
+// 카톡 대화 가져오기: 원문은 저장하지 않고 가린 후보만
+export const complexImports = pgTable("complex_imports", {
+  id: id(),
+  complexId: text("complex_id")
+    .notNull()
+    .references(() => complexes.id, { onDelete: "cascade" }),
+  userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+  label: text("label").notNull().default(""),
+  stats: jsonb("stats").$type<Record<string, string | number>>().notNull().default({}),
+  candidates: jsonb("candidates")
+    .$type<{ key: string; kind: string; title: string; body: string; date: string; amount?: number; due?: string; masked?: boolean; status: "new" | "added" | "skipped" }[]>()
+    .notNull()
+    .default([]),
+  createdAt: createdAt(),
+});
