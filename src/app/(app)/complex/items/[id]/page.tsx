@@ -25,7 +25,6 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
       <main className="space-y-4 p-4">
         <div className="flex flex-wrap gap-1.5">
           {kind === "doc" && it.status && <Badge>{labelOf(DOC_STATUS, it.status)}</Badge>}
-          {it.source === "import" && <Badge className="bg-sand text-mute">카톡 대화에서 가져옴{it.sourceDate && ` · ${shortDate(it.sourceDate)}`}</Badge>}
         </div>
         <h2 className={cn("text-[22px] font-extrabold leading-snug", it.status === "done" && "text-mute line-through")}>{meta.icon} {it.title}</h2>
 
