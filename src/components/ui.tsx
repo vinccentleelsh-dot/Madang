@@ -45,3 +45,6 @@ export function Badge({ children, className }: { children: React.ReactNode; clas
 export function Notice({ children }: { children: React.ReactNode }) {
   return <p className="rounded-xl bg-sand px-3.5 py-3 text-[13px] leading-relaxed text-mute">{children}</p>;
 }
+
+/** 숨긴 라디오·체크박스를 감싼 label에 쓰는 칩 스타일 */
+export const RADIO_CHIP = "chip cursor-pointer has-[:checked]:border-moss-600 has-[:checked]:bg-moss-600 has-[:checked]:text-white";

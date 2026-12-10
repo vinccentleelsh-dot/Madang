@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { DOC_STATUS, ITEM_KINDS, type ItemKind, requireMember } from "@/lib/complex";
+import { labelOf } from "@/lib/constants";
+import { Badge, Empty, Header } from "@/components/ui";
+import { cn, shortDate, todayKST } from "@/lib/util";
+
+export default async function ItemsPage({ searchParams }: { searchParams: Promise<{ kind?: string; q?: string; all?: string }> }) {
+  const { complex } = await requireMember();
+  const sp = await searchParams;
+  const kind = (ITEM_KINDS.some((k) => k.value === sp.kind) ? sp.kind : "wiki") as ItemKind;
+  const q = sp.q ?? "";
+  const meta = ITEM_KINDS.find((k) => k.value === kind)!;
+  const db = await getDb();
+  const list = await db
+    .select()
+    .from(schema.complexItems)
+    .where(and(
+      eq(schema.complexItems.complexId, complex.id),
+      eq(schema.complexItems.kind, kind),
+      q ? sql`(${schema.complexItems.title} ilike ${"%" + q + "%"} or ${schema.complexItems.body} ilike ${"%" + q + "%"} or ${schema.complexItems.fields}::text ilike ${"%" + q + "%"})` : undefined,
+      kind === "todo" && !sp.all ? eq(schema.complexItems.status, "open") : undefined,
+    ))
+    .orderBy(kind === "todo" ? sql`${schema.complexItems.dueDate} asc nulls last` : desc(schema.complexItems.updatedAt))
+    .limit(300);
+  const today = todayKST();
+
+  return (
+    <>
+      <Header title={meta.label} back="/complex" right={<Link href={`/complex/items/new?kind=${kind}`} className="btn-primary !px-3 !py-2 text-[14px]">+ 추가</Link>} />
+      <div className="-mx-0 flex gap-2 overflow-x-auto border-b border-line px-4 py-2">
+        {ITEM_KINDS.map((k) => (
+          <Link key={k.value} href={`/complex/items?kind=${k.value}`} className={k.value === kind ? "chip-on" : "chip"}>{k.icon} {k.label}</Link>
+        ))}
+      </div>
+      <main className="space-y-3 p-4">
+        <p className="text-[13px] text-mute">{meta.hint}</p>
+        <form>
+          <input type="hidden" name="kind" value={kind} />
+          <input name="q" defaultValue={q} className="input" placeholder={`🔍 ${meta.label} 검색`} />
+        </form>
+        {kind === "todo" && <Link href={sp.all ? "/complex/items?kind=todo" : "/complex/items?kind=todo&all=1"} className="text-[13px] text-moss-700 underline">{sp.all ? "남은 것만 보기" : "끝난 것도 보기"}</Link>}
+        {list.length === 0 ? (
+          <Empty icon={meta.icon} title={q ? "찾는 내용이 없어요" : `아직 ${meta.label}이 비어 있어요`}>카톡 대화를 가져오거나 직접 추가해 보세요.</Empty>
+        ) : (
+          <ul className="card divide-y divide-line">
+            {list.map((it) => (
+              <li key={it.id}>
+                <Link href={`/complex/items/${it.id}`} className="block px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className={cn("flex-1 font-semibold", it.status === "done" && "text-mute line-through")}>{it.title}</span>
+                    {kind === "doc" && it.status && <Badge className={it.status === "missing" ? "bg-amber-100 text-amber-800" : it.status === "outdated" ? "bg-orange-100 text-orange-800" : undefined}>{labelOf(DOC_STATUS, it.status)}</Badge>}
+                    {kind === "equipment" && <Badge className={it.status === "out" ? "bg-amber-100 text-amber-800" : undefined}>{it.status === "out" ? "사용 중" : "있음"}</Badge>}
+                    {kind === "todo" && it.dueDate && <span className={cn("text-[12px]", it.dueDate < today && it.status !== "done" ? "font-bold text-warn" : "text-mute")}>{shortDate(it.dueDate)}</span>}
+                    {it.source === "import" && <Badge className="bg-sand text-mute">카톡</Badge>}
+                  </div>
+                  <p className="mt-0.5 line-clamp-1 text-[13px] text-mute">
+                    {kind === "equipment" ? it.fields.location || it.body : kind === "vendor" ? [it.fields.work, it.fields.lastJob].filter(Boolean).join(" · ") || it.body : it.body}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </>
+  );
+}

@@ -48,7 +48,7 @@ export function ToolForm({ hasComplex, complexName }: { hasComplex: boolean; com
           </button>
           <button type="button" disabled={!hasComplex} onClick={() => setScope("complex")} className={`card p-3 text-left disabled:opacity-50 ${scope === "complex" ? "border-moss-600 ring-2 ring-moss-100" : ""}`}>
             <p className="font-semibold">우리 단지만</p>
-            <p className="text-[12px] text-mute">{hasComplex ? complexName : "내 집에서 단지 등록 후"}</p>
+            <p className="text-[12px] text-mute">{hasComplex ? complexName : "단지 탭에서 가입 후"}</p>
           </button>
         </div>
         <input type="hidden" name="scope" value={scope} />

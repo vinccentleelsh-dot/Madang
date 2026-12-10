@@ -6,8 +6,6 @@ import { HEATING, HOUSE_TYPES, STRUCTURES, TIMELINE_KINDS, labelOf } from "@/lib
 import { Badge, Header } from "@/components/ui";
 import { shortDate } from "@/lib/util";
 import { logout } from "@/app/(auth)/actions";
-import { createComplex, leaveComplex } from "./actions";
-import { JoinComplex } from "./JoinComplex";
 
 export default async function MyPage() {
   const { user, home } = await requireHome();
@@ -96,27 +94,14 @@ export default async function MyPage() {
           </ul>
         </section>
 
-        <section className="card space-y-3 p-4">
-          <h3 className="font-bold">우리 단지</h3>
-          {home.complexCode ? (
-            <>
-              <p className="text-[14px]">
-                <b>{home.complexName}</b> · 초대 코드 <code className="rounded bg-sand px-1.5 py-0.5 font-mono">{home.complexCode}</code>
-              </p>
-              <p className="text-[13px] text-mute">같은 단지 이웃에게 코드를 알려 주면 &lsquo;우리 단지만&rsquo; 공구 나눔을 쓸 수 있어요.</p>
-              <form action={leaveComplex}><button className="text-[13px] text-mute underline">단지에서 나가기</button></form>
-            </>
-          ) : (
-            <>
-              <p className="text-[13px] text-mute">10~30세대 타운하우스·전원 단지라면, 단지 안에서만 공구를 나눌 수 있어요.</p>
-              <form action={createComplex} className="flex gap-2">
-                <input name="complexName" className="input" placeholder="단지 이름 (예: 솔내마을)" required />
-                <button className="btn-soft shrink-0">만들기</button>
-              </form>
-              <JoinComplex />
-            </>
-          )}
-        </section>
+        <Link href="/complex" className="card flex items-center gap-3 p-4">
+          <span className="text-2xl">🏘️</span>
+          <span className="flex-1">
+            <span className="block font-bold">{home.complexName ?? "우리 단지"}</span>
+            <span className="text-[13px] text-mute">{home.complexCode ? "공지 · 안건 · 관리비 장부 · 단지 백과" : "단지에 살면 초대 코드로 들어가거나 새로 만들어요"}</span>
+          </span>
+          <span>›</span>
+        </Link>
 
         <form action={logout} className="text-center">
           <button className="text-[13px] text-mute underline">로그아웃</button>
