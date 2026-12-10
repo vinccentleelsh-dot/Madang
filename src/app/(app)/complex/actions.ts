@@ -510,17 +510,16 @@ export async function applyImport(importId: string, fd: FormData) {
       continue;
     }
     const title = str(fd, `title:${c.key}`).slice(0, 200) || c.title;
-    const note = `카톡 대화에서 가져옴 (${c.date})`;
     if (c.kind === "notice") {
       await db.insert(schema.complexNotices).values({ complexId: complex.id, authorId: user.id, title, body: c.body, sourceDate: c.date });
     } else if (c.kind === "decision") {
-      await db.insert(schema.complexAgendas).values({ complexId: complex.id, authorId: user.id, title, body: c.body, stage: "decided", decision: "결과를 적어 주세요 (카톡 투표, 결과 기록 없음)", decidedAt: c.date, source: "import" });
+      await db.insert(schema.complexAgendas).values({ complexId: complex.id, authorId: user.id, title, body: c.body, stage: "decided", decision: "결과 기록 없음", decidedAt: c.date, source: "import" });
     } else if (c.kind === "spend") {
-      await db.insert(schema.complexLedger).values({ complexId: complex.id, fundKey: fund, date: c.date, kind: "out", amount: c.amount ?? 0, title, memo: `${note}\n${c.body}`.slice(0, 2000), createdBy: user.id });
+      await db.insert(schema.complexLedger).values({ complexId: complex.id, fundKey: fund, date: c.date, kind: "out", amount: c.amount ?? 0, title, memo: c.body.slice(0, 2000), createdBy: user.id });
     } else {
       const kind = c.kind === "doc" ? "doc" : c.kind === "vendor" ? "vendor" : c.kind === "equipment" ? "equipment" : c.kind === "todo" ? "todo" : "wiki";
       await db.insert(schema.complexItems).values({
-        complexId: complex.id, kind, title, body: `${c.body}\n\n${note}`, source: "import", sourceDate: c.date, createdBy: user.id,
+        complexId: complex.id, kind, title, body: c.body, source: "import", sourceDate: c.date, createdBy: user.id,
         status: kind === "todo" ? "open" : kind === "doc" ? "elsewhere" : null, dueDate: c.due ?? null,
       });
     }

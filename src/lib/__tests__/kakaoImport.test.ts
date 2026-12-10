@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { amountsIn, importChat, maskText, parseKakao } from "../kakaoImport";
+import { questionToTask, resolveDates, tidyBody, tidySentence } from "../kakaoTidy";
 
 const CHAT = `우리단지 12 카카오톡 대화
 저장한 날짜 : 2026년 12월 11일 오전 7:23
@@ -54,7 +55,7 @@ test("후보를 종류별로 뽑는다", () => {
   assert.equal(stats.people, 3);
   const by = (k: string) => candidates.filter((c) => c.kind === k);
   assert.equal(by("decision")[0]?.title, "단지내 옹벽 곰팡이 제거 작업 찬반투표");
-  assert.equal(by("doc")[0]?.title, "크린넷(내일)견적.pdf");
+  assert.equal(by("doc")[0]?.title, "크린넷(내일)견적");
   assert.ok(by("vendor").some((c) => c.title === "내일"));
   assert.ok(by("spend").some((c) => c.amount === 600000));
   assert.ok(by("equipment").some((c) => c.title === "예초기"));
@@ -62,4 +63,45 @@ test("후보를 종류별로 뽑는다", () => {
   // 답이 달린 질문은 할 일로 뽑지 않는다
   assert.ok(!by("todo").some((c) => c.title.includes("예초기")));
   for (const c of candidates) assert.doesNotMatch(c.body + c.title, /3333-01|010-1234|1234\*|홍길동/);
+});
+
+test("가져온 내용에 대화 흔적이 남지 않는다", () => {
+  const { candidates } = importChat(CHAT);
+  for (const c of candidates) {
+    const text = c.title + "\n" + c.body;
+    // 인사·감사·자기소개·이모티콘·가림 표시·날짜 꼬리표가 없어야 합니다
+    assert.doesNotMatch(text, /안녕하세요|감사합니다|번지\s?○○○|○○○|가림\)|\[20\d\d-|[ㅎㅋ]{2}|\^\^/, `${c.kind}: ${text}`);
+    assert.doesNotMatch(text, /(습니다|어요|세요)$/m, `${c.kind}: ${text}`);
+  }
+  const spend = candidates.find((c) => c.kind === "spend" && c.amount === 600000)!;
+  assert.match(spend.title, /^크린넷 수리 완료/);
+  assert.match(spend.body, /보증기간은 1년/);
+});
+
+
+test("문장을 메모체로 다듬는다", () => {
+  assert.equal(tidySentence("금일 크린넷 수리 완료했습니다."), "금일 크린넷 수리 완료");
+  assert.equal(tidySentence("발수제는 관리동 창고에 보관중입니다."), "발수제는 관리동 창고에 보관중");
+  assert.equal(tidySentence("다음주 월요일부터 공사 시작 합니다."), "다음주 월요일부터 공사 시작");
+  assert.equal(tidySentence("계약금 30프로 송금 후 진행 하겠습니다"), "계약금 30프로 송금 후 진행 예정");
+  assert.equal(tidySentence("역전송 비용이 커서 현실적으로 어렵다고 합니다"), "역전송 비용이 커서 현실적으로 어려움");
+  assert.equal(tidySentence("제설장비는 사용후 제자리로 갖다주세요^^"), "제설장비는 사용후 제자리로 갖다 줄 것");
+  assert.equal(tidySentence("고생 많으셨습니다!!"), "");
+  assert.equal(tidySentence("33번지 ○○○입니다."), "");
+  assert.equal(tidySentence("안녕하세요 조합원님들!"), "");
+  assert.equal(tidySentence("투표 부탁드립니다"), "");
+});
+
+test("오늘·내일을 실제 날짜로 바꾸고 업체 이름 '내일'은 그대로 둔다", () => {
+  assert.equal(resolveDates("금일 10시부터 검사", "2026-06-10"), "6월 10일 10시부터 검사");
+  assert.equal(resolveDates("내일부터 작업", "2026-10-28"), "10월 29일부터 작업");
+  assert.equal(resolveDates("이번주 토요일 작업", "2026-11-10"), "11월 14일 작업");
+  assert.equal(resolveDates("내일이란 업체로 진행", "2026-05-29"), "내일이란 업체로 진행");
+  assert.equal(resolveDates("크린넷(내일)견적", "2026-05-29"), "크린넷(내일)견적");
+});
+
+test("인사와 대화체를 뺀 본문", () => {
+  const body = tidyBody("안녕하세요. 33번지 ○○○입니다. 다름이 아니오라 오늘 크린넷 공사 마무리 했구요. 전기만 연결하면 마무리 될거 같습니다. 감사합니다 ^^", "2026-10-26");
+  assert.equal(body, "- 10월 26일 크린넷 공사 마무리\n- 전기만 연결하면 마무리 될 것으로 보임");
+  assert.equal(questionToTask("혹시 관리동 수도가 안나오는데. 이유를 아시는분이 계실까요?", "2026-11-22"), "관리동 수도가 안나옴 원인 확인");
 });

@@ -6,6 +6,8 @@
  * 서버 전용 모듈을 import하지 마세요.
  */
 
+import { dayLabel, joinLines, monthLabel, questionToTask, tidyLines, tidyTitle } from "./kakaoTidy";
+
 export type ChatMsg = { date: string; time: string; author: string; text: string };
 
 export type CandidateKind = "notice" | "decision" | "spend" | "vendor" | "equipment" | "doc" | "wiki" | "todo";
@@ -99,6 +101,7 @@ export function parseKakao(raw: string): { messages: ChatMsg[]; skipped: number 
 // ── 2. 민감정보 가리기 ───────────────────────────────────────
 
 const DOT = "●●●●";
+const ROLE_WORDS = new Set(["조합원", "입주민", "관리인", "부녀회", "조합장", "사무장", "이사장", "담당자", "관리자", "시공사", "기술자", "대표님", "업체의", "전기공", "설비공", "회원님", "주민님", "이웃님", "선생님", "사장님", "교수님", "사모님", "총무님", "회장님", "어르신"]);
 
 /** 대화에 나온 사람 이름(호칭·괄호 별명 제외)을 모읍니다. */
 export function personNames(messages: ChatMsg[]): string[] {
@@ -111,6 +114,16 @@ export function personNames(messages: ChatMsg[]): string[] {
       .replace(/\s+/g, "")
       .trim();
     if (/^[가-힣]{2,4}$/.test(base)) names.add(base);
+    else if (/^[가-힣]{5,9}$/.test(base)) {
+      // '한빛건축홍길동' '라떼네홍길동'처럼 앞에 붙은 말이 있으면 끝 세 글자를 이름으로 봅니다
+      names.add(base.slice(-3));
+      const afterNe = base.split("네").at(-1) ?? "";
+      if (/^[가-힣]{2,4}$/.test(afterNe)) names.add(afterNe);
+    }
+    for (const tok of author.replace(/\(.*?\)/g, "").split(/\s+/)) {
+      const t = tok.replace(/(선생님|교수님|사모님|총무님|대표님|회장님|조합장님|사장님|님|씨)+$/, "");
+      if (/^[가-힣]{3}$/.test(t) && t !== base) names.add(t);
+    }
   }
   return [...names].sort((a, b) => b.length - a.length);
 }
@@ -130,6 +143,8 @@ export function maskText(text: string, names: string[] = []): { text: string; ma
   t = t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "(이메일 가림)");
   // 사람 이름
   for (const n of names) t = t.split(n).join("○○○");
+  // 대화에 없던 사람도 '홍길동 사장님'처럼 호칭이 붙으면 가립니다
+  t = t.replace(/(?<![가-힣])([가-힣]{3})\s?(사장님|선생님|어르신|씨|님)(?![가-힣])/g, (m, n) => (ROLE_WORDS.has(n) ? m : "○○○"));
   return { text: t, masked: t !== text };
 }
 
@@ -194,41 +209,46 @@ export function extractCandidates(messages: ChatMsg[]): Candidate[] {
   const names = personNames(messages);
   const out: Candidate[] = [];
   const seen = new Set<string>();
-  const push = (c: Omit<Candidate, "key" | "masked">, raw = false) => {
+  // 가린 뒤 다듬습니다: 이름이 ○○○로 바뀐 다음에야 호칭까지 깔끔히 지울 수 있어요.
+  const lines = (text: string, date: string, opts?: { keepQuestions?: boolean; max?: number }) =>
+    tidyLines(maskText(text, names).text, date, opts);
+  const title = (text: string, date: string, max = 40) => tidyTitle(maskText(text, names).text, date, max);
+  const push = (c: Omit<Candidate, "key" | "masked">, src = "") => {
+    if (!c.title || (!c.body && c.kind !== "doc")) return;
     const k = `${c.kind}:${norm(c.title + (c.kind === "notice" || c.kind === "wiki" ? c.body.slice(0, 80) : ""))}`;
     if (seen.has(k)) return;
     seen.add(k);
-    const b = raw ? { text: c.body, masked: false } : maskText(c.body, names);
-    const t = maskText(c.title, names);
-    out.push({ ...c, title: t.text, body: b.text, key: k, masked: b.masked || t.masked });
+    out.push({ ...c, key: k, masked: !!src && maskText(src, names).masked });
   };
 
-  // 묶음(업체·장비): 이름별로 대화 조각을 모읍니다.
+  // 묶음(업체·장비): 이름별로 정리된 문장을 모읍니다.
   const vendors = new Map<string, { date: string; lines: string[]; amounts: number[] }>();
   const equipment = new Map<string, { date: string; lines: string[] }>();
   const polls = new Map<string, { open: string; close?: string }>();
   const files = new Map<string, string>();
+  const addLines = (into: string[], add: string[], max = 5) => {
+    for (const l of add) if (into.length < max && !into.includes(l)) into.push(l);
+  };
 
   messages.forEach((msg, i) => {
     const t = msg.text.trim();
     if (!t || isMedia(t)) return;
-    const stamp = `${msg.date}`;
-    const snippet = `[${msg.date}] ${t.length > 220 ? t.slice(0, 219) + "…" : t}`;
+    const date = msg.date;
 
     // 톡게시판 투표·공지
     const board = /^톡게시판 '([^']+)':\s*([\s\S]+)$/.exec(t);
     if (board) {
       const [, kind, rest] = board;
-      const title = firstLine(rest, 60);
-      if (kind === "투표") polls.set(title, { open: msg.date, ...polls.get(title) });
-      else if (kind === "투표 종료") polls.set(title, { open: polls.get(title)?.open ?? msg.date, close: msg.date });
-      else if (kind === "공지") push({ kind: "notice", title, body: rest.trim(), date: stamp });
+      const head = firstLine(rest, 60);
+      if (kind === "투표") polls.set(head, { open: date, ...polls.get(head) });
+      else if (kind === "투표 종료") polls.set(head, { open: polls.get(head)?.open ?? date, close: date });
+      else if (kind === "공지") push({ kind: "notice", title: title(rest, date), body: joinLines(lines(rest, date)), date }, rest);
       return;
     }
     // 파일
     const file = /^파일:\s*(.+)$/.exec(t);
     if (file) {
-      if (!files.has(file[1])) files.set(file[1], msg.date);
+      if (!files.has(file[1])) files.set(file[1], date);
       return;
     }
 
@@ -236,12 +256,12 @@ export function extractCandidates(messages: ChatMsg[]): Candidate[] {
 
     // 공지: 길고 안내하는 글
     if (t.length >= 120 && /(안내|공지|알려\s?드|부탁\s?드립니다|예정입니다|공유\s?드립니다)/.test(t)) {
-      push({ kind: "notice", title: firstLine(t), body: t, date: stamp });
+      push({ kind: "notice", title: title(t, date), body: joinLines(lines(t, date)), date }, t);
     }
 
     // 지출: 금액 + 돈이 나간 말
     if (amounts.length && SPEND_RE.test(t) && t.length < 600 && !/(잔액|(현재|지금)\s?[^.\n]{0,20}관리비)/.test(t)) {
-      push({ kind: "spend", title: firstLine(t, 50), body: t, date: stamp, amount: Math.max(...amounts) });
+      push({ kind: "spend", title: title(t, date, 50), body: joinLines(lines(t, date, { max: 5 })), date, amount: Math.max(...amounts) }, t);
     }
 
     // 업체
@@ -250,8 +270,9 @@ export function extractCandidates(messages: ChatMsg[]): Candidate[] {
         for (const m of t.matchAll(re)) {
           const name = (m[1] ?? m[0]).replace(/^'|'$/g, "").replace(/(측에서|측|에서|에게|에|이|가|은|는|을|를|과|와)$/, "").trim();
           if (name.length < 2 || VENDOR_STOP.test(name)) continue;
-          const v = vendors.get(name) ?? { date: msg.date, lines: [], amounts: [] };
-          if (v.lines.length < 4) v.lines.push(snippet);
+          const v = vendors.get(name) ?? { date, lines: [], amounts: [] };
+          const about = lines(t, date).filter((l) => l.includes(name) || WORK_RE.test(l) || /\d/.test(l));
+          addLines(v.lines, about);
           v.amounts.push(...amounts);
           vendors.set(name, v);
         }
@@ -261,12 +282,12 @@ export function extractCandidates(messages: ChatMsg[]): Candidate[] {
     // 공용 장비
     for (const e of EQUIPMENT) {
       if (e.re.test(t) && PLACE_RE.test(t)) {
-        const v = equipment.get(e.key) ?? { date: msg.date, lines: [] };
-        if (v.lines.length < 4) v.lines.push(snippet);
+        const v = equipment.get(e.key) ?? { date, lines: [] };
+        addLines(v.lines, lines(t, date).filter((l) => e.re.test(l)));
         // 바로 다음 답에 위치가 나오면 함께 담습니다 ("관리동 옆 창고에 있어요")
         const next = messages[i + 1];
-        if (next && next.author !== msg.author && PLACE_RE.test(next.text) && v.lines.length < 4) {
-          v.lines.push(`[${next.date}] ${next.text.trim().slice(0, 200)}`);
+        if (next && next.author !== msg.author && PLACE_RE.test(next.text)) {
+          addLines(v.lines, lines(next.text, next.date).filter((l) => PLACE_RE.test(l)));
         }
         equipment.set(e.key, v);
       }
@@ -276,46 +297,51 @@ export function extractCandidates(messages: ChatMsg[]): Candidate[] {
     const lower = t.toLowerCase();
     const hits = KNOW.filter((k) => lower.includes(k.toLowerCase())).length;
     if (t.length >= 50 && hits >= 2 && !QUESTION_RE.test(t.slice(-15))) {
-      push({ kind: "wiki", title: firstLine(t), body: t, date: stamp });
+      push({ kind: "wiki", title: title(t, date), body: joinLines(lines(t, date)), date }, t);
     }
 
     // 약속(기한)
     const p = PROMISE_RE.exec(t);
     if (p) {
-      const [y] = msg.date.split("-").map(Number);
+      const [y] = date.split("-").map(Number);
       const mm = Number(p[1]);
-      const yy = mm < Number(msg.date.slice(5, 7)) - 6 ? y + 1 : y;
-      push({ kind: "todo", title: firstLine(t, 50), body: t, date: stamp, due: `${yy}-${pad(mm)}-${pad(p[2])}` });
+      const yy = mm < Number(date.slice(5, 7)) - 6 ? y + 1 : y;
+      push({ kind: "todo", title: title(t, date, 50), body: joinLines(lines(t, date, { max: 4 })), date, due: `${yy}-${pad(mm)}-${pad(p[2])}` }, t);
     }
 
     // 답 없는 질문: 사흘 안에 다른 사람 말이 없음
     if (t.length >= 12 && t.length < 300 && QUESTION_RE.test(t)) {
-      const limit = new Date(`${msg.date}T${msg.time}:00+09:00`).getTime() + 3 * 864e5;
+      const limit = new Date(`${date}T${msg.time}:00+09:00`).getTime() + 3 * 864e5;
       const answered = messages.slice(i + 1).some((n) => {
         const at = new Date(`${n.date}T${n.time}:00+09:00`).getTime();
         return at <= limit && n.author !== msg.author && !isMedia(n.text);
       });
-      if (!answered) push({ kind: "todo", title: `답 없는 질문: ${firstLine(t, 40)}`, body: t, date: stamp });
+      if (!answered) {
+        const task = questionToTask(maskText(t, names).text, date);
+        push({ kind: "todo", title: task, body: `${dayLabel(date)} 문의, 답 없음`, date }, t);
+      }
     }
   });
 
-  for (const [title, p] of polls) {
+  for (const [head, p] of polls) {
+    const range = p.close && p.close !== p.open ? `${dayLabel(p.open)}~${dayLabel(p.close)}` : dayLabel(p.open);
     push({
       kind: "decision",
-      title,
-      body: `${p.open}에 투표를 열었고${p.close ? ` ${p.close}에 마감했어요` : " 마감 기록은 없어요"}. 대화에는 결과가 남지 않았어요. 결과(찬성·반대 수)와 결정 내용을 적어 주세요.`,
+      title: title(head, p.open, 60) || head,
+      body: `투표 ${range}\n결과(찬성·반대 수) 기록 없음`,
       date: p.open,
-    }, true);
+    });
   }
   for (const [name, date] of files) {
-    push({ kind: "doc", title: name, body: `${date} 대화방에 올라온 파일이에요. 원본은 카톡 대화방에서 내려받아 보관처를 적어 주세요.`, date });
+    push({ kind: "doc", title: name.replace(/\.(pdf|xlsx?|docx?|hwp|dwg|zip|pptx?)$/i, ""), body: `${monthLabel(date)} 공유된 자료 · 파일 형식 ${name.split(".").at(-1)?.toUpperCase() ?? ""}\n보관처 확인 필요`, date });
   }
   for (const [name, v] of vendors) {
-    const amt = v.amounts.length ? ` · 대화 속 금액 ${[...new Set(v.amounts)].slice(0, 4).map((a) => a.toLocaleString("ko-KR") + "원").join(", ")}` : "";
-    push({ kind: "vendor", title: name, body: `${v.lines.join("\n")}${amt ? `\n${amt.slice(3)}` : ""}`, date: v.date });
+    const amt = v.amounts.length ? `관련 금액: ${[...new Set(v.amounts)].slice(0, 4).map((a) => a.toLocaleString("ko-KR") + "원").join(", ")}` : "";
+    const body = joinLines(amt && !v.lines.some((l) => /원/.test(l)) ? [...v.lines, amt] : v.lines);
+    push({ kind: "vendor", title: name, body: body || amt, date: v.date });
   }
   for (const [name, v] of equipment) {
-    push({ kind: "equipment", title: name, body: v.lines.join("\n"), date: v.date });
+    push({ kind: "equipment", title: name, body: joinLines(v.lines), date: v.date });
   }
 
   const order = CANDIDATE_KINDS.map((k) => k.value);

@@ -35,7 +35,6 @@ export default async function NoticePage({ params }: { params: Promise<{ id: str
           <div className="flex gap-1.5">
             {n.pinned && <Badge>고정</Badge>}
             {n.audience === "residents" && <Badge className="bg-sand text-mute">입주 세대</Badge>}
-            {n.sourceDate && <Badge className="bg-sand text-mute">카톡에서 가져옴</Badge>}
           </div>
           <h2 className="text-[22px] font-extrabold leading-snug">{n.title}</h2>
           <p className="text-[13px] text-mute">{shortDate(n.sourceDate ?? n.createdAt)}</p>

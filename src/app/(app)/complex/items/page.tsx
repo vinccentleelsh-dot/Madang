@@ -53,7 +53,6 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
                     {kind === "doc" && it.status && <Badge className={it.status === "missing" ? "bg-amber-100 text-amber-800" : it.status === "outdated" ? "bg-orange-100 text-orange-800" : undefined}>{labelOf(DOC_STATUS, it.status)}</Badge>}
                     {kind === "equipment" && <Badge className={it.status === "out" ? "bg-amber-100 text-amber-800" : undefined}>{it.status === "out" ? "사용 중" : "있음"}</Badge>}
                     {kind === "todo" && it.dueDate && <span className={cn("text-[12px]", it.dueDate < today && it.status !== "done" ? "font-bold text-warn" : "text-mute")}>{shortDate(it.dueDate)}</span>}
-                    {it.source === "import" && <Badge className="bg-sand text-mute">카톡</Badge>}
                   </div>
                   <p className="mt-0.5 line-clamp-1 text-[13px] text-mute">
                     {kind === "equipment" ? it.fields.location || it.body : kind === "vendor" ? [it.fields.work, it.fields.lastJob].filter(Boolean).join(" · ") || it.body : it.body}
