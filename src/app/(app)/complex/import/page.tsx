@@ -12,11 +12,10 @@ export default async function ImportPage() {
   const list = await db.select().from(schema.complexImports).where(eq(schema.complexImports.complexId, complex.id)).orderBy(desc(schema.complexImports.createdAt));
   return (
     <>
-      <Header title="카톡 대화 가져오기" back="/complex" />
+      <Header title="안내·대화 가져오기" back="/complex" />
       <main className="space-y-5 p-4">
         <Notice>
-          단톡방에 쌓인 공지, 투표, 업체, 공용 장비 위치, 올라온 파일, 답이 없던 질문을 찾아 후보로 보여 드려요.
-          빈 앱이 아니라 지난 기록을 담은 상태로 시작할 수 있어요.
+          정리해 둔 단지 안내 파일(.json)이나 카톡 대화(.txt)를 올리면 후보로 보여 드려요. 운영진이 확인한 것만 단지 안내에 들어가요.
         </Notice>
         <section className="card space-y-2 p-4 text-[14px]">
           <p className="font-bold">대화 파일 받는 법</p>
@@ -31,7 +30,7 @@ export default async function ImportPage() {
         <ImportUploader />
         {list.length > 0 && (
           <section className="space-y-2">
-            <h3 className="section-title">가져온 대화</h3>
+            <h3 className="section-title">가져온 파일</h3>
             <ul className="card divide-y divide-line">
               {list.map((imp) => {
                 const left = imp.candidates.filter((c) => c.status === "new").length;

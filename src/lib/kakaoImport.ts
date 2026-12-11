@@ -21,10 +21,12 @@ export type Candidate = {
   amount?: number; // 원
   due?: string; // YYYY-MM-DD (약속 기한)
   masked?: boolean; // 민감정보를 가렸음
+  fields?: Record<string, string>; // 단지 안내 파일에서: 전화번호, 분류 등
+  itemStatus?: string; // 단지 안내 파일에서: 서류 상태 등
 };
 
 export type ImportResult = {
-  stats: { messages: number; people: number; from: string; to: string; skipped: number };
+  stats: { messages: number; people: number; from: string; to: string; skipped: number; source?: string; items?: number };
   candidates: Candidate[];
 };
 
@@ -32,11 +34,11 @@ export const CANDIDATE_KINDS: { value: CandidateKind; label: string; hint: strin
   { value: "notice", label: "공지", hint: "공지 게시판으로" },
   { value: "decision", label: "투표·결정", hint: "결정 기록장으로" },
   { value: "spend", label: "지출", hint: "관리비 장부로" },
-  { value: "vendor", label: "업체", hint: "업체 수첩으로" },
+  { value: "vendor", label: "업체", hint: "업체 연락처로" },
   { value: "equipment", label: "공용 장비", hint: "장비 목록으로" },
-  { value: "doc", label: "자료·파일", hint: "자료실로" },
-  { value: "wiki", label: "단지 상식", hint: "단지 백과로" },
-  { value: "todo", label: "할 일·답 없는 질문", hint: "할 일 목록으로" },
+  { value: "doc", label: "서류·도면", hint: "서류·도면 목록으로" },
+  { value: "wiki", label: "단지 안내", hint: "단지 안내로" },
+  { value: "todo", label: "할 일", hint: "할 일 목록으로" },
 ];
 
 // ── 1. 대화 읽기 ───────────────────────────────────────────

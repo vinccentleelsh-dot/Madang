@@ -8,6 +8,7 @@ import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { ITEM_FIELDS, ITEM_KINDS, type ItemKind, getMembership, notifyMembers, requireMember, requireOfficer, syncHomeComplex } from "@/lib/complex";
 import { CANDIDATE_KINDS, type Candidate } from "@/lib/kakaoImport";
+import { ITEM_STATUSES, cleanFields } from "@/lib/guideFile";
 import { notify } from "@/lib/notify";
 import { optInt, optStr, str, todayKST } from "@/lib/util";
 
@@ -486,6 +487,7 @@ export async function saveImport(payload: { label: string; stats: Record<string,
       date: /^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : todayKST(),
       amount: Number.isFinite(c.amount) ? c.amount : undefined, due: c.due && /^\d{4}-\d{2}-\d{2}$/.test(c.due) ? c.due : undefined,
       masked: Boolean(c.masked), status: "new" as const,
+      fields: cleanFields(c.fields), itemStatus: c.itemStatus && ITEM_STATUSES.has(c.itemStatus) ? c.itemStatus : undefined,
     }));
   const stats = Object.fromEntries(Object.entries(payload.stats ?? {}).filter(([, v]) => typeof v === "string" || typeof v === "number").slice(0, 10));
   const db = await getDb();
@@ -519,8 +521,8 @@ export async function applyImport(importId: string, fd: FormData) {
     } else {
       const kind = c.kind === "doc" ? "doc" : c.kind === "vendor" ? "vendor" : c.kind === "equipment" ? "equipment" : c.kind === "todo" ? "todo" : "wiki";
       await db.insert(schema.complexItems).values({
-        complexId: complex.id, kind, title, body: c.body, source: "import", sourceDate: c.date, createdBy: user.id,
-        status: kind === "todo" ? "open" : kind === "doc" ? "elsewhere" : null, dueDate: c.due ?? null,
+        complexId: complex.id, kind, title, body: c.body, fields: c.fields ?? {}, source: "import", sourceDate: c.date, createdBy: user.id,
+        status: c.itemStatus ?? (kind === "todo" ? "open" : kind === "doc" ? "elsewhere" : kind === "equipment" ? "in" : null), dueDate: c.due ?? null,
       });
     }
     c.status = "added";

@@ -589,7 +589,7 @@ export const complexImports = pgTable("complex_imports", {
   label: text("label").notNull().default(""),
   stats: jsonb("stats").$type<Record<string, string | number>>().notNull().default({}),
   candidates: jsonb("candidates")
-    .$type<{ key: string; kind: string; title: string; body: string; date: string; amount?: number; due?: string; masked?: boolean; status: "new" | "added" | "skipped" }[]>()
+    .$type<{ key: string; kind: string; title: string; body: string; date: string; amount?: number; due?: string; masked?: boolean; fields?: Record<string, string>; itemStatus?: string; status: "new" | "added" | "skipped" }[]>()
     .notNull()
     .default([]),
   createdAt: createdAt(),

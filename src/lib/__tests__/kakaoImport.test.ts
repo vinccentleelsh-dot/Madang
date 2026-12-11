@@ -105,3 +105,24 @@ test("인사와 대화체를 뺀 본문", () => {
   assert.equal(body, "- 10월 26일 크린넷 공사 마무리\n- 전기만 연결하면 마무리 될 것으로 보임");
   assert.equal(questionToTask("혹시 관리동 수도가 안나오는데. 이유를 아시는분이 계실까요?", "2026-11-22"), "관리동 수도가 안나옴 원인 확인");
 });
+
+test("단지 안내 파일을 후보로 읽는다", async () => {
+  const { guideToImport } = await import("../guideFile");
+  const file = JSON.stringify({
+    format: "madang-complex-guide",
+    label: "테스트 단지 안내",
+    items: [
+      { kind: "vendor", title: "내일", fields: { contact: "010-1111-2222", work: "크린넷 수리", "bad key": "x" } },
+      { kind: "doc", title: "정관", status: "missing" },
+      { kind: "notice", title: "지원하지 않는 종류" },
+      { kind: "wiki", title: "", body: "제목 없음" },
+    ],
+  });
+  const r = guideToImport(file, "2026-12-11")!;
+  assert.equal(r.label, "테스트 단지 안내");
+  assert.equal(r.candidates.length, 2);
+  assert.deepEqual(r.candidates[0].fields, { contact: "010-1111-2222", work: "크린넷 수리" });
+  assert.equal(r.candidates[1].itemStatus, "missing");
+  assert.equal(guideToImport("{\"format\":\"other\"}", "2026-12-11"), null);
+  assert.equal(guideToImport("not json", "2026-12-11"), null);
+});
