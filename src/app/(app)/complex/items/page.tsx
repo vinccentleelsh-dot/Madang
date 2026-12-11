@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { DOC_STATUS, ITEM_KINDS, type ItemKind, requireMember } from "@/lib/complex";
+import { DOC_STATUS, GUIDE_SECTIONS, ITEM_KINDS, type ItemKind, missingInfo, requireMember, telHref } from "@/lib/complex";
 import { labelOf } from "@/lib/constants";
 import { Badge, Empty, Header } from "@/components/ui";
 import { cn, shortDate, todayKST } from "@/lib/util";
 
 export default async function ItemsPage({ searchParams }: { searchParams: Promise<{ kind?: string; q?: string; all?: string }> }) {
-  const { complex } = await requireMember();
+  const { complex, officer } = await requireMember();
   const sp = await searchParams;
   const kind = (ITEM_KINDS.some((k) => k.value === sp.kind) ? sp.kind : "wiki") as ItemKind;
   const q = sp.q ?? "";
@@ -42,7 +42,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
         </form>
         {kind === "todo" && <Link href={sp.all ? "/complex/items?kind=todo" : "/complex/items?kind=todo&all=1"} className="text-[13px] text-moss-700 underline">{sp.all ? "남은 것만 보기" : "끝난 것도 보기"}</Link>}
         {list.length === 0 ? (
-          <Empty icon={meta.icon} title={q ? "찾는 내용이 없어요" : `아직 ${meta.label}이 비어 있어요`}>카톡 대화를 가져오거나 직접 추가해 보세요.</Empty>
+          <Empty icon={meta.icon} title={q ? "찾는 내용이 없어요" : `아직 ${meta.label}이 비어 있어요`}>오른쪽 위 + 추가로 적어 보세요.</Empty>
         ) : (
           <ul className="card divide-y divide-line">
             {list.map((it) => (
@@ -51,6 +51,9 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
                   <div className="flex items-center gap-2">
                     <span className={cn("flex-1 font-semibold", it.status === "done" && "text-mute line-through")}>{it.title}</span>
                     {kind === "doc" && it.status && <Badge className={it.status === "missing" ? "bg-amber-100 text-amber-800" : it.status === "outdated" ? "bg-orange-100 text-orange-800" : undefined}>{labelOf(DOC_STATUS, it.status)}</Badge>}
+                    {kind === "wiki" && it.fields.section && <Badge>{labelOf(GUIDE_SECTIONS, it.fields.section)}</Badge>}
+                    {officer && missingInfo(it) && <Badge className="bg-amber-100 text-amber-800">{missingInfo(it)}</Badge>}
+                    {kind === "vendor" && telHref(it.fields.contact) && <span className="text-[14px] text-moss-700">📞 {it.fields.contact}</span>}
                     {kind === "equipment" && <Badge className={it.status === "out" ? "bg-amber-100 text-amber-800" : undefined}>{it.status === "out" ? "사용 중" : "있음"}</Badge>}
                     {kind === "todo" && it.dueDate && <span className={cn("text-[12px]", it.dueDate < today && it.status !== "done" ? "font-bold text-warn" : "text-mute")}>{shortDate(it.dueDate)}</span>}
                   </div>

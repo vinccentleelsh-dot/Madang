@@ -2,7 +2,7 @@ import Link from "next/link";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
-import { ITEM_KINDS, ROLES, getMembership, isOfficer, seasonNow, unitLabel } from "@/lib/complex";
+import { ROLES, getMembership, isOfficer, unitLabel } from "@/lib/complex";
 import { labelOf } from "@/lib/constants";
 import { Badge, Header, Notice } from "@/components/ui";
 import { CopyButton } from "@/components/CopyButton";
@@ -50,18 +50,17 @@ export default async function ComplexPage() {
   const officer = isOfficer(member);
   const db = await getDb();
   const today = todayKST();
-  const { year, month } = nowKST();
-  const season = seasonNow(month);
+  const { year } = nowKST();
   const in30 = daysFromToday(30);
 
   const [unit] = member.unitId ? await db.select().from(schema.complexUnits).where(eq(schema.complexUnits.id, member.unitId)).limit(1) : [];
   const readIds = db.select({ id: schema.complexNoticeReads.noticeId }).from(schema.complexNoticeReads).where(eq(schema.complexNoticeReads.userId, user.id));
   const audience = member.resident ? ["all", "residents"] : ["all"];
-  const [newcomer, notices, voting, wiki, todos, out, warranty, [due], [{ n: pending }], [{ n: unreadCount }]] = await Promise.all([
+  const [newcomer, notices, voting, [{ n: guideCount }], todos, out, warranty, [due], [{ n: pending }], [{ n: unreadCount }]] = await Promise.all([
     db.select().from(schema.complexNotices).where(and(eq(schema.complexNotices.complexId, complex.id), eq(schema.complexNotices.forNewcomers, true), inArray(schema.complexNotices.audience, audience), notInArray(schema.complexNotices.id, readIds))).orderBy(asc(schema.complexNotices.createdAt)),
     db.select().from(schema.complexNotices).where(and(eq(schema.complexNotices.complexId, complex.id), inArray(schema.complexNotices.audience, audience))).orderBy(desc(schema.complexNotices.pinned), desc(schema.complexNotices.createdAt)).limit(3),
     db.select({ a: schema.complexAgendas, mine: schema.complexVotes.choice }).from(schema.complexAgendas).leftJoin(schema.complexVotes, and(eq(schema.complexVotes.agendaId, schema.complexAgendas.id), eq(schema.complexVotes.homeId, member.homeId))).where(and(eq(schema.complexAgendas.complexId, complex.id), eq(schema.complexAgendas.stage, "voting"))),
-    db.select().from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), eq(schema.complexItems.kind, "wiki"), sql`(${schema.complexItems.fields}->>'season' like ${"%" + season + "%"} or ${schema.complexItems.fields}->>'season' like '%연중%')`)).orderBy(desc(schema.complexItems.updatedAt)).limit(3),
+    db.select({ n: sql<number>`count(*)::int` }).from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), inArray(schema.complexItems.kind, ["wiki", "vendor", "equipment", "doc"]))),
     db.select().from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), eq(schema.complexItems.kind, "todo"), eq(schema.complexItems.status, "open"))).orderBy(sql`${schema.complexItems.dueDate} asc nulls last`).limit(4),
     db.select().from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), eq(schema.complexItems.kind, "equipment"), eq(schema.complexItems.status, "out"))),
     db.select().from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), eq(schema.complexItems.kind, "vendor"), sql`${schema.complexItems.fields}->>'warrantyUntil' between ${today} and ${in30}`)),
@@ -74,8 +73,9 @@ export default async function ComplexPage() {
     { href: "/complex/notices", icon: "📢", label: "공지", badge: unreadCount || undefined },
     { href: "/complex/agendas", icon: "🗳️", label: "안건·결정" },
     { href: "/complex/ledger", icon: "📒", label: "관리비 장부" },
-    ...ITEM_KINDS.map((k) => ({ href: `/complex/items?kind=${k.value}`, icon: k.icon, label: k.label, badge: undefined })),
+    { href: "/complex/guide#vendors", icon: "📞", label: "업체 연락처" },
     { href: "/complex/units", icon: "🏘️", label: "세대·주소 찾기" },
+    { href: "/complex/items?kind=todo", icon: "📌", label: "할 일·약속" },
   ];
 
   return (
@@ -101,6 +101,15 @@ export default async function ComplexPage() {
             ))}
           </section>
         )}
+
+        <Link href="/complex/guide" className="card flex items-center gap-4 border-moss-300 p-5">
+          <span className="text-4xl">📖</span>
+          <span className="flex-1">
+            <span className="block text-[19px] font-extrabold">단지 안내</span>
+            <span className="block text-[15px] text-mute">{guideCount > 0 ? "관리비 · 쓰레기 · 관리동 · 공용 장비 · 업체 전화번호" : officer ? "아직 비어 있어요. 눌러서 채우는 법을 보세요" : "운영진이 채우면 여기에서 볼 수 있어요"}</span>
+          </span>
+          <span className="text-xl">›</span>
+        </Link>
 
         {voting.length > 0 && (
           <section className="space-y-2">
@@ -135,8 +144,8 @@ export default async function ComplexPage() {
 
         <nav className="grid grid-cols-3 gap-2">
           {menu.map((x) => (
-            <Link key={x.href} href={x.href} className="card relative flex flex-col items-center gap-1 px-2 py-3 text-center text-[13px] font-semibold">
-              <span className="text-2xl">{x.icon}</span>
+            <Link key={x.href} href={x.href} className="card relative flex flex-col items-center gap-1 px-2 py-4 text-center text-[15px] font-semibold">
+              <span className="text-3xl">{x.icon}</span>
               {x.label}
               {x.badge ? <span className="absolute right-2 top-2 grid min-w-5 place-items-center rounded-full bg-warn px-1 text-[11px] font-bold text-white">{x.badge}</span> : null}
             </Link>
@@ -151,18 +160,6 @@ export default async function ComplexPage() {
               <span className="text-[13px] text-mute">{due?.paidAt ? `${shortDate(due.paidAt)} 납부 확인${due.amount ? ` · ${won(due.amount)}` : ""}` : "아직 납부 확인 전이에요"}</span>
             </span>
             <Link href="/complex/ledger#guide" className="text-[13px] font-semibold text-moss-700">납부 안내 ›</Link>
-          </section>
-        )}
-
-        {wiki.length > 0 && (
-          <section className="space-y-2">
-            <h3 className="section-title">{season}에 알아 둘 것</h3>
-            {wiki.map((w) => (
-              <Link key={w.id} href={`/complex/items/${w.id}`} className="card block p-4">
-                <p className="font-semibold">📖 {w.title}</p>
-                <p className="mt-1 line-clamp-2 text-[14px] text-mute">{w.body}</p>
-              </Link>
-            ))}
           </section>
         )}
 
@@ -192,7 +189,7 @@ export default async function ComplexPage() {
           <section className="card space-y-3 p-4">
             <h3 className="font-bold">운영진 메뉴</h3>
             <div className="grid grid-cols-2 gap-2 text-[14px]">
-              <Link href="/complex/import" className="btn-soft">💬 카톡 대화 가져오기</Link>
+              <Link href="/complex/import" className="btn-soft">📥 안내·대화 가져오기</Link>
               <Link href="/complex/notices/new" className="btn-soft">📢 공지 쓰기</Link>
               <Link href="/complex/members" className="btn-soft">👥 회원·역할</Link>
               <Link href="/complex/settings" className="btn-soft">⚙️ 단지 설정</Link>

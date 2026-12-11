@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { requireOfficer } from "@/lib/complex";
+import { GUIDE_SECTIONS, requireOfficer } from "@/lib/complex";
+import { labelOf } from "@/lib/constants";
 import { CANDIDATE_KINDS } from "@/lib/kakaoImport";
 import { Empty, Header, Notice, RADIO_CHIP } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -24,6 +25,7 @@ export default async function ImportReviewPage({ params, searchParams }: { param
   const list = imp.candidates.filter((c) => c.kind === kind.value && c.status === "new");
   const added = imp.candidates.filter((c) => c.status === "added").length;
   const left = imp.candidates.filter((c) => c.status === "new").length;
+  const guide = imp.stats.source === "guide";
 
   return (
     <>
@@ -55,11 +57,14 @@ export default async function ImportReviewPage({ params, searchParams }: { param
               <div key={c.key} className="card space-y-2 p-3">
                 <input type="hidden" name="shown" value={c.key} />
                 <label className="flex items-start gap-3">
-                  <input type="checkbox" name="pick" value={c.key} defaultChecked={DEFAULT_ON.has(c.kind)} className="mt-3 size-5 shrink-0" />
+                  <input type="checkbox" name="pick" value={c.key} defaultChecked={guide || DEFAULT_ON.has(c.kind)} className="mt-3 size-5 shrink-0" />
                   <span className="min-w-0 flex-1 space-y-1">
                     <input name={`title:${c.key}`} defaultValue={c.title} className="input !py-2 font-semibold" />
                     <span className="block text-[12px] text-mute">
-                      {shortDate(c.date)}{c.amount ? ` · ${won(c.amount)}` : ""}{c.due ? ` · 기한 ${shortDate(c.due)}` : ""}{c.masked ? " · 민감정보 가림" : ""}
+                      {guide ? "" : shortDate(c.date)}{c.amount ? ` · ${won(c.amount)}` : ""}{c.due ? ` · 기한 ${shortDate(c.due)}` : ""}{c.masked ? " · 민감정보 가림" : ""}
+                      {c.fields?.section && `${labelOf(GUIDE_SECTIONS, c.fields.section)}`}
+                      {c.fields?.contact && ` 📞 ${c.fields.contact}`}
+                      {c.fields?.location && ` 📍 ${c.fields.location}`}
                     </span>
                   </span>
                 </label>

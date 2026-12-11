@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { DOC_STATUS, ITEM_FIELDS, ITEM_KINDS, type ItemKind, requireMember } from "@/lib/complex";
+import { DOC_STATUS, GUIDE_SECTIONS, ITEM_FIELDS, ITEM_KINDS, type ItemKind, missingInfo, requireMember, telHref } from "@/lib/complex";
 import { labelOf } from "@/lib/constants";
 import { Badge, Header } from "@/components/ui";
 import { cn, imgSrc, shortDate, todayKST } from "@/lib/util";
@@ -16,21 +16,29 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   if (!it) notFound();
   const kind = it.kind as ItemKind;
   const meta = ITEM_KINDS.find((k) => k.value === kind)!;
-  const fields = ITEM_FIELDS[kind].filter((f) => it.fields[f.key]);
+  const fields = ITEM_FIELDS[kind].filter((f) => it.fields[f.key] && !(kind === "vendor" && f.key === "contact" && telHref(it.fields.contact)));
+  const tel = kind === "vendor" ? telHref(it.fields.contact) : null;
+  const need = officer ? missingInfo(it) : null;
   const today = todayKST();
 
   return (
     <>
-      <Header title={meta.label} back={`/complex/items?kind=${kind}`} right={<Link href={`/complex/items/${id}/edit`} className="text-[14px] font-semibold text-moss-700">고치기</Link>} />
+      <Header title={meta.label} back={kind === "todo" ? "/complex/items?kind=todo" : `/complex/guide#${kind === "vendor" ? "vendors" : kind === "doc" ? "docs" : kind === "wiki" ? (it.fields.section ?? "etc") : "equipment"}`} right={<Link href={`/complex/items/${id}/edit`} className="text-[14px] font-semibold text-moss-700">고치기</Link>} />
       <main className="space-y-4 p-4">
         <div className="flex flex-wrap gap-1.5">
           {kind === "doc" && it.status && <Badge>{labelOf(DOC_STATUS, it.status)}</Badge>}
+          {kind === "wiki" && it.fields.section && <Badge>{labelOf(GUIDE_SECTIONS, it.fields.section)}</Badge>}
+          {need && <Link href={`/complex/items/${id}/edit`}><Badge className="bg-amber-100 text-amber-800">{need} · 채우기</Badge></Link>}
         </div>
         <h2 className={cn("text-[22px] font-extrabold leading-snug", it.status === "done" && "text-mute line-through")}>{meta.icon} {it.title}</h2>
 
-        {(fields.length > 0 || it.dueDate) && (
+        {tel && (
+          <a href={tel} className="btn-primary flex w-full items-center justify-center gap-2 !py-4 text-[19px]">📞 전화 걸기 <span className="font-normal">{it.fields.contact}</span></a>
+        )}
+
+        {(fields.filter((f) => f.key !== "section").length > 0 || it.dueDate) && (
           <dl className="card space-y-2 p-4 text-[16px]">
-            {fields.map((f) => (
+            {fields.filter((f) => f.key !== "section").map((f) => (
               <div key={f.key} className="flex gap-3">
                 <dt className="w-24 shrink-0 text-mute">{f.label}</dt>
                 <dd className={cn(f.key === "warrantyUntil" && it.fields[f.key] < today && "text-mute line-through")}>{f.type === "date" ? shortDate(it.fields[f.key]) : it.fields[f.key]}</dd>

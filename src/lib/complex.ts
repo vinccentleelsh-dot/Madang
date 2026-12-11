@@ -15,41 +15,67 @@ export const ROLES = [
 ] as const;
 
 export const ITEM_KINDS = [
-  { value: "wiki", label: "단지 백과", icon: "📖", hint: "누수 신호, 발수제 바르는 법처럼 주민이 알아 둘 상식" },
-  { value: "vendor", label: "업체 수첩", icon: "🧰", hint: "단지가 맡겨 본 업체, 한 일, 금액, 보증 만료" },
-  { value: "equipment", label: "공용 장비", icon: "🪚", hint: "예초기·제설 장비 위치와 쓰는 법, 지금 누가 쓰는지" },
-  { value: "doc", label: "자료실", icon: "🗂️", hint: "도면·계약서·회의록이 어디 있는지, 없는 자료는 찾아요" },
-  { value: "todo", label: "할 일·약속", icon: "📌", hint: "하기로 한 일과 기한, 답이 없는 질문" },
+  { value: "wiki", label: "단지 안내", icon: "📖", hint: "관리비, 쓰레기, 관리동처럼 주민이 찾아볼 우리 단지 정보" },
+  { value: "vendor", label: "업체 연락처", icon: "📞", hint: "단지가 맡겨 본 업체와 전화번호, 한 일, 보증 만료" },
+  { value: "equipment", label: "공용 장비", icon: "🪚", hint: "예초기·제설 도구가 있는 곳과 주의할 점" },
+  { value: "doc", label: "서류·도면", icon: "🗂️", hint: "도면·계약서·회의록이 있는지, 어디 있는지" },
+  { value: "todo", label: "할 일·약속", icon: "📌", hint: "하기로 한 일과 기한" },
 ] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number]["value"];
 
+/** 단지 안내의 분류 (화면에 나오는 순서) */
+export const GUIDE_SECTIONS = [
+  { value: "fee", label: "관리비", icon: "💰" },
+  { value: "trash", label: "쓰레기", icon: "🗑️" },
+  { value: "hall", label: "관리동", icon: "🏠" },
+  { value: "roles", label: "누가 하나", icon: "🤝" },
+  { value: "power", label: "전기", icon: "⚡" },
+  { value: "etc", label: "그 밖에", icon: "📌" },
+] as const;
+
+export type ItemField = { key: string; label: string; placeholder?: string; type?: string; options?: readonly { value: string; label: string }[] };
+
 /** 종류별 추가 입력 칸 */
-export const ITEM_FIELDS: Record<ItemKind, { key: string; label: string; placeholder?: string; type?: string }[]> = {
-  wiki: [{ key: "season", label: "언제 보면 좋은지", placeholder: "봄 · 여름 · 가을 · 겨울 · 연중" }],
+export const ITEM_FIELDS: Record<ItemKind, ItemField[]> = {
+  wiki: [{ key: "section", label: "분류", options: GUIDE_SECTIONS }],
   vendor: [
+    { key: "contact", label: "전화번호", placeholder: "010-0000-0000", type: "tel" },
     { key: "work", label: "하는 일", placeholder: "크린넷 수리, 전기 시공" },
-    { key: "contact", label: "연락처", placeholder: "승인된 주민만 봐요" },
-    { key: "lastJob", label: "최근 맡긴 일", placeholder: "2026.5 3·4열 크린넷 수리" },
-    { key: "amount", label: "금액", placeholder: "60만원" },
+    { key: "lastJob", label: "최근 맡긴 일", placeholder: "2026년 5월 크린넷 수리" },
+    { key: "amount", label: "금액", placeholder: "60만 원" },
     { key: "warrantyUntil", label: "보증 만료", type: "date" },
   ],
   equipment: [
-    { key: "location", label: "있는 곳", placeholder: "관리동 옆 창고, 배터리는 관리동 안" },
-    { key: "caution", label: "주의할 점", placeholder: "반드시 2행정 오일" },
+    { key: "location", label: "있는 곳", placeholder: "관리동 옆 창고" },
+    { key: "caution", label: "주의할 점", placeholder: "2행정 오일만" },
     { key: "borrowedBy", label: "지금 쓰는 사람" },
   ],
   doc: [
-    { key: "where", label: "보관처", placeholder: "총무님 컴퓨터, 관리동 서랍, 링크" },
-    { key: "holder", label: "가진 사람·곳", placeholder: "시공사, 전기업체" },
+    { key: "where", label: "있는 곳", placeholder: "관리동 서랍, 총무 보관" },
+    { key: "holder", label: "원본 가진 곳", placeholder: "시공사, 전기업체" },
   ],
-  todo: [{ key: "owner", label: "담당", placeholder: "회장님, 시설관리인" }],
+  todo: [{ key: "owner", label: "담당", placeholder: "회장, 시설관리인" }],
 };
+
+/** 전화 걸기 링크용 번호 (숫자만) */
+export const telHref = (v?: string) => {
+  const d = (v ?? "").replace(/[^\d+]/g, "");
+  return d.length >= 7 ? `tel:${d}` : null;
+};
+
+/** 채워야 할 빈칸: 운영진에게 '자료 필요'로 보여 줍니다 */
+export function missingInfo(it: { kind: string; status: string | null; fields: Record<string, string> }): string | null {
+  if (it.kind === "vendor" && !telHref(it.fields.contact)) return "전화번호 필요";
+  if (it.kind === "equipment" && !it.fields.location) return "있는 곳 필요";
+  if (it.kind === "doc" && it.status === "missing") return "자료 필요";
+  return null;
+}
 
 export const DOC_STATUS = [
   { value: "have", label: "있음" },
   { value: "elsewhere", label: "다른 곳에 있음" },
   { value: "outdated", label: "실제와 다름" },
-  { value: "missing", label: "없음 · 찾아요" },
+  { value: "missing", label: "없음 · 찾는 중" },
 ] as const;
 
 export const STAGES = [
