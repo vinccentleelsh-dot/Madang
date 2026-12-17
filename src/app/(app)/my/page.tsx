@@ -8,6 +8,7 @@ import { shortDate } from "@/lib/util";
 import { logout } from "@/app/(auth)/actions";
 import { LOGIN_ERRORS, PROVIDER_LABEL, enabledProviders, isProvider } from "@/lib/oauth";
 import { linkedProviders } from "@/lib/socialAuth";
+import { Building2, ChevronRight, Wrench } from "lucide-react";
 
 export default async function MyPage({ searchParams }: { searchParams: Promise<{ error?: string; linked?: string }> }) {
   const { user, home } = await requireHome();
@@ -35,7 +36,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <Header title="내 집" right={<Link href="/my/edit" className="text-[14px] font-semibold text-moss-700">고치기</Link>} />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <section className="card p-4">
           <p className="text-[13px] text-mute">{user.nickname}님의 집</p>
           <h2 className="text-[20px] font-extrabold">{home.name}</h2>
@@ -48,18 +49,18 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             ))}
           </dl>
           {facts.some(([, v]) => v == null) && (
-            <p className="mt-3 rounded-xl bg-moss-50 px-3 py-2 text-[12px] text-moss-800">준공연도·면적·난방을 적어 두면 수리 견적을 받을 때 바로 꺼내 볼 수 있어요.</p>
+            <p className="mt-3 rounded-2xl bg-moss-50 px-3.5 py-2.5 text-[12px] text-moss-800">준공연도·면적·난방을 적어 두면 수리 견적을 받을 때 바로 꺼내 볼 수 있어요.</p>
           )}
           <p className="mt-3 text-[12px] text-mute">정확한 주소는 나만 봐요. 이웃에게는 &lsquo;{home.village}&rsquo;와 거리만 보여요.</p>
         </section>
 
-        <Link href="/my/card" className="card flex items-center gap-3 bg-moss-600 p-4 text-white">
-          <span className="text-2xl" aria-hidden>🔧</span>
+        <Link href="/my/card" className="card tap flex items-center gap-3.5 !bg-moss-600 p-5 text-white">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/15"><Wrench size={21} strokeWidth={1.8} aria-hidden /></span>
           <span className="flex-1">
             <span className="block font-bold">수리 기사님용 집 정보 카드</span>
             <span className="text-[13px] opacity-80">보일러 모델 · A/S 연락처 · 페인트 색상을 링크 하나로</span>
           </span>
-          <span>›</span>
+          <ChevronRight size={18} className="shrink-0 opacity-70" aria-hidden />
         </Link>
 
         <section>
@@ -106,13 +107,13 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           </ul>
         </section>
 
-        <Link href="/complex" className="card flex items-center gap-3 p-4">
-          <span className="text-2xl">🏘️</span>
+        <Link href="/complex" className="card tap flex items-center gap-3.5 p-5">
+          <span className="icon-tile size-11"><Building2 size={21} strokeWidth={1.8} aria-hidden /></span>
           <span className="flex-1">
             <span className="block font-bold">{home.complexName ?? "우리 단지"}</span>
             <span className="text-[13px] text-mute">{home.complexCode ? "공지 · 안건 · 관리비 장부 · 단지 백과" : "단지에 살면 초대 코드로 들어가거나 새로 만들어요"}</span>
           </span>
-          <span>›</span>
+          <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
         </Link>
 
         {(available.length > 0 || linked.length > 0) && (

@@ -201,7 +201,7 @@ export async function saveNotice(id: string | null, fd: FormData) {
     back(`/complex/notices/${id}`);
   }
   const [n] = await db.insert(schema.complexNotices).values({ ...values, complexId: complex.id, authorId: user.id }).returning();
-  await notifyMembers(complex.id, `📢 단지 공지: ${title}`, `/complex/notices/${n.id}`, { residentsOnly: audience === "residents", except: user.id });
+  await notifyMembers(complex.id, `단지 공지: ${title}`, `/complex/notices/${n.id}`, { residentsOnly: audience === "residents", except: user.id });
   back(`/complex/notices/${n.id}`);
 }
 
@@ -359,7 +359,7 @@ export async function openVote(agendaId: string) {
     .set({ stage: "voting" })
     .where(and(eq(schema.complexAgendas.id, agendaId), eq(schema.complexAgendas.complexId, complex.id)))
     .returning();
-  if (a) await notifyMembers(complex.id, `🗳️ 투표해 주세요: ${a.title}`, `/complex/agendas/${a.id}`, { residentsOnly: a.payers === "households", except: user.id });
+  if (a) await notifyMembers(complex.id, `투표해 주세요: ${a.title}`, `/complex/agendas/${a.id}`, { residentsOnly: a.payers === "households", except: user.id });
   back(`/complex/agendas/${agendaId}`);
 }
 

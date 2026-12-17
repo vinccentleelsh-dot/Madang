@@ -10,6 +10,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { shortDate, won } from "@/lib/util";
 import { applyImport, deleteImport } from "../../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { CircleCheck } from "lucide-react";
 
 // 대체로 맞는 종류는 미리 체크, 잡음이 섞이기 쉬운 종류는 직접 고르게
 const DEFAULT_ON = new Set(["decision", "doc", "vendor", "equipment"]);
@@ -36,11 +37,11 @@ export default async function ImportReviewPage({ params, searchParams }: { param
           <Link key={k.value} href={`?kind=${k.value}`} className={k.value === kind.value ? "chip-on" : "chip"}>{k.label} {counts[k.value]}</Link>
         ))}
       </div>
-      <main className="space-y-3 p-4">
+      <main className="reveal space-y-3 p-4">
         <p className="text-[13px] text-mute">{imp.label} · 넣음 {added} · 남은 후보 {left}</p>
         <Notice>체크한 것만 &lsquo;{kind.hint}&rsquo; 들어가요. 체크하지 않은 후보는 건너뜀으로 표시돼요. 제목은 여기서 바로 고칠 수 있어요.</Notice>
         {list.length === 0 ? (
-          <Empty icon="✅" title={`${kind.label} 후보를 모두 확인했어요`}>{left > 0 ? "위에서 다른 종류를 골라 계속하세요." : "모두 끝났어요. 단지 첫 화면에서 확인해 보세요."}</Empty>
+          <Empty icon={CircleCheck} title={`${kind.label} 후보를 모두 확인했어요`}>{left > 0 ? "위에서 다른 종류를 골라 계속하세요." : "모두 끝났어요. 단지 첫 화면에서 확인해 보세요."}</Empty>
         ) : (
           <form action={applyImport.bind(null, id)} className="space-y-2">
             <input type="hidden" name="kind" value={kind.value} />
@@ -64,8 +65,8 @@ export default async function ImportReviewPage({ params, searchParams }: { param
                     <span className="block text-[12px] text-mute">
                       {guide ? "" : shortDate(c.date)}{c.amount ? ` · ${won(c.amount)}` : ""}{c.due ? ` · 기한 ${shortDate(c.due)}` : ""}{c.masked ? " · 민감정보 가림" : ""}
                       {c.fields?.section && `${labelOf(GUIDE_SECTIONS, c.fields.section)}`}
-                      {c.fields?.contact && ` 📞 ${c.fields.contact}`}
-                      {c.fields?.location && ` 📍 ${c.fields.location}`}
+                      {c.fields?.contact && ` · 전화 ${c.fields.contact}`}
+                      {c.fields?.location && ` · 위치 ${c.fields.location}`}
                     </span>
                   </span>
                 </label>

@@ -53,7 +53,7 @@ export function PostForm({
               const on = picked.includes(p.id);
               return (
                 <button type="button" key={p.id} onClick={() => setPicked(on ? picked.filter((x) => x !== p.id) : [...picked, p.id].slice(0, 5))} className={on ? "chip-on" : "chip"}>
-                  📦 {p.name.slice(0, 18)}
+                  {p.name.slice(0, 18)}
                 </button>
               );
             })}

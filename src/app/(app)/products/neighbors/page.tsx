@@ -6,6 +6,8 @@ import { Empty, Header, Thumb } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { imgSrc } from "@/lib/util";
 import { addFromNeighbor } from "../actions";
+import { Users } from "lucide-react";
+import { SearchField } from "@/components/SearchField";
 
 type P = typeof schema.products.$inferSelect;
 const groupKey = (p: P) => p.sourceProductId ?? (p.url ? `u:${p.url}` : p.barcode ? `b:${p.barcode}` : p.id);
@@ -35,16 +37,16 @@ export default async function NeighborProductsPage({ searchParams }: { searchPar
   return (
     <>
       <Header title="이웃 제품에서 찾기" back="/products/new" />
-      <main className="space-y-4 p-4">
+      <main className="reveal space-y-4 p-4">
         <p className="text-[14px] text-mute">
           {wide ? "마당 이용자들이 많이 기록한 제품이에요." : "근처 단독주택에서 많이 쓰는 제품이에요."} 담으면 내 기록이 돼요.
         </p>
         <form>
-          <input name="q" defaultValue={q} className="input" placeholder="🔍 이웃 제품 검색 (예: 라인등, 방부목)" />
+          <SearchField defaultValue={q} placeholder="이웃 제품 검색 (예: 라인등, 방부목)" />
           {all && <input type="hidden" name="all" value="1" />}
         </form>
         {list.length === 0 ? (
-          <Empty icon="🏘️" title="아직 이웃이 기록한 제품이 없어요">링크 붙여넣기로 먼저 기록해 보세요. 내 기록이 다음 이웃에게 도움이 돼요.</Empty>
+          <Empty icon={Users} title="아직 이웃이 기록한 제품이 없어요">링크 붙여넣기로 먼저 기록해 보세요. 내 기록이 다음 이웃에게 도움이 돼요.</Empty>
         ) : (
           <ul className="space-y-2">
             {list.map(([k, { p, homes }]) => {

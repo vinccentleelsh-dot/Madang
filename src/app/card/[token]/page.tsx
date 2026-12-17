@@ -22,7 +22,7 @@ export default async function PublicCard({ params }: { params: Promise<{ token: 
     ? await db.select().from(schema.products).where(and(inArray(schema.products.id, card.productIds), eq(schema.products.homeId, home.id)))
     : [];
   return (
-    <main className="space-y-4 p-4 pt-6">
+    <main className="reveal space-y-4 p-4 pt-6">
       <HomeCard home={home} products={products} showAddress={card.showAddress} note={card.note} />
       <p className="text-center text-[12px] text-mute">마당 · 이 링크는 {shortDate(card.expiresAt)}까지 열려 있어요</p>
     </main>

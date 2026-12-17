@@ -8,6 +8,7 @@ import { Badge, Header } from "@/components/ui";
 import { cn, imgSrc, shortDate, todayKST } from "@/lib/util";
 import { deleteItem, itemQuick } from "../../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { Phone } from "lucide-react";
 
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { complex, officer } = await requireMember();
@@ -25,16 +26,16 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <Header title={meta.label} back={kind === "todo" ? "/complex/items?kind=todo" : `/complex/guide#${kind === "vendor" ? "vendors" : kind === "doc" ? "docs" : kind === "wiki" ? (it.fields.section ?? "etc") : "equipment"}`} right={<Link href={`/complex/items/${id}/edit`} className="text-[14px] font-semibold text-moss-700">고치기</Link>} />
-      <main className="space-y-4 p-4">
+      <main className="reveal space-y-4 p-4">
         <div className="flex flex-wrap gap-1.5">
           {kind === "doc" && it.status && <Badge>{labelOf(DOC_STATUS, it.status)}</Badge>}
           {kind === "wiki" && it.fields.section && <Badge>{labelOf(GUIDE_SECTIONS, it.fields.section)}</Badge>}
           {need && <Link href={`/complex/items/${id}/edit`}><Badge className="bg-amber-100 text-amber-800">{need} · 채우기</Badge></Link>}
         </div>
-        <h2 className={cn("text-[22px] font-extrabold leading-snug", it.status === "done" && "text-mute line-through")}>{meta.icon} {it.title}</h2>
+        <h2 className={cn("text-[22px] font-extrabold leading-snug", it.status === "done" && "text-mute line-through")}>{it.title}</h2>
 
         {tel && (
-          <a href={tel} className="btn-primary flex w-full items-center justify-center gap-2 !py-4 text-[19px]">📞 전화 걸기 <span className="font-normal">{it.fields.contact}</span></a>
+          <a href={tel} className="btn-primary flex w-full items-center justify-center gap-2 !py-4 text-[19px]"><Phone size={20} strokeWidth={2} aria-hidden />전화 걸기 <span className="font-normal">{it.fields.contact}</span></a>
         )}
 
         {(fields.filter((f) => f.key !== "section").length > 0 || it.dueDate) && (

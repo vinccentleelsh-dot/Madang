@@ -10,6 +10,7 @@ import { cn, shortDate, todayKST, won } from "@/lib/util";
 import { addQuote, castVote, chooseQuote, completeAgenda, decideAgenda, deleteQuote, openVote, setStage, updateAgendaBudget } from "../../actions";
 import { BudgetFields } from "../BudgetFields";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { Calculator, ScrollText, ThumbsDown, ThumbsUp, Vote } from "lucide-react";
 
 export default async function AgendaPage({ params }: { params: Promise<{ id: string }> }) {
   const { home, complex, member, officer } = await requireMember();
@@ -44,7 +45,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
   return (
     <>
       <Header title="안건" back="/complex/agendas" />
-      <main className="space-y-4 p-4">
+      <main className="reveal space-y-4 p-4">
         <article className="space-y-2">
           <Badge>{labelOf(STAGES, a.stage)}</Badge>
           <h2 className="text-[22px] font-extrabold leading-snug">{a.title}</h2>
@@ -52,8 +53,8 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
         </article>
 
         {(a.decidedAt || a.stage === "done") && (
-          <section className="card space-y-1 border-moss-300 bg-moss-50 p-4">
-            <p className="font-bold">📜 결정 기록 · {shortDate(a.decidedAt)}</p>
+          <section className="card space-y-1 bg-moss-50 p-4 ring-1 ring-moss-200">
+            <p className="flex items-center gap-1.5 font-bold"><ScrollText size={17} strokeWidth={1.8} aria-hidden />결정 기록 · {shortDate(a.decidedAt)}</p>
             {a.votesYes != null && <p className="text-[15px]">찬성 {a.votesYes} · 반대 {a.votesNo ?? 0}</p>}
             <p className="whitespace-pre-wrap text-[15px]">{a.decision}</p>
             {a.stage === "done" && (
@@ -65,7 +66,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
         )}
 
         <section className="card space-y-2 p-4">
-          <h3 className="font-bold">💰 돈 계산</h3>
+          <h3 className="flex items-center gap-1.5 font-bold"><Calculator size={17} strokeWidth={1.8} className="text-moss-600" aria-hidden />돈 계산</h3>
           {cost == null ? (
             <p className="text-[14px] text-mute">아직 금액이 없어요. 견적을 받으면 자동으로 계산해요.</p>
           ) : (
@@ -90,7 +91,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
                 <thead>
                   <tr className="border-b border-line text-left text-mute">
                     <th className="p-3 font-semibold">항목</th>
-                    {quotes.map((q) => <th key={q.id} className={cn("p-3 font-semibold", q.chosen && "text-moss-700")}>{q.vendor}{q.chosen && " ✓"}</th>)}
+                    {quotes.map((q) => <th key={q.id} className={cn("p-3 font-semibold", q.chosen && "text-moss-700")}>{q.vendor}{q.chosen && " (선택)"}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -144,7 +145,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
         </section>
 
         <section className="card space-y-3 p-4">
-          <h3 className="font-bold">🗳️ 투표 · {a.payers === "lots" ? "필지(소유자)당" : "입주 세대당"} 한 표</h3>
+          <h3 className="flex items-center gap-1.5 font-bold"><Vote size={17} strokeWidth={1.8} className="text-moss-600" aria-hidden />투표 · {a.payers === "lots" ? "필지(소유자)당" : "입주 세대당"} 한 표</h3>
           {a.stage === "voting" || votes.length > 0 ? (
             <p className="text-[15px]">찬성 {yes} · 반대 {no} · {eligibleHomes.size}{shareLabel === "필지" ? "곳" : "세대"} 중 {votes.length} 참여</p>
           ) : (
@@ -152,8 +153,8 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
           )}
           {canVote && (
             <div className="grid grid-cols-2 gap-2">
-              <form action={castVote.bind(null, id, "yes")}><button className={cn("w-full", mine === "yes" ? "btn-primary" : "btn-ghost")}>👍 찬성</button></form>
-              <form action={castVote.bind(null, id, "no")}><button className={cn("w-full", mine === "no" ? "btn-primary" : "btn-ghost")}>👎 반대</button></form>
+              <form action={castVote.bind(null, id, "yes")}><button className={cn("w-full", mine === "yes" ? "btn-primary" : "btn-ghost")}><ThumbsUp size={17} strokeWidth={1.9} aria-hidden />찬성</button></form>
+              <form action={castVote.bind(null, id, "no")}><button className={cn("w-full", mine === "no" ? "btn-primary" : "btn-ghost")}><ThumbsDown size={17} strokeWidth={1.9} aria-hidden />반대</button></form>
             </div>
           )}
           {canVote && <p className="text-[12px] text-mute">{mine ? "우리 세대 투표가 들어갔어요. 마감 전에는 바꿀 수 있어요." : "세대 안에서 의견을 모아 한 분이 눌러 주세요."}</p>}

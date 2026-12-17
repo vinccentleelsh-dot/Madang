@@ -4,6 +4,8 @@ import { getDb, schema } from "@/db";
 import { requireMember } from "@/lib/complex";
 import { Badge, Empty, Header } from "@/components/ui";
 import { cn, shortDate } from "@/lib/util";
+import { Megaphone } from "lucide-react";
+import { SearchField } from "@/components/SearchField";
 
 export default async function NoticesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { user, complex, member, officer } = await requireMember();
@@ -25,12 +27,12 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
     .limit(200);
   return (
     <>
-      <Header title="공지" back="/complex" right={officer ? <Link href="/complex/notices/new" className="btn-primary !px-3 !py-2 text-[14px]">공지 쓰기</Link> : undefined} />
-      <main className="space-y-3 p-4">
-        <form><input name="q" defaultValue={q} className="input" placeholder="🔍 공지 검색 (예: 예초기, 비밀번호, 총회)" /></form>
+      <Header title="공지" back="/complex" right={officer ? <Link href="/complex/notices/new" className="btn-sm">공지 쓰기</Link> : undefined} />
+      <main className="reveal space-y-3 p-4">
+        <form><SearchField defaultValue={q} placeholder="공지 검색 (예: 예초기, 비밀번호, 총회)" /></form>
         {list.length === 0 ? (
           <Empty
-            icon="📢"
+            icon={Megaphone}
             title={q ? "찾는 공지가 없어요" : "아직 공지가 없어요"}
             action={!q && officer ? { href: "/complex/notices/new", label: "첫 공지 쓰기" } : undefined}
           >

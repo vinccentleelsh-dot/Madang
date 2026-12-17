@@ -15,7 +15,7 @@ export function CopyText({ text, label = "복사" }: { text: string; label?: str
         setTimeout(() => setDone(false), 1500);
       }}
     >
-      {done ? "복사됨 ✓" : label}
+      {done ? "복사됨" : label}
     </button>
   );
 }

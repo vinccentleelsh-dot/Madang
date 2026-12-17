@@ -17,12 +17,12 @@ export default async function TimelinePage() {
   return (
     <>
       <Header title="집 기록 타임라인" back="/my" />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <form action={addRecord} className="card space-y-2 p-4">
           <p className="font-bold">수리·공사·메모 남기기</p>
           <div className="flex flex-wrap gap-1.5">
             {(["repair", "construction", "garden", "note"] as const).map((k, i) => (
-              <label key={k} className="chip has-[:checked]:border-moss-600 has-[:checked]:bg-moss-600 has-[:checked]:text-white">
+              <label key={k} className="chip cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:shadow-none">
                 <input type="radio" name="kind" value={k} defaultChecked={i === 0} className="hidden" />
                 {TIMELINE_KINDS[k].label}
               </label>

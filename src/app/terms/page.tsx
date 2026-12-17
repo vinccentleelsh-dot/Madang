@@ -14,7 +14,7 @@ export default async function TermsPage() {
   return (
     <>
       <Header title="서비스 이용약관" back="/" />
-      <main className="space-y-6 p-5 text-[15px] leading-relaxed">
+      <main className="reveal space-y-6 p-5 text-[15px] leading-relaxed">
         <Section title="제1조 (목적)">
           <p>
             이 약관은 마당(이하 &lsquo;서비스&rsquo;)을 이용하는 데 필요한 운영자와 이용자의 권리·의무와 책임을 정합니다. 서비스는

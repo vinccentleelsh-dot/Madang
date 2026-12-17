@@ -1,16 +1,24 @@
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Package, Sprout, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/util";
 
 export function Header({ title, back, right }: { title: string; back?: string; right?: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-paper/95 px-4 backdrop-blur">
+    <header
+      className="app-header sticky top-0 z-20 flex h-14 items-center gap-1 bg-paper/85 px-4 backdrop-blur-xl backdrop-saturate-150"
+      style={{ viewTransitionName: "app-header" }}
+    >
       {back && (
-        <Link href={back} className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="뒤로">
+        <Link
+          href={back}
+          transitionTypes={["nav-back"]}
+          className="-ml-2.5 grid size-10 place-items-center rounded-full text-ink transition-colors hover:bg-sand active:bg-sand"
+          aria-label="뒤로"
+        >
           <ChevronLeft size={24} strokeWidth={2} aria-hidden />
         </Link>
       )}
-      <h1 className="flex-1 truncate text-[18px] font-bold">{title}</h1>
+      <h1 className="flex-1 truncate text-[17px] font-bold tracking-[-0.02em]">{title}</h1>
       {right}
     </header>
   );
@@ -18,34 +26,46 @@ export function Header({ title, back, right }: { title: string; back?: string; r
 
 /** 빈 화면: 무엇이 들어오는지 + 왜 비었는지 + 어떻게 시작하는지 */
 export function Empty({
-  icon = "🌱",
+  icon: Icon = Sprout,
   title,
   children,
   action,
 }: {
-  icon?: string;
+  icon?: LucideIcon;
   title: string;
   children?: React.ReactNode;
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <div className="grid size-14 place-items-center rounded-full bg-moss-50 text-3xl" aria-hidden>{icon}</div>
-      <p className="mt-1 font-semibold">{title}</p>
-      {children && <div className="max-w-[300px] text-[14px] leading-relaxed text-mute">{children}</div>}
-      {action && <Link href={action.href} className="btn-primary mt-3 px-5">{action.label}</Link>}
+    <div className="card flex flex-col items-center gap-2 px-6 py-11 text-center">
+      <div className="icon-tile mb-1 size-14">
+        <Icon size={26} strokeWidth={1.7} aria-hidden />
+      </div>
+      <p className="text-[16px] font-bold">{title}</p>
+      {children && <div className="max-w-[290px] text-[14px] leading-relaxed text-mute">{children}</div>}
+      {action && <Link href={action.href} className="btn-primary mt-3 px-6">{action.label}</Link>}
     </div>
   );
 }
 
-export function Thumb({ src, alt = "", className, fallback = "📦" }: { src?: string | null; alt?: string; className?: string; fallback?: string }) {
+export function Thumb({
+  src,
+  alt = "",
+  className,
+  fallback: Fallback = Package,
+}: {
+  src?: string | null;
+  alt?: string;
+  className?: string;
+  fallback?: LucideIcon;
+}) {
   return (
-    <div className={cn("grid shrink-0 place-items-center overflow-hidden rounded-xl bg-sand text-2xl", className ?? "size-14")}>
+    <div className={cn("grid shrink-0 place-items-center overflow-hidden rounded-2xl bg-sand text-faint", className ?? "size-14")}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} className="size-full object-cover" referrerPolicy="no-referrer" />
       ) : (
-        <span aria-hidden>{fallback}</span>
+        <Fallback size={22} strokeWidth={1.6} aria-hidden />
       )}
     </div>
   );
@@ -56,8 +76,11 @@ export function Badge({ children, className }: { children: React.ReactNode; clas
 }
 
 export function Notice({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl bg-sand px-3.5 py-3 text-[13px] leading-relaxed text-mute">{children}</p>;
+  return <p className="rounded-2xl bg-sand px-4 py-3.5 text-[13px] leading-relaxed text-mute">{children}</p>;
 }
 
+/** 오른쪽 끝의 › 대신 쓰는 화살표 */
+export { ChevronRight as Chevron } from "lucide-react";
+
 /** 숨긴 라디오·체크박스를 감싼 label에 쓰는 칩 스타일 */
-export const RADIO_CHIP = "chip cursor-pointer has-[:checked]:border-moss-600 has-[:checked]:bg-moss-600 has-[:checked]:text-white";
+export const RADIO_CHIP = "chip cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:shadow-none";

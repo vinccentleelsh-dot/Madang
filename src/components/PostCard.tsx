@@ -9,7 +9,7 @@ export function PostCard({ r }: { r: FeedPost }) {
   const tag = post.board === "wanted" ? "찾아요" : labelOf(BOARDS, post.board);
   const where = r.near ? `${distLabel(r.km)} · ${r.village}` : r.sigungu;
   return (
-    <Link href={`/neighbors/posts/${post.id}`} className="card flex gap-3 p-4 hover:border-moss-300">
+    <Link href={`/neighbors/posts/${post.id}`} className="card tap flex gap-3 p-4">
       <div className="min-w-0 flex-1">
         <p className="text-[12px] font-semibold text-moss-600">
           {tag}
@@ -19,10 +19,10 @@ export function PostCard({ r }: { r: FeedPost }) {
         <p className="line-clamp-2 text-[14px] text-mute">{post.body}</p>
         <p className="mt-1.5 text-[12px] text-mute">
           {r.nickname} · {where} · {ago(post.createdAt)} · 댓글 {r.comments}
-          {r.likes > 0 && ` · 👍 ${r.likes}`}
+          {r.likes > 0 && ` · 도움돼요 ${r.likes}`}
         </p>
       </div>
-      {post.imageIds[0] && <Thumb src={imgSrc(post.imageIds[0])} className="size-20" />}
+      {post.imageIds[0] && <Thumb src={imgSrc(post.imageIds[0])} className="size-20 rounded-xl" />}
     </Link>
   );
 }

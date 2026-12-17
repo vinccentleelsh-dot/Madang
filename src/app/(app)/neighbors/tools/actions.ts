@@ -161,7 +161,7 @@ export async function review(id: string, fd: FormData) {
 export async function report(id: string, fd: FormData) {
   const { db, user } = await loadRental(id);
   await db.update(schema.rentals).set({ reported: true }).where(eq(schema.rentals.id, id));
-  await db.insert(schema.rentalMessages).values({ rentalId: id, userId: user.id, body: `⚠️ 문제 신고: ${str(fd, "body") || "내용 없음"}` });
+  await db.insert(schema.rentalMessages).values({ rentalId: id, userId: user.id, body: `[문제 신고] ${str(fd, "body") || "내용 없음"}` });
   back(id);
 }
 

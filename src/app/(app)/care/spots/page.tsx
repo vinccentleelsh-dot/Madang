@@ -6,6 +6,7 @@ import { Header, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { cn, imgSrc, nowKST, shortDate } from "@/lib/util";
 import { createSpot } from "./actions";
+import { Camera } from "lucide-react";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
 const IDEAS = ["앞마당 전체", "대문에서 본 집", "뒷마당", "텃밭", "단풍나무 앞", "잔디밭"];
@@ -20,7 +21,7 @@ export default async function SpotsPage() {
   return (
     <>
       <Header title="정원 사진 기록" back="/care" />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <Notice>
           정원에서 자리를 몇 군데 정해 두고, 해마다 같은 자리에서 사진을 올려 보세요. 찍을 때 지난 사진이 반투명하게 겹쳐 보여서 같은 각도로 찍기 쉽고,
           해마다 나무가 자라고 정원이 바뀐 모습을 나란히 볼 수 있어요.
@@ -42,7 +43,7 @@ export default async function SpotsPage() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={imgSrc(last.imageId)!} alt={`${s.name} 최근 사진`} className="size-full object-cover" />
                       ) : (
-                        <div className="grid size-full place-items-center text-4xl">📷</div>
+                        <div className="grid size-full place-items-center text-faint"><Camera size={32} strokeWidth={1.4} aria-hidden /></div>
                       )}
                       {years.length > 1 && (
                         <span className="absolute left-2 top-2 rounded-lg bg-black/55 px-2 py-1 text-[12px] font-semibold text-white">
@@ -58,12 +59,12 @@ export default async function SpotsPage() {
                         </p>
                       </div>
                       <span className={cn("shrink-0 rounded-lg px-2 py-1 text-[12px] font-semibold", doneThisYear ? "bg-moss-50 text-moss-700" : "bg-sand text-mute")}>
-                        {doneThisYear ? `${year}년 찍음 ✓` : lastYearPhoto ? `${year}년 아직 · 작년 ${md(lastYearPhoto.takenOn)}` : `${year}년 아직`}
+                        {doneThisYear ? `${year}년 찍음` : lastYearPhoto ? `${year}년 아직 · 작년 ${md(lastYearPhoto.takenOn)}` : `${year}년 아직`}
                       </span>
                     </div>
                   </Link>
                   <div className="border-t border-line px-4 py-2.5">
-                    <Link href={`/care/spots/${s.id}/shoot`} className="text-[14px] font-semibold text-moss-700">📷 이 자리 사진 올리기 ›</Link>
+                    <Link href={`/care/spots/${s.id}/shoot`} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-moss-700"><Camera size={16} strokeWidth={1.9} aria-hidden />이 자리 사진 올리기</Link>
                   </div>
                 </li>
               );

@@ -5,6 +5,8 @@ import { Badge, Empty, Header, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { addUnits, deleteUnit, updateUnit } from "../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { MapPinned, SearchX } from "lucide-react";
+import { SearchField } from "@/components/SearchField";
 
 const digits = (s: string) => s.replace(/[^0-9]/g, "");
 
@@ -29,13 +31,13 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <Header title="세대·주소 찾기" back="/complex" />
-      <main className="space-y-4 p-4">
-        <form><input name="q" defaultValue={q} className="input" placeholder="🔍 번지·지번·도로명·○○네 아무거나 (택배 주소 확인)" /></form>
+      <main className="reveal space-y-4 p-4">
+        <form><SearchField defaultValue={q} placeholder="번지·지번·도로명·○○네 아무거나 (택배 주소 확인)" /></form>
         <p className="text-[12px] text-mute">우리 단지는 주소를 번지, 지번(499-○○), 도로명(○○길 6), 별명으로 섞어 불러요. 어느 걸 넣어도 같은 집이 나와요.</p>
         {units.length === 0 ? (
-          <Empty icon="🏘️" title="아직 등록한 필지가 없어요">{officer ? "아래에서 한 번에 붙여 넣어 등록하세요." : "운영진이 필지를 등록하면 보여요."}</Empty>
+          <Empty icon={MapPinned} title="아직 등록한 필지가 없어요">{officer ? "아래에서 한 번에 붙여 넣어 등록하세요." : "운영진이 필지를 등록하면 보여요."}</Empty>
         ) : list.length === 0 ? (
-          <Empty icon="🔍" title="맞는 집이 없어요">단지 밖 주소일 수 있어요.</Empty>
+          <Empty icon={SearchX} title="맞는 집이 없어요">단지 밖 주소일 수 있어요.</Empty>
         ) : (
           <ul className="card divide-y divide-line">
             {list.map(({ u, members }) => (

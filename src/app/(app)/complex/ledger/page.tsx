@@ -8,6 +8,7 @@ import { CopyText } from "@/components/CopyText";
 import { cn, imgSrc, nowKST, shortDate, todayKST, won } from "@/lib/util";
 import { addLedger, deleteLedger, setDue } from "../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { CreditCard } from "lucide-react";
 
 export default async function LedgerPage({ searchParams }: { searchParams: Promise<{ year?: string; fund?: string }> }) {
   const { complex, member, officer } = await requireMember();
@@ -40,12 +41,12 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <Header title="관리비 장부" back="/complex" />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <Notice>앱은 돈을 보내거나 보관하지 않아요. 통장에서 오간 돈을 영수증과 함께 기록해 모두가 같이 봐요.</Notice>
 
         <section className="grid grid-cols-2 gap-2">
           {balances.map((f) => (
-            <a key={f.key} href={`?year=${year}${fundFilter === f.key ? "" : `&fund=${f.key}`}`} className={cn("card p-3", fundFilter === f.key && "border-moss-600")}>
+            <a key={f.key} href={`?year=${year}${fundFilter === f.key ? "" : `&fund=${f.key}`}`} className={cn("card p-3", fundFilter === f.key && "ring-2 ring-moss-500")}>
               <p className="text-[13px] text-mute">{f.name}</p>
               <p className="text-[19px] font-extrabold">{won(f.balance)}</p>
             </a>
@@ -53,7 +54,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
         </section>
 
         <section id="guide" className="card space-y-3 p-4">
-          <h3 className="font-bold">💳 관리비 납부 안내</h3>
+          <h3 className="flex items-center gap-1.5 font-bold"><CreditCard size={17} strokeWidth={1.8} className="text-moss-600" aria-hidden />관리비 납부 안내</h3>
           {complex.feeGuide ? <p className="whitespace-pre-wrap text-[16px] leading-relaxed">{complex.feeGuide}</p> : <p className="text-[14px] text-mute">운영진이 단지 설정에서 금액·기한을 적으면 여기 보여요.</p>}
           {complex.accounts.map((a) => (
             <div key={a.number} className="flex items-center gap-2 rounded-xl bg-sand p-3">

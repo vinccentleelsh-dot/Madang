@@ -13,15 +13,15 @@ export default async function ImportPage() {
   return (
     <>
       <Header title="안내·대화 가져오기" back="/complex" />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <Notice>
           정리해 둔 단지 안내 파일(.json)이나 카톡 대화(.txt)를 올리면 후보로 보여 드려요. 운영진이 확인한 것만 단지 안내에 들어가요.
         </Notice>
         <section className="card space-y-2 p-4 text-[14px]">
           <p className="font-bold">대화 파일 받는 법</p>
           <ol className="list-decimal space-y-1 pl-5">
-            <li>카카오톡에서 단톡방을 열고 오른쪽 위 ☰ 메뉴를 눌러요.</li>
-            <li>오른쪽 아래 ⚙️ 설정 → &lsquo;대화 내용 내보내기&rsquo;를 눌러요.</li>
+            <li>카카오톡에서 단톡방을 열고 오른쪽 위 메뉴(줄 세 개)를 눌러요.</li>
+            <li>오른쪽 아래 설정(톱니바퀴)에서 &lsquo;대화 내용 내보내기&rsquo;를 눌러요.</li>
             <li>&lsquo;텍스트만 보내기&rsquo;를 골라 휴대폰에 저장하거나 나에게 보내요.</li>
             <li>아래 버튼으로 그 .txt 파일을 골라요.</li>
           </ol>

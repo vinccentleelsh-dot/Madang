@@ -42,11 +42,11 @@ export function ToolForm({ hasComplex, complexName }: { hasComplex: boolean; com
       <div>
         <p className="label">누구에게 빌려줄까요?</p>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setScope("neighborhood")} className={`card p-3 text-left ${scope === "neighborhood" ? "border-moss-600 ring-2 ring-moss-100" : ""}`}>
+          <button type="button" onClick={() => setScope("neighborhood")} className={`card p-3 text-left ${scope === "neighborhood" ? "bg-moss-50 ring-2 ring-moss-500" : ""}`}>
             <p className="font-semibold">동네 이웃</p>
             <p className="text-[12px] text-mute">약 2km 안</p>
           </button>
-          <button type="button" disabled={!hasComplex} onClick={() => setScope("complex")} className={`card p-3 text-left disabled:opacity-50 ${scope === "complex" ? "border-moss-600 ring-2 ring-moss-100" : ""}`}>
+          <button type="button" disabled={!hasComplex} onClick={() => setScope("complex")} className={`card p-3 text-left disabled:opacity-50 ${scope === "complex" ? "bg-moss-50 ring-2 ring-moss-500" : ""}`}>
             <p className="font-semibold">우리 단지만</p>
             <p className="text-[12px] text-mute">{hasComplex ? complexName : "단지 탭에서 가입 후"}</p>
           </button>

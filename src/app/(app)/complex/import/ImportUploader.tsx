@@ -6,6 +6,7 @@ import { CANDIDATE_KINDS, type ImportResult, importChat, maskText, parseKakao, p
 import { guideToImport } from "@/lib/guideFile";
 import { todayKST } from "@/lib/util";
 import { saveImport } from "../actions";
+import { Upload } from "lucide-react";
 
 /** 대화 파일은 이 화면(브라우저)에서만 읽어요. 서버에는 가린 후보만 보냅니다. */
 export function ImportUploader() {
@@ -48,7 +49,7 @@ export function ImportUploader() {
   return (
     <div className="space-y-3">
       <label className="btn-primary w-full cursor-pointer">
-        📥 파일 고르기 (카톡 대화 .txt · 안내 파일 .json)
+        <Upload size={18} strokeWidth={1.9} aria-hidden />파일 고르기 (카톡 대화 .txt · 안내 파일 .json)
         <input type="file" accept=".txt,.json,text/plain,application/json" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
       </label>
       {err && <p className="text-[14px] text-warn">{err}</p>}
