@@ -23,7 +23,7 @@ export function ImportUploader() {
     // 운영진이 정리한 단지 안내 파일(.json)
     if (/\.json$/i.test(file.name) || text.trimStart().startsWith("{")) {
       const g = guideToImport(text, todayKST());
-      if (!g || g.candidates.length === 0) return setErr("마당집사 단지 안내 파일(.json)이 아니거나 내용이 비어 있어요.");
+      if (!g || g.candidates.length === 0) return setErr("마당 단지 안내 파일(.json)이 아니거나 내용이 비어 있어요.");
       return setRes(g);
     }
     const r = importChat(text);

@@ -10,7 +10,7 @@ export default async function Landing() {
       <div className="flex items-center gap-2 text-moss-700">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icon.svg" alt="" className="size-9" />
-        <span className="text-lg font-extrabold">마당집사</span>
+        <span className="text-lg font-extrabold">마당</span>
       </div>
       <h1 className="mt-10 text-[30px] font-extrabold leading-tight">
         그때 산 라인등,<br />

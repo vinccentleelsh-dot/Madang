@@ -5,7 +5,7 @@ import { getDb, schema } from "@/db";
 import { HomeCard } from "@/components/HomeCard";
 import { shortDate } from "@/lib/util";
 
-export const metadata: Metadata = { title: "집 정보 카드 · 마당집사", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "집 정보 카드 · 마당", robots: { index: false, follow: false } };
 
 export default async function PublicCard({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -24,7 +24,7 @@ export default async function PublicCard({ params }: { params: Promise<{ token: 
   return (
     <main className="space-y-4 p-4 pt-6">
       <HomeCard home={home} products={products} showAddress={card.showAddress} note={card.note} />
-      <p className="text-center text-[12px] text-mute">마당집사 · 이 링크는 {shortDate(card.expiresAt)}까지 열려 있어요</p>
+      <p className="text-center text-[12px] text-mute">마당 · 이 링크는 {shortDate(card.expiresAt)}까지 열려 있어요</p>
     </main>
   );
 }
