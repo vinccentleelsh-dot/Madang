@@ -152,6 +152,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           <Link href="/terms" className="underline">이용약관</Link>
           {" · "}
           <Link href="/privacy" className="underline">개인정보처리방침</Link>
+          {" · "}
+          <Link href="/my/delete" className="underline">회원 탈퇴</Link>
         </p>
       </main>
     </>

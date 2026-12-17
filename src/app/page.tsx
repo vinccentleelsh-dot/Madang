@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getHome, getUser } from "@/lib/auth";
 
-export default async function Landing() {
+export default async function Landing({ searchParams }: { searchParams: Promise<{ bye?: string }> }) {
+  const { bye } = await searchParams;
   const user = await getUser();
   if (user) redirect((await getHome(user.id)) ? "/home" : "/onboarding");
   return (
@@ -12,6 +13,9 @@ export default async function Landing() {
         <img src="/icon.svg" alt="" className="size-9" />
         <span className="text-lg font-extrabold">마당</span>
       </div>
+      {bye && (
+        <p className="card mt-6 p-4 text-[14px]">탈퇴가 끝났어요. 계정과 기록을 모두 지웠어요. 그동안 고마웠어요.</p>
+      )}
       <h1 className="mt-10 text-[30px] font-extrabold leading-tight">
         그때 산 라인등,<br />
         <span className="text-moss-600">이제 바로 찾아요.</span>
