@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/util";
 
 export function Header({ title, back, right }: { title: string; back?: string; right?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-paper/95 px-4 backdrop-blur">
       {back && (
-        <Link href={back} className="-ml-2 grid size-9 place-items-center rounded-full text-xl hover:bg-sand" aria-label="뒤로">
-          ‹
+        <Link href={back} className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="뒤로">
+          <ChevronLeft size={24} strokeWidth={2} aria-hidden />
         </Link>
       )}
       <h1 className="flex-1 truncate text-[18px] font-bold">{title}</h1>
@@ -15,12 +16,24 @@ export function Header({ title, back, right }: { title: string; back?: string; r
   );
 }
 
-export function Empty({ icon = "🌱", title, children }: { icon?: string; title: string; children?: React.ReactNode }) {
+/** 빈 화면: 무엇이 들어오는지 + 왜 비었는지 + 어떻게 시작하는지 */
+export function Empty({
+  icon = "🌱",
+  title,
+  children,
+  action,
+}: {
+  icon?: string;
+  title: string;
+  children?: React.ReactNode;
+  action?: { href: string; label: string };
+}) {
   return (
     <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <div className="text-3xl">{icon}</div>
-      <p className="font-semibold">{title}</p>
-      {children && <div className="text-[14px] text-mute">{children}</div>}
+      <div className="grid size-14 place-items-center rounded-full bg-moss-50 text-3xl" aria-hidden>{icon}</div>
+      <p className="mt-1 font-semibold">{title}</p>
+      {children && <div className="max-w-[300px] text-[14px] leading-relaxed text-mute">{children}</div>}
+      {action && <Link href={action.href} className="btn-primary mt-3 px-5">{action.label}</Link>}
     </div>
   );
 }

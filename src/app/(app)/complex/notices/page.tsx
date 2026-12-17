@@ -29,7 +29,13 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
       <main className="space-y-3 p-4">
         <form><input name="q" defaultValue={q} className="input" placeholder="🔍 공지 검색 (예: 예초기, 비밀번호, 총회)" /></form>
         {list.length === 0 ? (
-          <Empty icon="📢" title={q ? "찾는 공지가 없어요" : "아직 공지가 없어요"} />
+          <Empty
+            icon="📢"
+            title={q ? "찾는 공지가 없어요" : "아직 공지가 없어요"}
+            action={!q && officer ? { href: "/complex/notices/new", label: "첫 공지 쓰기" } : undefined}
+          >
+            {q ? "다른 단어로 찾아보세요." : officer ? "공지를 올리면 모든 세대가 읽었는지 확인할 수 있어요." : "운영진이 공지를 올리면 여기서 보여요."}
+          </Empty>
         ) : (
           <ul className="card divide-y divide-line">
             {list.map(({ n, read }) => (

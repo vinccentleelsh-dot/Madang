@@ -65,7 +65,7 @@ export async function requestRental(toolId: string, _: { error?: string } | unde
   const db = await getDb();
   const [tool] = await db.select().from(schema.tools).where(eq(schema.tools.id, toolId)).limit(1);
   if (!tool || !tool.active) return { error: "지금은 빌릴 수 없는 장비예요" };
-  if (tool.ownerId === user.id) return { error: "내 장비예요" };
+  if (tool.ownerId === user.id) return { error: "내가 올린 장비는 빌릴 수 없어요" };
   const [r] = await db
     .insert(schema.rentals)
     .values({ toolId, borrowerId: user.id, startDate: start, endDate: end, message: optStr(fd, "message") })

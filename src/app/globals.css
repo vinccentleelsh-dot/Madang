@@ -25,6 +25,16 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
+  /* 한국어는 낱말 중간에서 줄이 끊기지 않게 하고, 긴 링크·숫자만 끊어요 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 @utility card {

@@ -15,7 +15,7 @@ export default async function NotificationsPage() {
     <>
       <Header title="알림" back="/home" />
       <main className="space-y-2 p-4">
-        {list.length === 0 && <Empty icon="🔔" title="새 알림이 없어요" />}
+        {list.length === 0 && <Empty icon="🔔" title="아직 알림이 없어요">내 글에 달린 댓글, 공구 대여 요청과 반납, 단지 공지와 가입 승인을 여기서 알려 드려요.</Empty>}
         {list.map((n) => (
           <Link key={n.id} href={n.href ?? "#"} className={cn("card block p-4", !n.readAt && "border-moss-300 bg-moss-50")}>
             <p className="text-[15px]">{n.title}</p>

@@ -48,7 +48,9 @@ async function Posts({ board, q, home }: { board: string; q: string; home: Await
         동네 글은 {home.lat != null ? `${NEIGHBOR_RADIUS_KM}km 안` : `${home.sigungu}`} 이웃끼리만, 질문·자랑은 모든 단독주택 이웃이 봐요.
       </p>
       {feed.length === 0 ? (
-        <Empty icon="💬" title="아직 글이 없어요">첫 글을 남겨 보세요. 근처 이웃이 가입하면 바로 보여요.</Empty>
+        <Empty icon="💬" title="아직 글이 없어요" action={{ href: "/neighbors/posts/new", label: "첫 글 쓰기" }}>
+          궁금한 것, 우리 집 자랑, 동네 소식을 남겨 보세요. 근처 이웃이 가입하면 바로 보여요.
+        </Empty>
       ) : (
         <div className="space-y-2">{feed.map((r) => <PostCard key={r.post.id} r={r} />)}</div>
       )}
@@ -93,7 +95,7 @@ async function Tools({ kind, home }: { kind: string; home: Awaited<ReturnType<ty
         ))}
       </div>
       {tools.length === 0 ? (
-        <Empty icon="🧰" title="아직 근처에 등록된 장비가 없어요">
+        <Empty icon="🧰" title="아직 근처에 올라온 장비가 없어요" action={{ href: "/neighbors/tools/new", label: "내 장비 올리기" }}>
           사다리, 고압세척기, 예초기처럼 1년에 몇 번 쓰는 장비를 먼저 올려 보세요. 제품 기록에서 &lsquo;빌려줄 수 있음&rsquo;만 켜도 돼요.
         </Empty>
       ) : (

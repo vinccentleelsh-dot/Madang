@@ -6,6 +6,7 @@ import { Badge, Header } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ago } from "@/lib/util";
 import { approveMember, removeMember, updateMember } from "../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export default async function MembersPage() {
   const { complex, member: me } = await requireOfficer();
@@ -38,7 +39,7 @@ export default async function MembersPage() {
                 <UnitSelect />
                 <SubmitButton className="btn-primary w-full">승인</SubmitButton>
               </form>
-              <form action={removeMember.bind(null, m.id)} className="text-right"><button className="text-[13px] text-mute underline">거절</button></form>
+              <form action={removeMember.bind(null, m.id)} className="text-right"><ConfirmButton className="text-[13px] text-mute underline" message="이 가입 요청을 거절할까요?" pendingText="거절하는 중…">거절</ConfirmButton></form>
             </div>
           ))}
         </section>
@@ -64,7 +65,7 @@ export default async function MembersPage() {
                 </select>
                 <SubmitButton className="btn-soft w-full">저장</SubmitButton>
               </form>
-              {m.id !== me.id && <form action={removeMember.bind(null, m.id)} className="mt-2 text-right"><button className="text-[13px] text-mute underline">단지에서 내보내기</button></form>}
+              {m.id !== me.id && <form action={removeMember.bind(null, m.id)} className="mt-2 text-right"><ConfirmButton message={"이 세대를 단지에서 내보낼까요?\n다시 들어오려면 초대 코드로 새로 가입 요청을 해야 해요."} pendingText="내보내는 중…">단지에서 내보내기</ConfirmButton></form>}
             </details>
           ))}
         </section>

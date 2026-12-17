@@ -6,6 +6,7 @@ import { Badge, Header } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { shortDate, todayKST } from "@/lib/util";
 import { addRecord, deleteRecord } from "../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export default async function TimelinePage() {
   const { home } = await requireHome();
@@ -46,7 +47,7 @@ export default async function TimelinePage() {
                     <span className="text-[12px] text-mute">{shortDate(t.date)}</span>
                     {["repair", "construction", "note"].includes(t.kind) && (
                       <form action={deleteRecord.bind(null, t.id)} className="ml-auto">
-                        <button className="text-[12px] text-mute">지우기</button>
+                        <ConfirmButton className="text-[12px] text-mute" message="이 기록을 타임라인에서 지울까요? 되돌릴 수 없어요.">지우기</ConfirmButton>
                       </form>
                     )}
                   </div>

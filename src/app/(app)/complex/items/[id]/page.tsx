@@ -7,6 +7,7 @@ import { labelOf } from "@/lib/constants";
 import { Badge, Header } from "@/components/ui";
 import { cn, imgSrc, shortDate, todayKST } from "@/lib/util";
 import { deleteItem, itemQuick } from "../../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { complex, officer } = await requireMember();
@@ -69,7 +70,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           <img key={i} src={imgSrc(i)!} alt="" className="w-full rounded-2xl" />
         ))}
         <p className="text-[12px] text-mute">마지막 수정 {shortDate(it.updatedAt)}</p>
-        {officer && <form action={deleteItem.bind(null, id)} className="text-right"><button className="text-[13px] text-mute underline">지우기</button></form>}
+        {officer && <form action={deleteItem.bind(null, id)} className="text-right"><ConfirmButton message={`'${it.title}'을(를) 지울까요?\n모든 세대에서 사라지고 되돌릴 수 없어요.`}>지우기</ConfirmButton></form>}
       </main>
     </>
   );

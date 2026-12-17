@@ -4,6 +4,7 @@ import { requireMember, unitLabel } from "@/lib/complex";
 import { Badge, Empty, Header, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { addUnits, deleteUnit, updateUnit } from "../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 const digits = (s: string) => s.replace(/[^0-9]/g, "");
 
@@ -64,7 +65,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                     {officer && <a href={`?edit=${u.id}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className="text-[13px] text-moss-700 underline">고치기</a>}
                   </div>
                 )}
-                {edit === u.id && officer && <form action={deleteUnit.bind(null, u.id)} className="mt-2 text-right"><button className="text-[12px] text-mute underline">이 필지 지우기</button></form>}
+                {edit === u.id && officer && <form action={deleteUnit.bind(null, u.id)} className="mt-2 text-right"><ConfirmButton className="text-[12px] text-mute underline" message="이 필지를 지울까요? 되돌릴 수 없어요.">이 필지 지우기</ConfirmButton></form>}
               </li>
             ))}
           </ul>

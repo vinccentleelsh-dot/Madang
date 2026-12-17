@@ -7,6 +7,7 @@ import { PhotoPicker } from "@/components/PhotoPicker";
 import { CopyText } from "@/components/CopyText";
 import { cn, imgSrc, nowKST, shortDate, todayKST, won } from "@/lib/util";
 import { addLedger, deleteLedger, setDue } from "../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export default async function LedgerPage({ searchParams }: { searchParams: Promise<{ year?: string; fund?: string }> }) {
   const { complex, member, officer } = await requireMember();
@@ -151,7 +152,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                 </div>
               )}
               {e.imageIds.length === 0 && e.kind === "out" && <p className="text-[12px] text-sun">영수증 사진 없음</p>}
-              {officer && <form action={deleteLedger.bind(null, e.id)} className="text-right"><button className="text-[12px] text-mute underline">지우기</button></form>}
+              {officer && <form action={deleteLedger.bind(null, e.id)} className="text-right"><ConfirmButton className="text-[12px] text-mute underline" message={"이 장부 항목을 지울까요?\n월별 합계에서도 빠지고 되돌릴 수 없어요."}>지우기</ConfirmButton></form>}
             </div>
           ))}
         </section>

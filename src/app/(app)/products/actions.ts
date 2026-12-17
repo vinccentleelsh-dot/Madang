@@ -54,7 +54,7 @@ function fields(fd: FormData) {
 export async function createProduct(_: { error?: string } | undefined, fd: FormData) {
   const { user, home } = await requireHome();
   const f = fields(fd);
-  if (!f.name) return { error: "제품명은 꼭 적어 주세요" };
+  if (!f.name) return { error: "제품 이름을 적어 주세요" };
   const db = await getDb();
   const [p] = await db.insert(schema.products).values({ ...f, homeId: home.id, userId: user.id }).returning();
   await db.insert(schema.timeline).values({
@@ -80,7 +80,7 @@ async function ownProduct(id: string) {
 export async function updateProduct(id: string, _: { error?: string } | undefined, fd: FormData) {
   const { db } = await ownProduct(id);
   const f = fields(fd);
-  if (!f.name) return { error: "제품명은 꼭 적어 주세요" };
+  if (!f.name) return { error: "제품 이름을 적어 주세요" };
   await db.update(schema.products).set(f).where(eq(schema.products.id, id));
   await db
     .update(schema.timeline)

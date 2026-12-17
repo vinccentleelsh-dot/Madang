@@ -42,7 +42,13 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
         </form>
         {kind === "todo" && <Link href={sp.all ? "/complex/items?kind=todo" : "/complex/items?kind=todo&all=1"} className="text-[13px] text-moss-700 underline">{sp.all ? "남은 것만 보기" : "끝난 것도 보기"}</Link>}
         {list.length === 0 ? (
-          <Empty icon={meta.icon} title={q ? "찾는 내용이 없어요" : `아직 ${meta.label}이 비어 있어요`}>오른쪽 위 + 추가로 적어 보세요.</Empty>
+          q ? (
+            <Empty icon="🔍" title="찾는 내용이 없어요">다른 단어로 찾아보세요.</Empty>
+          ) : (
+            <Empty icon={meta.icon} title="아직 적어 둔 내용이 없어요" action={{ href: `/complex/items/new?kind=${kind}`, label: `${meta.label} 적기` }}>
+              {meta.hint}
+            </Empty>
+          )
         ) : (
           <ul className="card divide-y divide-line">
             {list.map((it) => (

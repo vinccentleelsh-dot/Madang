@@ -11,8 +11,8 @@ export async function POST(req: Request) {
   const fd = await req.formData();
   const file = fd.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "사진이 없어요" }, { status: 400 });
-  if (!OK.includes(file.type)) return NextResponse.json({ error: "사진 파일만 올릴 수 있어요" }, { status: 400 });
-  if (file.size > MAX) return NextResponse.json({ error: "사진이 너무 커요 (3MB까지)" }, { status: 400 });
+  if (!OK.includes(file.type)) return NextResponse.json({ error: "사진 파일(JPG·PNG 등)만 올릴 수 있어요" }, { status: 400 });
+  if (file.size > MAX) return NextResponse.json({ error: "사진이 3MB보다 커요. 더 작은 사진을 골라 주세요" }, { status: 400 });
   const db = await getDb();
   const [row] = await db
     .insert(schema.images)
