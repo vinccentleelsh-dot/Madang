@@ -5,10 +5,20 @@ import { BOARDS, TOPICS } from "@/lib/constants";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { createPost } from "../../actions";
 
-export function PostForm({ board: initBoard, products }: { board: string; products: { id: string; name: string; place: string | null }[] }) {
+export function PostForm({
+  board: initBoard,
+  products,
+  initialImages = [],
+  initialTitle = "",
+}: {
+  board: string;
+  products: { id: string; name: string; place: string | null }[];
+  initialImages?: string[];
+  initialTitle?: string;
+}) {
   const [state, action, pending] = useActionState(createPost, undefined);
   const [board, setBoard] = useState(initBoard || "local");
-  const [topic, setTopic] = useState("");
+  const [topic, setTopic] = useState(initialImages.length ? "garden" : "");
   const [picked, setPicked] = useState<string[]>([]);
   const boards = [...BOARDS, { value: "wanted", label: "찾아요 (공구)" }];
   const placeholder =
@@ -32,9 +42,9 @@ export function PostForm({ board: initBoard, products }: { board: string; produc
           <input type="hidden" name="topic" value={topic} />
         </div>
       )}
-      <input name="title" className="input" placeholder={placeholder} required maxLength={120} />
+      <input name="title" className="input" placeholder={placeholder} defaultValue={initialTitle} required maxLength={120} />
       <textarea name="body" rows={6} className="input" placeholder={board === "wanted" ? "언제, 얼마나 쓸지 적어 주세요. 가진 이웃에게 보여요." : "자세히 적어 주세요"} required />
-      <PhotoPicker name="imageIds" max={6} />
+      <PhotoPicker name="imageIds" max={6} initial={initialImages} />
       {products.length > 0 && board !== "wanted" && (
         <div>
           <p className="label">내 제품 기록 붙이기 (선택)</p>

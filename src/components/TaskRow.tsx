@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { toggleTask } from "@/app/(app)/care/actions";
 import type { TaskItem } from "@/lib/tasks";
 import { cn, shortDate } from "@/lib/util";
@@ -23,6 +24,11 @@ export function TaskRow({ t, today }: { t: TaskItem; today: string }) {
           <span className={cn(overdue && "font-semibold text-warn")}>{shortDate(t.due)}까지</span> · {t.note}
         </p>
       </div>
+      {t.href && !t.done && (
+        <Link href={t.href} className="self-center shrink-0 rounded-lg bg-moss-50 px-2.5 py-1.5 text-[12px] font-semibold text-moss-700">
+          📷 찍기
+        </Link>
+      )}
     </form>
   );
 }

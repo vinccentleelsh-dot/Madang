@@ -192,6 +192,39 @@ export const plants = pgTable("plants", {
   createdAt: createdAt(),
 });
 
+// ── 정원 사진 기록 (같은 자리를 해마다) ─────────────────────────
+export const gardenSpots = pgTable(
+  "garden_spots",
+  {
+    id: id(),
+    homeId: text("home_id")
+      .notNull()
+      .references(() => homes.id, { onDelete: "cascade" }),
+    name: text("name").notNull(), // 예: 앞마당, 단풍나무 앞
+    memo: text("memo"), // 찍는 자리 설명 (예: 현관 계단 두 번째 칸에서)
+    createdAt: createdAt(),
+  },
+  (t) => [index("garden_spots_home_idx").on(t.homeId)],
+);
+
+export const gardenPhotos = pgTable(
+  "garden_photos",
+  {
+    id: id(),
+    spotId: text("spot_id")
+      .notNull()
+      .references(() => gardenSpots.id, { onDelete: "cascade" }),
+    homeId: text("home_id")
+      .notNull()
+      .references(() => homes.id, { onDelete: "cascade" }),
+    imageId: text("image_id").notNull(),
+    takenOn: date("taken_on").notNull(),
+    memo: text("memo"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("garden_photos_spot_idx").on(t.spotId, t.takenOn), index("garden_photos_home_idx").on(t.homeId)],
+);
+
 // ── 커뮤니티 ────────────────────────────────────────────
 export const posts = pgTable(
   "posts",
