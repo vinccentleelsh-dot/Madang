@@ -9,6 +9,7 @@ import { Empty, Header, Notice, RADIO_CHIP } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { shortDate, won } from "@/lib/util";
 import { applyImport, deleteImport } from "../../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 // 대체로 맞는 종류는 미리 체크, 잡음이 섞이기 쉬운 종류는 직접 고르게
 const DEFAULT_ON = new Set(["decision", "doc", "vendor", "equipment"]);
@@ -79,7 +80,7 @@ export default async function ImportReviewPage({ params, searchParams }: { param
             </div>
           </form>
         )}
-        <form action={deleteImport.bind(null, id)} className="pt-4 text-right"><button className="text-[13px] text-mute underline">이 가져오기 기록 지우기 (넣은 것은 남아요)</button></form>
+        <form action={deleteImport.bind(null, id)} className="pt-4 text-right"><ConfirmButton message={"이 가져오기 기록을 지울까요?\n단지에 이미 넣은 공지·백과는 그대로 남아요."}>이 가져오기 기록 지우기 (넣은 것은 남아요)</ConfirmButton></form>
       </main>
     </>
   );

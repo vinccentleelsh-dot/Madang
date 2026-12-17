@@ -6,9 +6,9 @@ import { requireHome } from "@/lib/auth";
 import { PLACES, PRODUCT_CATEGORIES, labelOf } from "@/lib/constants";
 import { sameProduct } from "@/lib/productGroup";
 import { Header, Thumb } from "@/components/ui";
-import { SubmitButton } from "@/components/SubmitButton";
 import { imgSrc, shortDate, won } from "@/lib/util";
 import { deleteProduct, setPlace, toggleLendable } from "../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; ask?: string }> }) {
   const { home } = await requireHome();
@@ -90,7 +90,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <span className="text-[13px] text-mute">후기와 질문 보기 ›</span>
         </Link>
         <form action={deleteProduct.bind(null, p.id)} className="pt-4 text-center">
-          <SubmitButton className="text-[13px] text-mute underline" pendingText="지우는 중…">이 기록 지우기</SubmitButton>
+          <ConfirmButton message={"이 제품 기록을 지울까요?\n사진과 메모도 함께 사라지고 되돌릴 수 없어요."}>이 기록 지우기</ConfirmButton>
         </form>
       </main>
     </>

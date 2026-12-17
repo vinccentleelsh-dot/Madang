@@ -8,6 +8,7 @@ import { geocode } from "@/lib/geo";
 import { getFeed } from "@/lib/feed";
 import { visibleTools } from "@/lib/toolsQuery";
 import { HOUSE_TYPES, STRUCTURES, labelOf } from "@/lib/constants";
+import { Bell } from "lucide-react";
 import { Thumb } from "@/components/ui";
 import { TaskRow } from "@/components/TaskRow";
 import { cn, distLabel, imgSrc, nowKST, todayKST } from "@/lib/util";
@@ -48,8 +49,8 @@ export default async function HomePage() {
           </p>
           <h1 className="text-[24px] font-extrabold">{home.name}</h1>
         </div>
-        <Link href="/notifications" className="relative grid size-10 place-items-center rounded-full bg-white text-lg ring-1 ring-line" aria-label="알림">
-          🔔
+        <Link href="/notifications" className="relative grid size-10 place-items-center rounded-full bg-white text-ink ring-1 ring-line" aria-label={unread > 0 ? `알림 ${unread}개` : "알림"}>
+          <Bell size={20} strokeWidth={1.9} aria-hidden />
           {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-warn px-1 text-[11px] font-bold text-white">{unread}</span>}
         </Link>
       </header>
@@ -75,7 +76,18 @@ export default async function HomePage() {
           ))}
         </section>
       ) : (
-        <Link href="/my/edit" className="card block p-4 text-[14px] text-mute">🌤️ 집 위치를 찾지 못해 날씨를 못 보여 드려요. 주소를 다시 골라 주세요.</Link>
+        home.lat == null ? (
+          <Link href="/my/edit" className="card flex items-start gap-3 p-4 text-[14px]">
+            <span className="text-2xl" aria-hidden>🌤️</span>
+            <span className="flex-1">
+              <span className="block font-semibold">우리 집 날씨를 아직 못 불러와요</span>
+              <span className="block text-mute">주소로 위치를 찾지 못했어요. 주소를 다시 고르면 날씨와 한파 알림이 켜져요.</span>
+              <span className="mt-1 block font-semibold text-moss-700">주소 다시 고르기 ›</span>
+            </span>
+          </Link>
+        ) : (
+          <p className="card p-4 text-[14px] text-mute">🌤️ 지금 날씨를 불러오지 못했어요. 잠시 뒤 다시 열면 보여요.</p>
+        )
       )}
 
       <section>
@@ -90,9 +102,12 @@ export default async function HomePage() {
 
       <section>
         <div className="mb-2 flex items-end justify-between">
-          <h2 className="section-title">최근 기록한 제품</h2>
-          <Link href="/products" className="text-[13px] font-semibold text-moss-700">전체 {productCount}개 ›</Link>
+          <h2 className="section-title">{productCount > 0 ? "최근 기록한 제품" : "산 제품 기록"}</h2>
+          {productCount > 0 && <Link href="/products" className="text-[13px] font-semibold text-moss-700">전체 {productCount}개 ›</Link>}
         </div>
+        {recent.length === 0 && (
+          <p className="mb-2 text-[14px] text-mute">라인등, 데크 오일, 보일러 모델처럼 다시 살 때 헷갈리는 것부터 남겨 두세요.</p>
+        )}
         {recent.length > 0 && (
           <div className="mb-2 grid grid-cols-3 gap-2">
             {recent.map((p) => (

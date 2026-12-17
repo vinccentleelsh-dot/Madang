@@ -9,6 +9,7 @@ import { defaultPair, groupByYear } from "@/lib/gardenPhoto";
 import { imgSrc } from "@/lib/util";
 import { deleteSpot, deleteSpotPhoto, updateSpot } from "../actions";
 import { Compare } from "./Compare";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 const label = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
 
@@ -109,7 +110,7 @@ export default async function SpotPage({ params, searchParams }: { params: Promi
                   <img src={imgSrc(p.imageId)!} alt="" className="size-10 rounded-lg object-cover" />
                   <span className="flex-1 text-[13px]">{p.takenOn.replaceAll("-", ".")}</span>
                   <form action={deleteSpotPhoto.bind(null, p.id)}>
-                    <button className="text-[13px] text-warn">사진 지우기</button>
+                    <ConfirmButton className="text-[13px] text-warn" message="이 사진을 지울까요? 되돌릴 수 없어요.">사진 지우기</ConfirmButton>
                   </form>
                 </li>
               ))}

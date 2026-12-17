@@ -7,6 +7,7 @@ import { Badge, Header } from "@/components/ui";
 import { CopyButton } from "@/components/CopyButton";
 import { shortDate } from "@/lib/util";
 import { deleteNotice, toggleNoticeShare } from "../../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export default async function NoticePage({ params }: { params: Promise<{ id: string }> }) {
   const { user, complex, member, officer } = await requireMember();
@@ -60,7 +61,7 @@ export default async function NoticePage({ params }: { params: Promise<{ id: str
                 </form>
               )}
             </div>
-            <form action={deleteNotice.bind(null, id)} className="text-right"><button className="text-[13px] text-mute underline">공지 지우기</button></form>
+            <form action={deleteNotice.bind(null, id)} className="text-right"><ConfirmButton message={"이 공지를 지울까요?\n모든 세대에서 사라지고 되돌릴 수 없어요."}>공지 지우기</ConfirmButton></form>
           </section>
         )}
       </main>

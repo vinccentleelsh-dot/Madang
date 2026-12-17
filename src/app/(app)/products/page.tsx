@@ -57,12 +57,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         {(q || cat || place) && <p className="text-[13px] text-mute">{list.length}개 찾았어요</p>}
         {list.length === 0 ? (
           all.length === 0 ? (
-            <Empty icon="📦" title="아직 기록한 제품이 없어요">
-              쇼핑 링크만 붙여넣으면 이름·가격·구매처가 채워져요.
-              <div className="mt-4"><Link href="/products/new" className="btn-primary">첫 제품 기록하기</Link></div>
+            <Empty icon="📦" title="아직 기록한 제품이 없어요" action={{ href: "/products/new", label: "첫 제품 기록하기" }}>
+              쇼핑 링크만 붙여넣으면 이름·가격·구매처가 채워져요. 다시 살 때 여기서 바로 찾을 수 있어요.
             </Empty>
           ) : (
-            <Empty icon="🔎" title="찾는 기록이 없어요">다른 단어로 찾거나, 지금 바로 기록해 두세요.</Empty>
+            <Empty icon="🔎" title="찾는 기록이 없어요" action={{ href: "/products/new", label: "지금 기록하기" }}>다른 단어로 찾거나, 지금 바로 기록해 두세요.</Empty>
           )
         ) : (
           <ul className="space-y-2">

@@ -22,13 +22,14 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
     .orderBy(desc(schema.products.purchasedAt))
     .limit(6);
   const recent = await db.select().from(schema.timeline).where(eq(schema.timeline.homeId, home.id)).orderBy(desc(schema.timeline.date), desc(schema.timeline.createdAt)).limit(5);
-  const facts: [string, string][] = [
+  // 비어 있는 칸은 null: 화면에 '적어 두기' 링크로 보여요
+  const facts: [string, string | null][] = [
     ["주소", home.address],
     ["집 형태", labelOf(HOUSE_TYPES, home.houseType)],
     ["구조", labelOf(STRUCTURES, home.structure)],
-    ["준공연도", home.builtYear ? `${home.builtYear}년` : "-"],
-    ["면적", home.areaM2 ? `${home.areaM2}㎡` : "-"],
-    ["난방", home.heating ? labelOf(HEATING, home.heating) : "-"],
+    ["준공연도", home.builtYear ? `${home.builtYear}년` : null],
+    ["면적", home.areaM2 ? `${home.areaM2}㎡` : null],
+    ["난방", home.heating ? labelOf(HEATING, home.heating) : null],
   ];
 
   return (
@@ -42,15 +43,18 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             {facts.map(([k, v]) => (
               <div key={k} className="flex gap-3">
                 <dt className="w-16 shrink-0 text-mute">{k}</dt>
-                <dd>{v}</dd>
+                <dd>{v ?? <Link href="/my/edit" className="text-mute underline decoration-line underline-offset-2">적어 두기</Link>}</dd>
               </div>
             ))}
           </dl>
+          {facts.some(([, v]) => v == null) && (
+            <p className="mt-3 rounded-xl bg-moss-50 px-3 py-2 text-[12px] text-moss-800">준공연도·면적·난방을 적어 두면 수리 견적을 받을 때 바로 꺼내 볼 수 있어요.</p>
+          )}
           <p className="mt-3 text-[12px] text-mute">정확한 주소는 나만 봐요. 이웃에게는 &lsquo;{home.village}&rsquo;와 거리만 보여요.</p>
         </section>
 
         <Link href="/my/card" className="card flex items-center gap-3 bg-moss-600 p-4 text-white">
-          <span className="text-2xl">🔧</span>
+          <span className="text-2xl" aria-hidden>🔧</span>
           <span className="flex-1">
             <span className="block font-bold">수리 기사님용 집 정보 카드</span>
             <span className="text-[13px] opacity-80">보일러 모델 · A/S 연락처 · 페인트 색상을 링크 하나로</span>
@@ -64,7 +68,10 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             <Link href="/products?cat=heat" className="text-[13px] font-semibold text-moss-700">제품 기록 ›</Link>
           </div>
           {equip.length === 0 ? (
-            <p className="card p-4 text-[14px] text-mute">보일러, 수전, 외벽 페인트처럼 냉난방·수도·외장 분류로 기록한 제품이 여기 모여요.</p>
+            <Link href="/products/new" className="card block p-4 text-[14px] text-mute">
+              보일러, 수전, 외벽 페인트처럼 냉난방·수도·외장으로 기록한 제품이 여기 모여요.
+              <span className="mt-1 block font-semibold text-moss-700">보일러부터 기록하기 ›</span>
+            </Link>
           ) : (
             <ul className="card divide-y divide-line">
               {equip.map((e) => (
@@ -95,7 +102,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
                 <span className="text-[12px] text-mute">{shortDate(t.date)}</span>
               </li>
             ))}
-            {recent.length === 0 && <li className="p-4 text-[14px] text-mute">제품을 기록하거나 할 일을 완료하면 여기에 쌓여요.</li>}
+            {recent.length === 0 && <li className="p-4 text-[14px] text-mute">제품을 기록하거나 할 일을 마치면 날짜순으로 여기 쌓여요. 지난 공사나 수리는 &lsquo;기록 추가&rsquo;로 남길 수 있어요.</li>}
           </ul>
         </section>
 

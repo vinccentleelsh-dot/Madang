@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { ago, distLabel, distanceKm, imgSrc } from "@/lib/util";
 import { addFromNeighbor } from "@/app/(app)/products/actions";
 import { addComment, deleteComment, deletePost, toggleLike } from "../../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { user, home } = await requireHome();
@@ -79,7 +80,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             </form>
             {post.userId === user.id && (
               <form action={deletePost.bind(null, id)} className="ml-auto">
-                <button className="text-[13px] text-mute underline">글 지우기</button>
+                <ConfirmButton message={"이 글을 지울까요?\n달린 댓글도 함께 사라지고 되돌릴 수 없어요."}>글 지우기</ConfirmButton>
               </form>
             )}
           </div>
@@ -92,7 +93,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
               <p className="text-[12px] text-mute">{nickname} · {ago(c.createdAt)}
                 {c.userId === user.id && (
                   <form action={deleteComment.bind(null, c.id, id)} className="inline">
-                    <button className="ml-2 underline">지우기</button>
+                    <ConfirmButton className="ml-2 underline" message="이 댓글을 지울까요? 되돌릴 수 없어요.">지우기</ConfirmButton>
                   </form>
                 )}
               </p>

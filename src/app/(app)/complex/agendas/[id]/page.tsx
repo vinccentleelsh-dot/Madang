@@ -9,6 +9,7 @@ import { PhotoPicker } from "@/components/PhotoPicker";
 import { cn, shortDate, todayKST, won } from "@/lib/util";
 import { addQuote, castVote, chooseQuote, completeAgenda, decideAgenda, deleteQuote, openVote, setStage, updateAgendaBudget } from "../../actions";
 import { BudgetFields } from "../BudgetFields";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export default async function AgendaPage({ params }: { params: Promise<{ id: string }> }) {
   const { home, complex, member, officer } = await requireMember();
@@ -118,7 +119,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
                       {quotes.map((q) => (
                         <td key={q.id} className="space-y-1 p-3">
                           {!q.chosen && <form action={chooseQuote.bind(null, id, q.id)}><button className="text-[13px] font-semibold text-moss-700 underline">이 업체로</button></form>}
-                          <form action={deleteQuote.bind(null, id, q.id)}><button className="text-[12px] text-mute underline">지우기</button></form>
+                          <form action={deleteQuote.bind(null, id, q.id)}><ConfirmButton className="text-[12px] text-mute underline" message="이 견적을 지울까요? 되돌릴 수 없어요.">지우기</ConfirmButton></form>
                         </td>
                       ))}
                     </tr>
