@@ -37,7 +37,7 @@ export default async function NeighborProductsPage({ searchParams }: { searchPar
       <Header title="이웃 제품에서 찾기" back="/products/new" />
       <main className="space-y-4 p-4">
         <p className="text-[14px] text-mute">
-          {wide ? "마당집사 전체에서 많이 기록한 제품이에요." : "근처 단독주택에서 많이 쓰는 제품이에요."} 담으면 내 기록이 돼요.
+          {wide ? "마당 이용자들이 많이 기록한 제품이에요." : "근처 단독주택에서 많이 쓰는 제품이에요."} 담으면 내 기록이 돼요.
         </p>
         <form>
           <input name="q" defaultValue={q} className="input" placeholder="🔍 이웃 제품 검색 (예: 라인등, 방부목)" />
