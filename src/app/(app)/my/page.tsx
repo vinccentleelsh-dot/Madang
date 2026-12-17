@@ -141,6 +141,11 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
         <form action={logout} className="text-center">
           <button className="text-[13px] text-mute underline">로그아웃</button>
         </form>
+        <p className="text-center text-[13px] text-mute">
+          <Link href="/terms" className="underline">이용약관</Link>
+          {" · "}
+          <Link href="/privacy" className="underline">개인정보처리방침</Link>
+        </p>
       </main>
     </>
   );
