@@ -36,6 +36,8 @@ export default async function Landing() {
         <Link href="/signup" className="btn-primary w-full">1분 만에 시작하기</Link>
         <Link href="/login" className="btn-ghost w-full">로그인</Link>
         <p className="pt-2 text-center text-[13px] text-mute">
+          <Link href="/terms" className="underline">이용약관</Link>
+          {" · "}
           <Link href="/privacy" className="underline">개인정보처리방침</Link>
         </p>
       </div>

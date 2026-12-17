@@ -17,7 +17,7 @@ export default async function SignupPage() {
         {providers.length > 0 && <OrDivider />}
         <AuthForm mode="signup" />
         <p className="text-center text-[13px] text-mute">
-          가입하면 <Link href="/privacy" className="underline">개인정보처리방침</Link>에 동의하는 것으로 봐요.
+          가입하면 <Link href="/terms" className="underline">이용약관</Link>과 <Link href="/privacy" className="underline">개인정보처리방침</Link>에 동의하는 것으로 봐요.
         </p>
       </main>
     </>
