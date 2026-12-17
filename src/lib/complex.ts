@@ -15,22 +15,22 @@ export const ROLES = [
 ] as const;
 
 export const ITEM_KINDS = [
-  { value: "wiki", label: "단지 안내", icon: "📖", hint: "관리비, 쓰레기, 관리동처럼 주민이 찾아볼 우리 단지 정보" },
-  { value: "vendor", label: "업체 연락처", icon: "📞", hint: "단지가 맡겨 본 업체와 전화번호, 한 일, 보증 만료" },
-  { value: "equipment", label: "공용 장비", icon: "🪚", hint: "예초기·제설 도구가 있는 곳과 주의할 점" },
-  { value: "doc", label: "서류·도면", icon: "🗂️", hint: "도면·계약서·회의록이 있는지, 어디 있는지" },
-  { value: "todo", label: "할 일·약속", icon: "📌", hint: "하기로 한 일과 기한" },
+  { value: "wiki", label: "단지 안내", hint: "관리비, 쓰레기, 관리동처럼 주민이 찾아볼 우리 단지 정보" },
+  { value: "vendor", label: "업체 연락처", hint: "단지가 맡겨 본 업체와 전화번호, 한 일, 보증 만료" },
+  { value: "equipment", label: "공용 장비", hint: "예초기·제설 도구가 있는 곳과 주의할 점" },
+  { value: "doc", label: "서류·도면", hint: "도면·계약서·회의록이 있는지, 어디 있는지" },
+  { value: "todo", label: "할 일·약속", hint: "하기로 한 일과 기한" },
 ] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number]["value"];
 
 /** 단지 안내의 분류 (화면에 나오는 순서) */
 export const GUIDE_SECTIONS = [
-  { value: "fee", label: "관리비", icon: "💰" },
-  { value: "trash", label: "쓰레기", icon: "🗑️" },
-  { value: "hall", label: "관리동", icon: "🏠" },
-  { value: "roles", label: "누가 하나", icon: "🤝" },
-  { value: "power", label: "전기", icon: "⚡" },
-  { value: "etc", label: "그 밖에", icon: "📌" },
+  { value: "fee", label: "관리비" },
+  { value: "trash", label: "쓰레기" },
+  { value: "hall", label: "관리동" },
+  { value: "roles", label: "누가 하나" },
+  { value: "power", label: "전기" },
+  { value: "etc", label: "그 밖에" },
 ] as const;
 
 export type ItemField = { key: string; label: string; placeholder?: string; type?: string; options?: readonly { value: string; label: string }[] };

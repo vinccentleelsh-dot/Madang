@@ -22,7 +22,10 @@ export function BottomNav({ complex = false }: { complex?: boolean }) {
   // 단지 회원이면 '이웃' 앞에 '단지' 탭을 넣습니다.
   const tabs = complex ? [...TABS.slice(0, 3), COMPLEX_TAB, ...TABS.slice(3)] : TABS;
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav
+      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--color-line)] backdrop-blur-xl backdrop-saturate-150"
+      style={{ viewTransitionName: "bottom-nav" }}
+    >
       <ul className={cn("grid", tabs.length === 6 ? "grid-cols-6" : "grid-cols-5")}>
         {tabs.map(({ href, label, Icon }) => {
           const on = path === href || path.startsWith(href + "/");
@@ -30,11 +33,12 @@ export function BottomNav({ complex = false }: { complex?: boolean }) {
             <li key={href}>
               <Link
                 href={href}
+                transitionTypes={["tab"]}
                 aria-current={on ? "page" : undefined}
-                className={cn("flex flex-col items-center gap-1 pb-2 pt-1.5 text-[11px]", on ? "font-bold text-moss-700" : "text-mute")}
+                className={cn("flex flex-col items-center gap-0.5 pb-2 pt-2 text-[11px] transition-colors", on ? "font-semibold text-ink" : "text-faint")}
               >
-                <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", on && "bg-moss-50")}>
-                  <Icon size={21} strokeWidth={on ? 2.3 : 1.8} aria-hidden />
+                <span className={cn("grid h-7 w-14 place-items-center rounded-full transition-[background-color,transform] duration-200 active:scale-90", on && "bg-moss-50 text-moss-700")}>
+                  <Icon size={22} strokeWidth={on ? 2.2 : 1.7} aria-hidden />
                 </span>
                 {label}
               </Link>

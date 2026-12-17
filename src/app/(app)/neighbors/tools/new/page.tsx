@@ -17,7 +17,7 @@ export default async function NewToolPage() {
   return (
     <>
       <Header title="빌려줄 장비 등록" back="/neighbors?tab=tools" />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <p className="text-[15px] text-mute">사진 1장과 이름만 있으면 돼요. 30초면 끝나요.</p>
         {candidates.length > 0 && (
           <form action={enableFromProducts} className="card space-y-2 p-4">

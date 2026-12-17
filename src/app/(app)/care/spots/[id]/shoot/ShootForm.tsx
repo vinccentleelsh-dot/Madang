@@ -5,6 +5,7 @@ import { uploadImage } from "@/components/PhotoPicker";
 import { exifDate } from "@/lib/gardenPhoto";
 import { cn } from "@/lib/util";
 import { addSpotPhoto } from "../../actions";
+import { Camera, Image as ImageIcon } from "lucide-react";
 
 type Ref = { id: string; imageId: string; takenOn: string };
 
@@ -228,10 +229,10 @@ export function ShootForm({ spotId, refs, defaultRefId, today }: { spotId: strin
       {mode === "start" && (
         <div className="grid gap-2">
           <button type="button" onClick={startCam} className="btn-primary w-full">
-            📷 카메라로 찍기{ref ? " (지난 사진 겹쳐 보기)" : ""}
+            <Camera size={18} strokeWidth={1.9} aria-hidden />카메라로 찍기{ref ? " (지난 사진 겹쳐 보기)" : ""}
           </button>
           <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost w-full">
-            🖼️ 앨범에서 고르기 (예전 사진도 돼요)
+            <ImageIcon size={18} strokeWidth={1.9} aria-hidden />앨범에서 고르기 (예전 사진도 돼요)
           </button>
         </div>
       )}

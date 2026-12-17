@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Camera } from "lucide-react";
 
 async function resize(file: File, max = 1280): Promise<Blob> {
   const bmp = await createImageBitmap(file).catch(() => null);
@@ -91,7 +92,7 @@ export function PhotoPicker({
             disabled={busy}
             className="grid size-20 place-items-center rounded-xl border border-dashed border-moss-300 bg-moss-50 text-center text-[12px] font-medium text-moss-700"
           >
-            {busy ? "올리는 중…" : <span>📷<br />{label}</span>}
+            {busy ? "올리는 중…" : <span className="flex flex-col items-center gap-1.5"><Camera size={24} strokeWidth={1.6} aria-hidden />{label}</span>}
           </button>
         )}
       </div>

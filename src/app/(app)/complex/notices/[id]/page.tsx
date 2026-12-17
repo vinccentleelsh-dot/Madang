@@ -31,7 +31,7 @@ export default async function NoticePage({ params }: { params: Promise<{ id: str
   return (
     <>
       <Header title="공지" back="/complex/notices" right={officer ? <Link href={`/complex/notices/${id}/edit`} className="text-[14px] font-semibold text-moss-700">고치기</Link> : undefined} />
-      <main className="space-y-4 p-4">
+      <main className="reveal space-y-4 p-4">
         <article className="space-y-3">
           <div className="flex gap-1.5">
             {n.pinned && <Badge>고정</Badge>}

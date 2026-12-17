@@ -10,6 +10,7 @@ import { imgSrc } from "@/lib/util";
 import { deleteSpot, deleteSpotPhoto, updateSpot } from "../actions";
 import { Compare } from "./Compare";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { Camera, MapPin } from "lucide-react";
 
 const label = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
 
@@ -39,11 +40,11 @@ export default async function SpotPage({ params, searchParams }: { params: Promi
       <Header
         title={spot.name}
         back="/care/spots"
-        right={<Link href={shoot} className="rounded-full bg-moss-600 px-3 py-1.5 text-[13px] font-semibold text-white">📷 올리기</Link>}
+        right={<Link href={shoot} className="inline-flex items-center gap-1 rounded-full bg-moss-600 px-3.5 py-2 text-[13px] font-semibold text-white transition active:scale-95"><Camera size={15} strokeWidth={2} aria-hidden />올리기</Link>}
       />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         {just && (
-          <div className="rounded-xl bg-moss-50 px-3.5 py-3 text-[14px] text-moss-800">
+          <div className="rounded-2xl bg-moss-50 px-4 py-3.5 text-[14px] text-moss-800">
             <p className="font-semibold">{just.takenOn.slice(0, 4)}년 {label(just.takenOn)} 사진을 저장했어요.</p>
             <Link
               href={`/neighbors/posts/new?board=brag&img=${just.imageId}&title=${encodeURIComponent(`${spot.name} ${just.takenOn.slice(0, 4)}년`)}`}
@@ -53,7 +54,7 @@ export default async function SpotPage({ params, searchParams }: { params: Promi
             </Link>
           </div>
         )}
-        {spot.memo && <p className="text-[13px] text-mute">📍 찍는 자리: {spot.memo}</p>}
+        {spot.memo && <p className="flex items-center gap-1.5 text-[13px] text-mute"><MapPin size={14} strokeWidth={1.8} aria-hidden />찍는 자리: {spot.memo}</p>}
 
         {pair ? (
           <Compare photos={photos} initial={[pair[0].id, pair[1].id]} />
@@ -67,8 +68,8 @@ export default async function SpotPage({ params, searchParams }: { params: Promi
             </p>
           </div>
         ) : (
-          <Link href={shoot} className="card grid aspect-[4/3] place-items-center p-6 text-center text-[14px] text-mute">
-            <span>📷<br />첫 사진을 올려 주세요</span>
+          <Link href={shoot} className="card tap grid aspect-[4/3] place-items-center p-6 text-center text-[14px] text-mute">
+            <span className="flex flex-col items-center gap-2"><Camera size={28} strokeWidth={1.5} aria-hidden />첫 사진을 올려 주세요</span>
           </Link>
         )}
 

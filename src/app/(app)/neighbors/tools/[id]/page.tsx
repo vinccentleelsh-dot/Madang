@@ -9,6 +9,7 @@ import { Header, Notice, Thumb } from "@/components/ui";
 import { distLabel, imgSrc, shortDate, todayKST } from "@/lib/util";
 import { RequestForm } from "./RequestForm";
 import { setToolActive } from "../actions";
+import { Toolbox } from "lucide-react";
 
 const STATUS: Record<string, string> = { requested: "요청", accepted: "수락됨", active: "대여 중", returned: "반납 확인 대기", completed: "완료", declined: "거절", cancelled: "취소" };
 
@@ -46,8 +47,8 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <Header title="공구 나눔" back="/neighbors?tab=tools" />
-      <main className="space-y-4 p-4">
-        <Thumb src={imgSrc(tool.imageId)} className="aspect-[4/3] w-full rounded-2xl" fallback="🧰" />
+      <main className="reveal space-y-4 p-4">
+        <Thumb src={imgSrc(tool.imageId)} className="aspect-[4/3] w-full rounded-2xl" fallback={Toolbox} />
         <div>
           <p className="text-[13px] font-semibold text-moss-600">{labelOf(TOOL_KINDS, tool.kind)} · 무료 나눔{tool.scope === "complex" && " · 우리 단지"}</p>
           <h2 className="text-[22px] font-extrabold">{tool.name}</h2>

@@ -6,6 +6,7 @@ import { HOUSE_TYPES, STRUCTURES } from "@/lib/constants";
 import { cn } from "@/lib/util";
 import { saveHome } from "./actions";
 import { fillRegion } from "@/lib/address";
+import { Search } from "lucide-react";
 
 type Addr = { address: string; sido: string; sigungu: string; village: string };
 
@@ -80,10 +81,10 @@ export function OnboardingForm({
           ) : null}
           {!manual && (
             <button type="button" className="btn-ghost w-full" onClick={openPostcode}>
-              🔍 {addr.address ? "주소 다시 찾기" : "주소 찾기"}
+              <Search size={18} strokeWidth={1.9} aria-hidden />{addr.address ? "주소 다시 찾기" : "주소 찾기"}
             </button>
           )}
-          <div ref={box} className={cn("h-[420px] overflow-hidden rounded-xl border border-line", !pcOpen && "hidden")} />
+          <div ref={box} className={cn("h-[420px] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)]", !pcOpen && "hidden")} />
           {manual && (
             <div className="space-y-2">
               <input className="input" placeholder="도로명 주소 (예: 경기 양평군 양서면 ○○길 12)" value={addr.address} onChange={(e) => setAddr({ ...addr, address: e.target.value })} />
@@ -132,7 +133,7 @@ export function OnboardingForm({
               type="button"
               key={h.value}
               onClick={() => setHouseType(h.value)}
-              className={cn("card px-3 py-3 text-left", houseType === h.value && "border-moss-600 ring-2 ring-moss-100")}
+              className={cn("card tap px-4 py-3.5 text-left", houseType === h.value && "bg-moss-50 ring-2 ring-moss-500")}
             >
               <p className="font-semibold">{h.label}</p>
               <p className="text-[12px] text-mute">{h.hint}</p>

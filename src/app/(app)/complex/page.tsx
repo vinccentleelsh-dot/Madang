@@ -9,6 +9,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { cn, daysFromToday, nowKST, shortDate, todayKST, won } from "@/lib/util";
 import { leaveComplex } from "./actions";
 import { CreateForm, JoinForm } from "./JoinForms";
+import { BookOpen, ChevronRight, Download, Hammer, Hourglass, MapPinned, Megaphone, Phone, Pin, Settings, ShieldCheck, Users, Vote, Wallet } from "lucide-react";
 
 export default async function ComplexPage() {
   const { user } = await requireHome();
@@ -18,7 +19,7 @@ export default async function ComplexPage() {
     return (
       <>
         <Header title="우리 단지" />
-        <main className="space-y-4 p-4">
+        <main className="reveal space-y-4 p-4">
           <Notice>
             단지 공지, 안건 투표, 관리비 장부, 단지 백과를 한곳에 모아요. 단톡방은 그대로 쓰고, 찾아봐야 할 것과 결정한 것은 여기에 남겨요.
             앱은 돈을 보내거나 보관하지 않아요.
@@ -35,9 +36,9 @@ export default async function ComplexPage() {
     return (
       <>
         <Header title={complex.name} />
-        <main className="space-y-4 p-4">
+        <main className="reveal space-y-4 p-4">
           <div className="card space-y-2 p-5 text-center">
-            <p className="text-3xl">⏳</p>
+            <div className="icon-tile mx-auto size-14"><Hourglass size={26} strokeWidth={1.7} aria-hidden /></div>
             <p className="font-bold">가입 승인을 기다리고 있어요</p>
             <p className="text-[14px] text-mute">회장·총무님께 알림을 보냈어요. 승인되면 알림으로 알려 드릴게요.</p>
           </div>
@@ -70,31 +71,31 @@ export default async function ComplexPage() {
   ]);
 
   const menu = [
-    { href: "/complex/notices", icon: "📢", label: "공지", badge: unreadCount || undefined },
-    { href: "/complex/agendas", icon: "🗳️", label: "안건·결정" },
-    { href: "/complex/ledger", icon: "📒", label: "관리비 장부" },
-    { href: "/complex/guide#vendors", icon: "📞", label: "업체 연락처" },
-    { href: "/complex/units", icon: "🏘️", label: "세대·주소 찾기" },
-    { href: "/complex/items?kind=todo", icon: "📌", label: "할 일·약속" },
+    { href: "/complex/notices", icon: Megaphone, label: "공지", badge: unreadCount || undefined },
+    { href: "/complex/agendas", icon: Vote, label: "안건·결정" },
+    { href: "/complex/ledger", icon: Wallet, label: "관리비 장부" },
+    { href: "/complex/guide#vendors", icon: Phone, label: "업체 연락처" },
+    { href: "/complex/units", icon: MapPinned, label: "세대·주소 찾기" },
+    { href: "/complex/items?kind=todo", icon: Pin, label: "할 일·약속" },
   ];
 
   return (
     <>
       <Header title={complex.name} right={officer ? <Link href="/complex/settings" className="text-[14px] font-semibold text-moss-700">설정</Link> : undefined} />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <p className="text-[13px] text-mute">
           {unitLabel(unit) || "필지 미지정"} · {member.title ?? labelOf(ROLES, member.role)}
           {!member.resident && " · 미입주 필지"}
         </p>
 
         {officer && pending > 0 && (
-          <Link href="/complex/members" className="card flex items-center justify-between border-sun/50 bg-amber-50 p-4">
-            <span className="font-semibold">가입 요청 {pending}건이 기다려요</span><span>›</span>
+          <Link href="/complex/members" className="card tap flex items-center justify-between bg-amber-50 p-4 ring-1 ring-sun/30">
+            <span className="font-semibold">가입 요청 {pending}건이 기다려요</span><ChevronRight size={18} className="text-faint" aria-hidden />
           </Link>
         )}
 
         {newcomer.length > 0 && (
-          <section className="card space-y-2 border-moss-300 bg-moss-50 p-4">
+          <section className="card space-y-2 bg-moss-50 p-4 ring-1 ring-moss-200">
             <p className="font-bold">새로 오셨나요? 꼭 읽을 공지 {newcomer.length}개</p>
             {newcomer.map((n) => (
               <Link key={n.id} href={`/complex/notices/${n.id}`} className="block text-[15px] underline">{n.title}</Link>
@@ -102,20 +103,20 @@ export default async function ComplexPage() {
           </section>
         )}
 
-        <Link href="/complex/guide" className="card flex items-center gap-4 border-moss-300 p-5">
-          <span className="text-4xl">📖</span>
+        <Link href="/complex/guide" className="card tap flex items-center gap-4 p-5">
+          <span className="icon-tile size-14"><BookOpen size={26} strokeWidth={1.7} aria-hidden /></span>
           <span className="flex-1">
             <span className="block text-[19px] font-extrabold">단지 안내</span>
             <span className="block text-[15px] text-mute">{guideCount > 0 ? "관리비 · 쓰레기 · 관리동 · 공용 장비 · 업체 전화번호" : officer ? "아직 비어 있어요. 눌러서 채우는 법을 보세요" : "운영진이 채우면 여기에서 볼 수 있어요"}</span>
           </span>
-          <span className="text-xl">›</span>
+          <ChevronRight size={20} className="text-faint" aria-hidden />
         </Link>
 
         {voting.length > 0 && (
           <section className="space-y-2">
             <h3 className="section-title">투표 중</h3>
             {voting.map(({ a, mine }) => (
-              <Link key={a.id} href={`/complex/agendas/${a.id}`} className={cn("card flex items-center gap-3 p-4", !mine && "border-warn/40")}>
+              <Link key={a.id} href={`/complex/agendas/${a.id}`} className={cn("card tap flex items-center gap-3 p-4", !mine && "ring-1 ring-warn/30")}>
                 <span className="flex-1 font-semibold">{a.title}</span>
                 <span className={cn("text-[13px]", mine ? "text-mute" : "font-bold text-warn")}>{mine ? "투표함" : "아직 안 함"}</span>
               </Link>
@@ -144,8 +145,8 @@ export default async function ComplexPage() {
 
         <nav className="grid grid-cols-3 gap-2">
           {menu.map((x) => (
-            <Link key={x.href} href={x.href} className="card relative flex flex-col items-center gap-1 px-2 py-4 text-center text-[15px] font-semibold">
-              <span className="text-3xl">{x.icon}</span>
+            <Link key={x.href} href={x.href} className="card tap relative flex flex-col items-center gap-2 px-2 py-4 text-center text-[14px] font-semibold">
+              <span className="icon-tile size-11"><x.icon size={22} strokeWidth={1.8} aria-hidden /></span>
               {x.label}
               {x.badge ? <span className="absolute right-2 top-2 grid min-w-5 place-items-center rounded-full bg-warn px-1 text-[11px] font-bold text-white">{x.badge}</span> : null}
             </Link>
@@ -154,7 +155,7 @@ export default async function ComplexPage() {
 
         {unit && (
           <section className="card flex items-center gap-3 p-4">
-            <span className="text-2xl">📒</span>
+            <span className="icon-tile size-10"><Wallet size={20} strokeWidth={1.8} aria-hidden /></span>
             <span className="flex-1">
               <span className="block font-semibold">{year}년 우리 필지 관리비</span>
               <span className="text-[13px] text-mute">{due?.paidAt ? `${shortDate(due.paidAt)} 납부 확인${due.amount ? ` · ${won(due.amount)}` : ""}` : "아직 납부 확인 전이에요"}</span>
@@ -170,16 +171,16 @@ export default async function ComplexPage() {
               {todos.map((t) => (
                 <li key={t.id}>
                   <Link href={`/complex/items/${t.id}`} className="flex items-center gap-2 px-4 py-3">
-                    <span className="flex-1">📌 {t.title}</span>
+                    <Pin size={15} strokeWidth={1.8} className="shrink-0 text-faint" aria-hidden /><span className="flex-1">{t.title}</span>
                     {t.dueDate && <span className={cn("text-[12px]", t.dueDate < today ? "font-bold text-warn" : "text-mute")}>{t.dueDate < today ? "기한 지남" : `${shortDate(t.dueDate)}까지`}</span>}
                   </Link>
                 </li>
               ))}
               {out.map((e) => (
-                <li key={e.id}><Link href={`/complex/items/${e.id}`} className="block px-4 py-3">🪚 {e.title} · {e.fields.borrowedBy} 사용 중</Link></li>
+                <li key={e.id}><Link href={`/complex/items/${e.id}`} className="flex items-center gap-2 px-4 py-3"><Hammer size={15} strokeWidth={1.8} className="shrink-0 text-faint" aria-hidden />{e.title} · {e.fields.borrowedBy} 사용 중</Link></li>
               ))}
               {warranty.map((v) => (
-                <li key={v.id}><Link href={`/complex/items/${v.id}`} className="block px-4 py-3">🧰 {v.title} 보증이 {shortDate(v.fields.warrantyUntil)}에 끝나요</Link></li>
+                <li key={v.id}><Link href={`/complex/items/${v.id}`} className="flex items-center gap-2 px-4 py-3"><ShieldCheck size={15} strokeWidth={1.8} className="shrink-0 text-faint" aria-hidden />{v.title} 보증이 {shortDate(v.fields.warrantyUntil)}에 끝나요</Link></li>
               ))}
             </ul>
           </section>
@@ -189,12 +190,12 @@ export default async function ComplexPage() {
           <section className="card space-y-3 p-4">
             <h3 className="font-bold">운영진 메뉴</h3>
             <div className="grid grid-cols-2 gap-2 text-[14px]">
-              <Link href="/complex/import" className="btn-soft">📥 안내·대화 가져오기</Link>
-              <Link href="/complex/notices/new" className="btn-soft">📢 공지 쓰기</Link>
-              <Link href="/complex/members" className="btn-soft">👥 회원·역할</Link>
-              <Link href="/complex/settings" className="btn-soft">⚙️ 단지 설정</Link>
+              <Link href="/complex/import" className="btn-soft"><Download size={17} strokeWidth={1.9} aria-hidden />안내·대화 가져오기</Link>
+              <Link href="/complex/notices/new" className="btn-soft"><Megaphone size={17} strokeWidth={1.9} aria-hidden />공지 쓰기</Link>
+              <Link href="/complex/members" className="btn-soft"><Users size={17} strokeWidth={1.9} aria-hidden />회원·역할</Link>
+              <Link href="/complex/settings" className="btn-soft"><Settings size={17} strokeWidth={1.9} aria-hidden />단지 설정</Link>
             </div>
-            <div className="rounded-xl bg-sand p-3 text-[14px]">
+            <div className="rounded-2xl bg-sand p-4 text-[14px]">
               초대 코드 <code className="font-mono font-bold">{complex.code}</code>
               <p className="mt-1 text-[12px] text-mute">단톡방에 이 코드와 함께 앱 주소를 알려 주세요. 가입 요청은 운영진이 승인해요.</p>
             </div>

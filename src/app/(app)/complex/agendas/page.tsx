@@ -5,6 +5,7 @@ import { STAGES, fundName, requireMember } from "@/lib/complex";
 import { labelOf } from "@/lib/constants";
 import { Badge, Empty, Header } from "@/components/ui";
 import { cn, shortDate, won } from "@/lib/util";
+import { ScrollText, Vote } from "lucide-react";
 
 const STAGE_COLOR: Record<string, string> = {
   proposed: "bg-sand text-mute", quotes: "bg-sky-100 text-sky-800", voting: "bg-amber-100 text-amber-800",
@@ -20,14 +21,14 @@ export default async function AgendasPage({ searchParams }: { searchParams: Prom
   const log = all.filter((a) => a.decidedAt).sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""));
   return (
     <>
-      <Header title="안건·결정" back="/complex" right={<Link href="/complex/agendas/new" className="btn-primary !px-3 !py-2 text-[14px]">안건 올리기</Link>} />
-      <div className="grid grid-cols-2 border-b border-line bg-paper text-center text-[15px] font-semibold">
-        <Link href="/complex/agendas" className={cn("py-3", tab !== "log" ? "border-b-2 border-moss-600 text-moss-700" : "text-mute")}>진행 중 {open.length}</Link>
-        <Link href="/complex/agendas?tab=log" className={cn("py-3", tab === "log" ? "border-b-2 border-moss-600 text-moss-700" : "text-mute")}>결정 기록장 {log.length}</Link>
+      <Header title="안건·결정" back="/complex" right={<Link href="/complex/agendas/new" className="btn-sm">안건 올리기</Link>} />
+      <div className="mx-4 mt-1 grid grid-cols-2 gap-1 rounded-2xl bg-sand p-1 text-center text-[14px] font-semibold">
+        <Link href="/complex/agendas" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab !== "log" ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-mute")}>진행 중 {open.length}</Link>
+        <Link href="/complex/agendas?tab=log" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab === "log" ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-mute")}>결정 기록장 {log.length}</Link>
       </div>
-      <main className="space-y-2 p-4">
+      <main className="reveal space-y-2 p-4">
         {tab === "log" ? (
-          log.length === 0 ? <Empty icon="📜" title="아직 결정 기록이 없어요">투표를 마치면 결과가 여기 날짜순으로 쌓여요.</Empty> : (
+          log.length === 0 ? <Empty icon={ScrollText} title="아직 결정 기록이 없어요">투표를 마치면 결과가 여기 날짜순으로 쌓여요.</Empty> : (
             <ul className="card divide-y divide-line">
               {log.map((a) => (
                 <li key={a.id}>
@@ -44,7 +45,7 @@ export default async function AgendasPage({ searchParams }: { searchParams: Prom
             </ul>
           )
         ) : open.length === 0 ? (
-          <Empty icon="🗳️" title="진행 중인 안건이 없어요">고칠 곳, 살 것, 정할 것을 안건으로 올려 보세요.</Empty>
+          <Empty icon={Vote} title="진행 중인 안건이 없어요">고칠 곳, 살 것, 정할 것을 안건으로 올려 보세요.</Empty>
         ) : (
           open.map((a) => (
             <Link key={a.id} href={`/complex/agendas/${a.id}`} className="card block space-y-1 p-4">

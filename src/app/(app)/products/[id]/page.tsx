@@ -9,6 +9,7 @@ import { Header, Thumb } from "@/components/ui";
 import { imgSrc, shortDate, won } from "@/lib/util";
 import { deleteProduct, setPlace, toggleLendable } from "../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { CircleCheck, ShoppingCart } from "lucide-react";
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; ask?: string }> }) {
   const { home } = await requireHome();
@@ -34,8 +35,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   return (
     <>
       <Header title="제품 기록" back="/products" right={<Link href={`/products/${p.id}/edit`} className="text-[14px] font-semibold text-moss-700">고치기</Link>} />
-      <main className="space-y-4 p-4">
-        {saved && <p className="rounded-xl bg-moss-600 px-4 py-3 text-[14px] font-semibold text-white">✓ 기록했어요. 다음에 &lsquo;{p.name.slice(0, 12)}&rsquo;로 바로 찾을 수 있어요.</p>}
+      <main className="reveal space-y-4 p-4">
+        {saved && <p className="flex items-start gap-2 rounded-2xl bg-moss-600 px-4 py-3.5 text-[14px] font-semibold text-white"><CircleCheck size={18} strokeWidth={2} className="mt-px shrink-0" aria-hidden />기록했어요. 다음에 &lsquo;{p.name.slice(0, 12)}&rsquo;로 바로 찾을 수 있어요.</p>}
         {ask === "place" && !p.place && (
           <form action={setPlace.bind(null, p.id)} className="card space-y-2 p-4">
             <p className="font-bold">설치 위치만 적어 주세요</p>
@@ -72,7 +73,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           )}
         </dl>
         <a href={rebuy} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
-          🛒 같은 제품 다시 사기{!p.url && " (검색)"}
+          <ShoppingCart size={18} strokeWidth={1.9} aria-hidden />같은 제품 다시 사기{!p.url && " (검색)"}
         </a>
         <form action={toggleLendable.bind(null, p.id)} className="card flex items-center gap-3 p-4">
           <div className="flex-1">

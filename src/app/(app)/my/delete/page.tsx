@@ -22,7 +22,7 @@ export default async function DeleteAccountPage() {
   return (
     <>
       <Header title="회원 탈퇴" back="/my" />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <section className="card p-4">
           <h2 className="text-[18px] font-extrabold">탈퇴하면 바로 지워져요</h2>
           <p className="mt-1 text-[14px] text-mute">되돌릴 수 없어요. 필요한 기록은 먼저 옮겨 두세요.</p>

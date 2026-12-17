@@ -5,6 +5,8 @@ import { DOC_STATUS, GUIDE_SECTIONS, missingInfo, requireMember, telHref } from 
 import { labelOf } from "@/lib/constants";
 import { Badge, Header } from "@/components/ui";
 import { cn } from "@/lib/util";
+import { BookOpen, ChevronRight, FolderOpen, Hammer, MapPin, Phone, TriangleAlert, Vote } from "lucide-react";
+import { GUIDE_SECTION_ICON } from "@/components/icons";
 
 type Item = typeof schema.complexItems.$inferSelect;
 
@@ -30,18 +32,18 @@ export default async function GuidePage() {
   return (
     <>
       <Header title="단지 안내" back="/complex" />
-      <nav className="sticky top-14 z-10 flex gap-2 overflow-x-auto border-b border-line bg-paper/95 px-4 py-2 backdrop-blur">
+      <nav className="sticky top-14 z-10 flex gap-2 overflow-x-auto bg-paper/85 px-4 py-2.5 backdrop-blur-xl">
         {GUIDE_SECTIONS.filter((s) => s.value !== "etc" || wiki.some((w) => sectionOf(w) === "etc")).map((s) => (
-          <a key={s.value} href={`#${s.value}`} className="chip whitespace-nowrap">{s.icon} {s.label}</a>
+          <a key={s.value} href={`#${s.value}`} className="chip whitespace-nowrap">{s.label}</a>
         ))}
-        <a href="#equipment" className="chip whitespace-nowrap">🪚 장비</a>
-        <a href="#vendors" className="chip whitespace-nowrap">📞 업체</a>
-        <a href="#docs" className="chip whitespace-nowrap">🗂️ 서류</a>
+        <a href="#equipment" className="chip whitespace-nowrap">장비</a>
+        <a href="#vendors" className="chip whitespace-nowrap">업체</a>
+        <a href="#docs" className="chip whitespace-nowrap">서류</a>
       </nav>
-      <main className="space-y-6 p-4 text-[17px] leading-relaxed">
+      <main className="reveal space-y-6 p-4 text-[17px] leading-relaxed">
         {empty && (
           <div className="card space-y-2 p-5 text-center">
-            <p className="text-3xl">📖</p>
+            <div className="icon-tile mx-auto size-14"><BookOpen size={26} strokeWidth={1.7} aria-hidden /></div>
             <p className="font-bold">아직 단지 안내가 비어 있어요</p>
             {officer ? (
               <p className="text-[15px] text-mute">
@@ -54,7 +56,7 @@ export default async function GuidePage() {
         )}
 
         {missing.length > 0 && (
-          <section className="card space-y-2 border-sun/50 bg-amber-50 p-4">
+          <section className="card space-y-2 bg-amber-50 p-4 ring-1 ring-sun/30">
             <p className="font-bold">채워야 할 것 {missing.length}개 <span className="text-[13px] font-normal text-mute">(운영진에게만 보여요)</span></p>
             <ul className="space-y-1 text-[15px]">
               {missing.map((i) => (
@@ -75,7 +77,7 @@ export default async function GuidePage() {
           if (list.length === 0 && !officer && s.value !== "fee") return null;
           return (
             <section key={s.value} id={s.value} className="scroll-mt-28 space-y-2">
-              <h2 className="text-[20px] font-extrabold">{s.icon} {s.label}</h2>
+              <h2 className="flex items-center gap-2 text-[20px] font-extrabold">{(() => { const Icon = GUIDE_SECTION_ICON[s.value]; return <Icon size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />; })()}{s.label}</h2>
               {s.value === "fee" && complex.feeGuide && <p className="card whitespace-pre-wrap p-4">{complex.feeGuide}</p>}
               {list.map((w) => (
                 <article key={w.id} className="card p-4">
@@ -87,8 +89,8 @@ export default async function GuidePage() {
                 </article>
               ))}
               {s.value === "fee" && (
-                <Link href="/complex/ledger#guide" className="card flex items-center justify-between p-4 font-semibold text-moss-700">
-                  <span>통장 번호·내 납부 확인</span><span>›</span>
+                <Link href="/complex/ledger#guide" className="card tap flex items-center justify-between p-4 font-semibold text-moss-700">
+                  <span>통장 번호·내 납부 확인</span><ChevronRight size={18} aria-hidden />
                 </Link>
               )}
               {officer && (
@@ -99,23 +101,23 @@ export default async function GuidePage() {
         })}
 
         <section id="equipment" className="scroll-mt-28 space-y-2">
-          <h2 className="text-[20px] font-extrabold">🪚 공용 장비</h2>
+          <h2 className="flex items-center gap-2 text-[20px] font-extrabold"><Hammer size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />공용 장비</h2>
           {equipment.length === 0 && <p className="text-[15px] text-mute">아직 등록된 장비가 없어요.</p>}
           {equipment.map((e) => (
-            <Link key={e.id} href={`/complex/items/${e.id}`} className="card block p-4">
+            <Link key={e.id} href={`/complex/items/${e.id}`} className="card tap block p-4">
               <div className="flex items-center gap-2">
                 <span className="flex-1 font-bold">{e.title}</span>
                 {e.status === "out" && <Badge className="bg-amber-100 text-amber-800">사용 중</Badge>}
               </div>
-              {e.fields.location ? <p>📍 {e.fields.location}</p> : officer && <p className="text-[14px] font-semibold text-amber-800">있는 곳 필요</p>}
-              {e.fields.caution && <p className="text-[15px] text-warn">⚠️ {e.fields.caution}</p>}
+              {e.fields.location ? <p className="flex items-center gap-1.5"><MapPin size={16} strokeWidth={1.8} className="shrink-0 text-faint" aria-hidden />{e.fields.location}</p> : officer && <p className="text-[14px] font-semibold text-amber-800">있는 곳 필요</p>}
+              {e.fields.caution && <p className="flex items-start gap-1.5 text-[15px] text-warn"><TriangleAlert size={16} strokeWidth={1.9} className="mt-1 shrink-0" aria-hidden />{e.fields.caution}</p>}
             </Link>
           ))}
           {officer && <Link href="/complex/items/new?kind=equipment" className="block text-[14px] font-semibold text-moss-700">+ 장비 추가</Link>}
         </section>
 
         <section id="vendors" className="scroll-mt-28 space-y-2">
-          <h2 className="text-[20px] font-extrabold">📞 업체 연락처</h2>
+          <h2 className="flex items-center gap-2 text-[20px] font-extrabold"><Phone size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />업체 연락처</h2>
           {vendors.length === 0 && <p className="text-[15px] text-mute">아직 등록된 업체가 없어요.</p>}
           {vendors.map((v) => {
             const tel = telHref(v.fields.contact);
@@ -127,7 +129,7 @@ export default async function GuidePage() {
                   {v.fields.lastJob && <p className="text-[13px] text-mute">{v.fields.lastJob}</p>}
                 </Link>
                 {tel ? (
-                  <a href={tel} className="btn-primary shrink-0 !px-4 !py-3 text-[16px]" aria-label={`${v.title}에 전화`}>📞 전화</a>
+                  <a href={tel} className="btn-primary shrink-0 !px-4 !py-3 text-[16px]" aria-label={`${v.title}에 전화`}><Phone size={17} strokeWidth={2} aria-hidden />전화</a>
                 ) : (
                   officer && <Link href={`/complex/items/${v.id}/edit`} className="shrink-0 text-[13px] font-semibold text-amber-800 underline">번호 필요</Link>
                 )}
@@ -138,7 +140,7 @@ export default async function GuidePage() {
         </section>
 
         <section id="docs" className="scroll-mt-28 space-y-2">
-          <h2 className="text-[20px] font-extrabold">🗂️ 서류·도면</h2>
+          <h2 className="flex items-center gap-2 text-[20px] font-extrabold"><FolderOpen size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />서류·도면</h2>
           {docs.length === 0 && <p className="text-[15px] text-mute">아직 등록된 서류가 없어요.</p>}
           <ul className="card divide-y divide-line">
             {docs.map((d) => (
@@ -160,8 +162,8 @@ export default async function GuidePage() {
           {officer && <Link href="/complex/items/new?kind=doc" className="block text-[14px] font-semibold text-moss-700">+ 서류 추가</Link>}
         </section>
 
-        <Link href="/complex/agendas?tab=log" className="card flex items-center justify-between p-4 font-semibold">
-          <span>🗳️ 지금까지 정한 일과 쓴 돈</span><span>›</span>
+        <Link href="/complex/agendas?tab=log" className="card tap flex items-center justify-between p-4 font-semibold">
+          <span className="flex items-center gap-2"><Vote size={18} strokeWidth={1.8} className="text-moss-600" aria-hidden />지금까지 정한 일과 쓴 돈</span><ChevronRight size={18} className="text-faint" aria-hidden />
         </Link>
       </main>
     </>

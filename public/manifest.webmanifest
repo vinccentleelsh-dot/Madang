@@ -3,8 +3,8 @@
   "short_name": "마당",
   "start_url": "/home",
   "display": "standalone",
-  "background_color": "#F5F3EE",
-  "theme_color": "#2F6B4F",
+  "background_color": "#F4F5F4",
+  "theme_color": "#F4F5F4",
   "lang": "ko",
   "icons": [
     {

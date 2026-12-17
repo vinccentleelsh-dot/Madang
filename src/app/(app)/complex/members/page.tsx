@@ -27,7 +27,7 @@ export default async function MembersPage() {
   return (
     <>
       <Header title="회원·역할" back="/complex" />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <section className="space-y-2">
           <h3 className="section-title">가입 요청 {pending.length}</h3>
           {pending.length === 0 && <p className="card p-4 text-[14px] text-mute">기다리는 요청이 없어요.</p>}

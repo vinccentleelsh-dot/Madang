@@ -9,7 +9,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <Header title="로그인" back="/" />
-      <main className="space-y-5 p-5">
+      <main className="reveal space-y-5 p-5">
         {error && LOGIN_ERRORS[error] && <p className="rounded-xl bg-sand px-4 py-3 text-[14px] text-warn">{LOGIN_ERRORS[error]}</p>}
         <SocialButtons providers={providers} verb="로그인" />
         {providers.length > 0 && <OrDivider />}

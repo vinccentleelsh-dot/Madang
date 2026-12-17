@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { PageTransition } from "@/components/PageTransition";
 
 export const metadata: Metadata = {
   title: "마당 · 단독주택 생활 기록",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2F6B4F",
+  themeColor: "#F4F5F4",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -19,16 +20,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
+        {/* Pretendard: 쓰는 글자 묶음만 그때그때 받아요 (public/fonts/pretendard) */}
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
+        <link rel="stylesheet" href="/fonts/pretendard/pretendardvariable-dynamic-subset.css" />
       </head>
       <body className="min-h-dvh antialiased">
-        <div className="mx-auto min-h-dvh max-w-[480px] bg-paper sm:border-x sm:border-line">{children}</div>
+        <div className="mx-auto min-h-dvh max-w-[480px] bg-paper sm:shadow-[0_0_0_1px_var(--color-line)]">
+          <PageTransition>{children}</PageTransition>
+        </div>
       </body>
     </html>
   );

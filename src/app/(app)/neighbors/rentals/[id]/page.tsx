@@ -9,6 +9,7 @@ import { PhotoPicker } from "@/components/PhotoPicker";
 import { SubmitButton } from "@/components/SubmitButton";
 import { cn, imgSrc, shortDate } from "@/lib/util";
 import { cancelRental, confirmReturn, extendRental, giveBack, handover, report, respondRental, review, sendMessage } from "../../tools/actions";
+import { MessageCircle, Star, Toolbox } from "lucide-react";
 
 const STEPS = ["requested", "accepted", "active", "returned", "completed"];
 const STEP_LABEL = ["요청", "수락", "건네받음", "반납", "완료"];
@@ -38,9 +39,9 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
   return (
     <>
       <Header title="대여" back="/neighbors/rentals" />
-      <main className="space-y-4 p-4">
+      <main className="reveal space-y-4 p-4">
         <Link href={`/neighbors/tools/${tool.id}`} className="card flex items-center gap-3 p-3">
-          <Thumb src={imgSrc(tool.imageId)} fallback="🧰" />
+          <Thumb src={imgSrc(tool.imageId)} fallback={Toolbox} />
           <div>
             <p className="font-bold">{tool.name}</p>
             <p className="text-[13px] text-mute">{isOwner ? `${other}님에게 빌려줌` : `${other}님에게 빌림`} · {shortDate(r.startDate)}~{shortDate(r.endDate)}{r.extended && " (연장)"}</p>
@@ -51,13 +52,13 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
           <ol className="flex gap-1">
             {STEP_LABEL.map((l, i) => (
               <li key={l} className="flex-1 text-center text-[11px]">
-                <div className={cn("mb-1 h-1.5 rounded-full", i <= step ? "bg-moss-600" : "bg-line")} />
+                <div className={cn("mb-1 h-1.5 rounded-full transition-colors duration-500", i <= step ? "bg-moss-600" : "bg-line")} />
                 <span className={i <= step ? "font-semibold text-moss-700" : "text-mute"}>{l}</span>
               </li>
             ))}
           </ol>
         )}
-        {r.message && <p className="card p-3 text-[14px]">💬 {r.message}</p>}
+        {r.message && <p className="card flex items-start gap-2 p-4 text-[14px]"><MessageCircle size={16} strokeWidth={1.8} className="mt-0.5 shrink-0 text-faint" aria-hidden />{r.message}</p>}
 
         {/* 상태별 행동 */}
         {r.status === "requested" && isOwner && (
@@ -135,7 +136,7 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
             <p className="font-bold">반납 완료. 한 줄 후기 (눌러서 고르기)</p>
             <div className="flex flex-wrap gap-1.5">
               {REVIEW_TAGS.map((t) => (
-                <label key={t} className="chip has-[:checked]:border-moss-600 has-[:checked]:bg-moss-600 has-[:checked]:text-white">
+                <label key={t} className="chip cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:shadow-none">
                   <input type="checkbox" name="tags" value={t} className="hidden" />
                   {t}
                 </label>
@@ -155,7 +156,7 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
           </form>
         )}
         {r.status === "completed" && r.reviewTags && (
-          <p className="card p-3 text-[14px]">⭐ {r.reviewTags.join(" · ")}{r.thanks && ` · 감사: ${r.thanks}`}</p>
+          <p className="card flex items-start gap-2 p-4 text-[14px]"><Star size={16} strokeWidth={1.8} className="mt-0.5 shrink-0 text-sun" aria-hidden />{r.reviewTags.join(" · ")}{r.thanks && ` · 감사: ${r.thanks}`}</p>
         )}
         {(r.status === "declined" || r.status === "cancelled") && (
           <p className="card p-4 text-center text-mute">{r.status === "declined" ? "이번엔 빌리기 어렵대요." : "취소된 요청이에요."}</p>

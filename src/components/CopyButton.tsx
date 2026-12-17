@@ -20,7 +20,7 @@ export function CopyButton({ text, label = "링크 복사" }: { text: string; la
         setTimeout(() => setDone(false), 2000);
       }}
     >
-      {done ? "복사했어요 ✓" : label}
+      {done ? "복사했어요" : label}
     </button>
   );
 }

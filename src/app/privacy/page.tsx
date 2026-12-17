@@ -13,7 +13,7 @@ export default async function PrivacyPage() {
   return (
     <>
       <Header title="개인정보처리방침" back="/" />
-      <main className="space-y-6 p-5 text-[15px] leading-relaxed">
+      <main className="reveal space-y-6 p-5 text-[15px] leading-relaxed">
         <p>
           마당(이하 &lsquo;서비스&rsquo;)은 단독주택에 사는 분들이 집 기록을 남기고 이웃과 나누도록 돕는 서비스입니다. 서비스는
           「개인정보 보호법」에 따라 이용자의 개인정보를 아래와 같이 처리합니다.

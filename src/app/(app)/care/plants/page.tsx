@@ -5,6 +5,7 @@ import { CARE_LABEL, SPECIES } from "@/content/plants";
 import { Header } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { addPlant, removePlant } from "../actions";
+import { plantIcon } from "@/components/icons";
 
 export default async function PlantsPage() {
   const { home } = await requireHome();
@@ -13,7 +14,7 @@ export default async function PlantsPage() {
   return (
     <>
       <Header title="내 정원 식물" back="/care" />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         <form action={addPlant} className="card space-y-3 p-4">
           <p className="font-bold">식물 추가</p>
           <input name="name" list="species" className="input" placeholder="이름만 적어도 돼요 (예: 배롱나무)" required />
@@ -30,7 +31,7 @@ export default async function PlantsPage() {
             return (
               <li key={p.id} className="card p-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{sp?.icon ?? "🌱"}</span>
+                  {(() => { const Icon = plantIcon(sp?.key); return <span className="icon-tile size-11"><Icon size={22} strokeWidth={1.8} aria-hidden /></span>; })()}
                   <div className="flex-1">
                     <p className="font-bold">{p.name}</p>
                     <p className="text-[13px] text-mute">{p.location ?? "위치 미정"}{!sp && " · 일정 정보가 없는 식물이에요"}</p>

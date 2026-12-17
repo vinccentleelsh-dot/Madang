@@ -28,7 +28,7 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Header title="기사님용 집 정보" back="/my" />
-      <main className="space-y-5 p-4">
+      <main className="reveal space-y-5 p-4">
         {fresh && (
           <section className="space-y-3">
             <p className="rounded-xl bg-moss-600 px-4 py-3 text-[14px] font-semibold text-white">링크를 만들었어요. 7일 뒤 자동으로 닫혀요.</p>

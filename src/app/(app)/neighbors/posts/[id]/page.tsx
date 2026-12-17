@@ -10,6 +10,7 @@ import { ago, distLabel, distanceKm, imgSrc } from "@/lib/util";
 import { addFromNeighbor } from "@/app/(app)/products/actions";
 import { addComment, deleteComment, deletePost, toggleLike } from "../../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { ThumbsUp } from "lucide-react";
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { user, home } = await requireHome();
@@ -45,7 +46,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <Header title={tag} back={post.board === "wanted" ? "/neighbors?tab=tools" : "/neighbors"} />
-      <main className="space-y-4 p-4">
+      <main className="reveal space-y-4 p-4">
         <article className="space-y-3">
           <p className="text-[12px] font-semibold text-moss-600">{tag}{post.topic && ` · ${labelOf(TOPICS, post.topic)}`}</p>
           <h2 className="text-[21px] font-extrabold leading-snug">{post.title}</h2>
@@ -76,7 +77,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           )}
           <div className="flex items-center gap-3">
             <form action={toggleLike.bind(null, id)}>
-              <button className={liked ? "chip-on" : "chip"}>👍 도움돼요 {likes}</button>
+              <button className={liked ? "chip-on" : "chip"}><ThumbsUp size={15} strokeWidth={1.9} aria-hidden />도움돼요 {likes}</button>
             </form>
             {post.userId === user.id && (
               <form action={deletePost.bind(null, id)} className="ml-auto">

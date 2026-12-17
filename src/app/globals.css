@@ -1,22 +1,43 @@
 @import "tailwindcss";
 
+/*
+ * 마당 디자인 토큰
+ * - 바탕은 색이 거의 없는 맑은 회색, 내용은 흰 면 위에. 선 대신 아주 옅은 그림자로 면을 나눠요.
+ * - 브랜드 색(이끼 녹색)은 버튼·선택 상태처럼 '누를 수 있는 것'에만 써요.
+ * - 글꼴은 Pretendard (public/fonts/pretendard, SIL OFL).
+ */
 @theme {
-  --color-moss-50: #eef5f1;
-  --color-moss-100: #d7e8de;
-  --color-moss-200: #b0d0bd;
-  --color-moss-300: #7fb196;
-  --color-moss-500: #3f8461;
-  --color-moss-600: #2f6b4f;
-  --color-moss-700: #255640;
-  --color-moss-800: #1c4132;
-  --color-paper: #f5f3ee;
-  --color-sand: #ebe7de;
-  --color-ink: #1f2420;
-  --color-mute: #6b716c;
-  --color-line: #e2ded4;
-  --color-warn: #b5542f;
-  --color-sun: #c98a1b;
-  --font-sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --color-moss-50: #eef6f1;
+  --color-moss-100: #dcebe2;
+  --color-moss-200: #b9d7c5;
+  --color-moss-300: #8dbba0;
+  --color-moss-500: #3d8562;
+  --color-moss-600: #2c6a4d;
+  --color-moss-700: #22553d;
+  --color-moss-800: #1a4130;
+
+  /* 면과 글자 */
+  --color-paper: #f4f5f4; /* 화면 바탕 */
+  --color-sand: #eef0ee; /* 칩·입력칸 속, 눌림 */
+  --color-ink: #161b18; /* 본문 */
+  --color-mute: #6c736f; /* 보조 글 */
+  --color-faint: #9ba29e; /* 흐린 글·아이콘 */
+  --color-line: #e7e9e7; /* 가는 선 */
+  --color-warn: #c2410c;
+  --color-sun: #b7791f;
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+
+  --radius-card: 20px;
+  --shadow-card: 0 1px 2px rgb(18 28 22 / 0.04), 0 2px 8px -2px rgb(18 28 22 / 0.05);
+  --shadow-raised: 0 2px 4px rgb(18 28 22 / 0.05), 0 12px 28px -8px rgb(18 28 22 / 0.14);
+
+  /* 움직임 */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-soft: cubic-bezier(0.55, 0, 1, 0.45);
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
 }
 
 html,
@@ -24,6 +45,8 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-feature-settings: "ss06";
+  letter-spacing: -0.012em;
   -webkit-tap-highlight-color: transparent;
   /* 한국어는 낱말 중간에서 줄이 끊기지 않게 하고, 긴 링크·숫자만 끊어요 */
   word-break: keep-all;
@@ -35,44 +58,215 @@ h1,
 h2,
 h3 {
   text-wrap: balance;
+  letter-spacing: -0.024em;
 }
 
+summary {
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+::selection {
+  background: var(--color-moss-100);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-moss-500);
+  outline-offset: 2px;
+}
+
+/* ───────── 면 ───────── */
+
 @utility card {
-    @apply rounded-2xl bg-white border border-line;
-  }
+  @apply rounded-[var(--radius-card)] bg-white;
+  box-shadow: var(--shadow-card);
+}
+
+/* 누를 수 있는 카드: 누르는 동안 살짝 눌려요 */
+@utility tap {
+  @apply transition-[transform,background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out-soft)] active:scale-[0.985];
+}
+
+/* ───────── 버튼 ───────── */
 
 @utility btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-[15px] font-semibold transition active:scale-[0.98] disabled:opacity-50;
-  }
+  @apply inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-[15px] font-semibold select-none;
+  @apply transition-[transform,background-color,color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out-soft)];
+  @apply active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+}
 
 @utility btn-primary {
-    @apply btn bg-moss-600 text-white hover:bg-moss-700;
-  }
+  @apply btn bg-moss-600 text-white hover:bg-moss-700;
+}
 
 @utility btn-ghost {
-    @apply btn bg-white text-ink border border-line hover:bg-sand;
-  }
+  @apply btn bg-white text-ink hover:bg-sand;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
 
 @utility btn-soft {
-    @apply btn bg-moss-50 text-moss-700 hover:bg-moss-100;
-  }
+  @apply btn bg-moss-50 text-moss-700 hover:bg-moss-100;
+}
+
+/* ───────── 입력 ───────── */
 
 @utility input {
-    @apply w-full rounded-xl border border-line bg-white px-3.5 py-3 text-[15px] outline-none focus:border-moss-500 focus:ring-2 focus:ring-moss-100;
-  }
+  @apply w-full rounded-2xl bg-sand px-4 py-3.5 text-[15px] text-ink placeholder:text-faint outline-none;
+  @apply transition-[background-color,box-shadow] duration-[var(--duration-fast)];
+  @apply focus:bg-white focus:shadow-[inset_0_0_0_1.5px_var(--color-moss-500),0_0_0_4px_var(--color-moss-50)];
+}
 
 @utility label {
-    @apply mb-1.5 block text-[13px] font-semibold text-mute;
-  }
+  @apply mb-2 block text-[13px] font-semibold text-mute;
+}
+
+/* ───────── 칩 ───────── */
 
 @utility chip {
-    @apply inline-flex items-center rounded-full border border-line bg-white px-3 py-1.5 text-[13px] text-ink whitespace-nowrap;
-  }
+  @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-ink;
+  @apply transition-[background-color,color,transform] duration-[var(--duration-fast)] active:scale-[0.96];
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
 
 @utility chip-on {
-    @apply chip border-moss-600 bg-moss-600 text-white;
-  }
+  @apply chip bg-ink text-white;
+  box-shadow: none;
+}
 
 @utility section-title {
-    @apply text-[17px] font-bold;
+  @apply text-[18px] font-bold tracking-[-0.02em];
+}
+
+/* 아이콘을 담는 둥근 자리 */
+@utility icon-tile {
+  @apply grid shrink-0 place-items-center rounded-2xl bg-moss-50 text-moss-700;
+}
+
+/* ───────── 움직임 ───────── */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes header-lift {
+  to {
+    box-shadow: 0 1px 0 var(--color-line), 0 6px 16px -10px rgb(18 28 22 / 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 스크롤해서 화면에 들어올 때 아래에서 살짝 떠올라요. 처음부터 보이는 것은 그대로예요. */
+  @supports (animation-timeline: view()) {
+    .reveal > * {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+
+  /* 스크롤하면 위 막대에 옅은 그림자 */
+  @supports (animation-timeline: scroll()) {
+    .app-header {
+      animation: header-lift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 48px;
+    }
+  }
+
+  /* 접었다 펴는 칸 */
+  details[open] > :not(summary) {
+    animation: rise-in var(--duration-base) var(--ease-out-soft) both;
+  }
+}
+
+/* 화면 전환 (React ViewTransition, src/components/PageTransition.tsx) */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.page-forward),
+::view-transition-old(.page-back),
+::view-transition-old(.page-tab) {
+  animation: var(--duration-fast) var(--ease-in-soft) both page-out;
+}
+
+::view-transition-new(.page-forward) {
+  --page-from: 28px;
+  animation: var(--duration-slow) var(--ease-out-soft) both page-in;
+}
+
+::view-transition-new(.page-back) {
+  --page-from: -28px;
+  animation: var(--duration-slow) var(--ease-out-soft) both page-in;
+}
+
+::view-transition-new(.page-tab) {
+  animation: var(--duration-base) var(--ease-out-soft) both tab-in;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: var(--page-from) 0;
+  }
+}
+
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* 위 막대와 아래 탭은 전환 중에도 제자리에 */
+::view-transition-group(app-header),
+::view-transition-group(bottom-nav) {
+  animation: none;
+  z-index: 50;
+}
+::view-transition-old(app-header) {
+  display: none;
+}
+::view-transition-new(app-header) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* 위 막대 오른쪽의 작은 버튼 */
+@utility btn-sm {
+  @apply inline-flex items-center gap-1 rounded-full bg-moss-600 px-3.5 py-2 text-[13px] font-semibold text-white;
+  @apply transition-[transform,background-color] duration-[var(--duration-fast)] hover:bg-moss-700 active:scale-95;
+}
