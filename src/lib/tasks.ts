@@ -4,15 +4,17 @@ import { getDb, schema } from "@/db";
 import type { Home } from "@/lib/auth";
 import { SEASON_TASKS, type SeasonTask } from "@/content/season";
 import { CARE_LABEL, SPECIES } from "@/content/plants";
+import { photoReminder } from "@/lib/gardenPhoto";
 
 export type TaskItem = {
   key: string;
   title: string;
   note: string;
   due: string; // YYYY-MM-DD
-  source: "season" | "plant" | "custom";
+  source: "season" | "plant" | "custom" | "photo";
   area: string;
   done: boolean;
+  href?: string; // 누르면 바로 갈 곳 (예: 사진 찍기)
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -60,6 +62,30 @@ export async function tasksForMonth(home: Home, year: number, month: number): Pr
       if (m !== month) continue;
       const key = `p:${p.id}:${kind}:${ym(year, month)}`;
       items.push({ key, title: `${p.name} ${CARE_LABEL[kind]}`, note: desc + (p.location ? ` · ${p.location}` : ""), due: dueOf(year, month), source: "plant", area: "garden", done: done.has(key) });
+    }
+  }
+
+  // 정원 사진 기록: 지난해 이 무렵 찍은 자리를 올해도 찍도록
+  const spots = await db.select().from(schema.gardenSpots).where(eq(schema.gardenSpots.homeId, home.id));
+  if (spots.length) {
+    const shots = await db
+      .select({ spotId: schema.gardenPhotos.spotId, takenOn: schema.gardenPhotos.takenOn })
+      .from(schema.gardenPhotos)
+      .where(eq(schema.gardenPhotos.homeId, home.id));
+    for (const s of spots) {
+      const r = photoReminder(shots.filter((x) => x.spotId === s.id).map((x) => x.takenOn), year, month);
+      if (!r) continue;
+      const key = `g:${s.id}:${ym(year, month)}`;
+      items.push({
+        key,
+        title: `${s.name} 올해 사진 찍기`,
+        note: "예전 이맘때 찍은 자리예요. 같은 각도로 찍어 비교해 보세요",
+        due: dueOf(year, month),
+        source: "photo",
+        area: "garden",
+        done: r.done || done.has(key),
+        href: `/care/spots/${s.id}/shoot`,
+      });
     }
   }
 
