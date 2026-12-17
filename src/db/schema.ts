@@ -93,9 +93,8 @@ export const homes = pgTable(
 // ── 사진 (MVP: DB에 저장, 이후 오브젝트 스토리지로 이전) ───
 export const images = pgTable("images", {
   id: id(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
+  // 탈퇴해도 단지 자료·영수증에 쓰인 사진은 남기므로 비울 수 있음 (나머지는 탈퇴 때 지움)
+  userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
   mime: text("mime").notNull(),
   data: bytea("data").notNull(),
   createdAt: createdAt(),
