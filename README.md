@@ -37,6 +37,7 @@ npm run dev        # http://localhost:3000
 | `KAKAO_REST_KEY` | 선택 | 카카오 로컬 API. 주소 → 정확한 좌표(이웃 거리 계산). 없으면 지명 검색 대략값 |
 | `APP_URL` | 배포 시 | 기사님 카드 공유 링크에 쓰는 서비스 주소 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 선택 | 구글 로그인. 리디렉션 URI `https://<주소>/auth/google/callback`. 둘 다 있으면 버튼이 보임 |
+| `CONTACT_EMAIL` | 선택 | 개인정보처리방침(`/privacy`)에 보일 문의 이메일 |
 | `KAKAO_CLIENT_SECRET` | 선택 | 카카오 로그인. `KAKAO_REST_KEY`의 클라이언트 시크릿. 리다이렉트 URI `https://<주소>/auth/kakao/callback`. 시크릿을 끈 앱이면 대신 `KAKAO_LOGIN=on` |
 
 ## 구조

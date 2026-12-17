@@ -1,0 +1,152 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Header } from "@/components/ui";
+
+export const metadata: Metadata = { title: "개인정보처리방침 · 마당" };
+
+const EFFECTIVE = "2026년 12월 17일";
+
+export default async function PrivacyPage() {
+  await connection(); // 문의 이메일을 Vercel 환경 변수에서 요청 때 읽음
+  const contact = process.env.CONTACT_EMAIL?.trim();
+
+  return (
+    <>
+      <Header title="개인정보처리방침" back="/" />
+      <main className="space-y-6 p-5 text-[15px] leading-relaxed">
+        <p>
+          마당(이하 &lsquo;서비스&rsquo;)은 단독주택에 사는 분들이 집 기록을 남기고 이웃과 나누도록 돕는 서비스입니다. 서비스는
+          「개인정보 보호법」에 따라 이용자의 개인정보를 아래와 같이 처리합니다.
+        </p>
+
+        <Section title="1. 처리하는 개인정보">
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>
+              <b>이메일로 가입</b>: 이메일, 비밀번호(복원할 수 없게 암호화해 저장), 이웃에게 보일 이름
+            </li>
+            <li>
+              <b>카카오로 가입</b>: 카카오 회원번호, 닉네임. 이용자가 동의한 경우에만 카카오계정 이메일
+            </li>
+            <li>
+              <b>구글로 가입</b>: 구글 계정 고유 번호, 이름, 이메일
+            </li>
+            <li>
+              <b>집 등록</b>: 집 주소, 주소로 계산한 위치(위도·경도), 동네 이름, 집 형태·구조·준공연도·면적·난방 방식
+            </li>
+            <li>
+              <b>이용하면서 직접 남기는 정보</b>: 제품·자재 기록, 사진, 할 일, 정원 기록, 이웃 글·댓글, 공구 나눔 요청과 대화, 단지
+              가입 정보(세대 위치, 역할)와 단지 공지·안건·장부에 남긴 내용
+            </li>
+            <li>
+              <b>자동으로 생기는 정보</b>: 로그인 유지용 쿠키(세션), 접속 기록
+            </li>
+          </ul>
+          <p className="mt-2 text-[14px] text-mute">
+            카카오톡 대화 가져오기는 대화 파일을 이용자의 브라우저 안에서만 읽습니다. 대화 원문은 서버로 보내거나 저장하지 않고,
+            비밀번호·계좌·전화번호·이름을 가린 정리 결과 중 이용자가 고른 것만 저장합니다.
+          </p>
+        </Section>
+
+        <Section title="2. 이용 목적">
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>회원 가입과 로그인, 본인 확인</li>
+            <li>집 기록, 계절 할 일, 날씨 알림 등 서비스 제공</li>
+            <li>가까운 이웃 범위 계산과 이웃·단지 커뮤니티 운영</li>
+            <li>문의 응대와 부정 이용 방지</li>
+          </ul>
+          <p className="mt-2">광고나 마케팅 목적으로 쓰지 않으며, 개인정보를 팔거나 제3자에게 제공하지 않습니다.</p>
+        </Section>
+
+        <Section title="3. 이웃에게 보이는 정보">
+          <p>
+            이웃에게는 이름(닉네임), 동네 이름, 대략적인 거리, 이용자가 공개로 올린 글·사진만 보입니다. 정확한 주소는 본인만 봅니다.
+            단지에 가입하면 같은 단지 회원에게 세대 위치와 단지 안에서 남긴 내용이 보입니다. 기사님용 집 정보 카드는 이용자가
+            링크를 만들어 보낸 경우에만, 7일 동안 링크를 가진 사람이 볼 수 있습니다.
+          </p>
+        </Section>
+
+        <Section title="4. 보유 기간과 파기">
+          <p>
+            회원 탈퇴를 요청하면 지체 없이 개인정보를 삭제합니다. 다만 법령에 따라 보관해야 하는 정보는 그 기간 동안 따로 보관한 뒤
+            삭제합니다. 로그인 쿠키는 60일이 지나면 만료됩니다.
+          </p>
+        </Section>
+
+        <Section title="5. 처리 위탁과 외부 서비스">
+          <table className="w-full text-[14px]">
+            <thead className="text-left text-mute">
+              <tr>
+                <th className="py-1 pr-3 font-medium">받는 곳</th>
+                <th className="py-1 font-medium">하는 일</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              <Row who="Vercel Inc." what="웹사이트 운영(서버)" />
+              <Row who="Supabase Inc." what="데이터베이스 보관 (서울 리전)" />
+              <Row who="카카오" what="카카오 로그인, 주소 검색, 주소 → 좌표 변환" />
+              <Row who="Google LLC" what="구글 로그인" />
+              <Row who="기상청, Open-Meteo" what="날씨 조회 (대략적인 위치만 전달)" />
+            </tbody>
+          </table>
+          <p className="mt-2 text-[14px] text-mute">
+            Vercel과 Supabase는 해외 법인으로, 서비스 운영에 필요한 범위에서 위 정보를 처리합니다.
+          </p>
+        </Section>
+
+        <Section title="6. 이용자의 권리">
+          <p>
+            이용자는 언제든 자신의 개인정보를 보거나 고치거나 지우도록 요청할 수 있고, 처리 정지와 탈퇴를 요청할 수 있습니다. 대부분은
+            앱의 &lsquo;내 집&rsquo;과 각 기록 화면에서 직접 고치거나 지울 수 있고, 그 밖의 요청은 아래 문의처로 보내 주세요. 카카오·구글
+            연결은 각 서비스의 계정 설정에서도 끊을 수 있습니다.
+          </p>
+        </Section>
+
+        <Section title="7. 안전하게 지키는 방법">
+          <p>
+            비밀번호는 암호화해 저장하고, 모든 통신은 HTTPS로 암호화합니다. 로그인 쿠키는 브라우저 스크립트가 읽을 수 없게 설정하고,
+            데이터베이스 접근은 운영자로 제한합니다.
+          </p>
+        </Section>
+
+        <Section title="8. 개인정보 보호책임자와 문의">
+          <p>
+            서비스 운영자 · 문의:{" "}
+            {contact ? (
+              <a href={`mailto:${contact}`} className="font-semibold text-moss-700 underline">
+                {contact}
+              </a>
+            ) : (
+              <span className="text-mute">문의 이메일을 준비하고 있어요</span>
+            )}
+          </p>
+          <p className="mt-2 text-[14px] text-mute">
+            개인정보 침해 신고·상담은 개인정보침해신고센터(privacy.kisa.or.kr, 국번 없이 118)에도 할 수 있습니다.
+          </p>
+        </Section>
+
+        <Section title="9. 바뀌는 경우">
+          <p>이 방침이 바뀌면 시행 7일 전부터 서비스 안에서 알립니다.</p>
+          <p className="mt-2 text-mute">시행일: {EFFECTIVE}</p>
+        </Section>
+      </main>
+    </>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2 text-[17px] font-bold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Row({ who, what }: { who: string; what: string }) {
+  return (
+    <tr>
+      <td className="py-1.5 pr-3 align-top font-medium">{who}</td>
+      <td className="py-1.5">{what}</td>
+    </tr>
+  );
+}
