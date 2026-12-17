@@ -39,6 +39,7 @@ npm run dev        # http://localhost:3000
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 선택 | 구글 로그인. 리디렉션 URI `https://<주소>/auth/google/callback`. 둘 다 있으면 버튼이 보임 |
 | `CONTACT_EMAIL` | 선택 | 개인정보처리방침(`/privacy`)·이용약관(`/terms`)에 보일 문의 이메일 |
 | `KAKAO_CLIENT_SECRET` | 선택 | 카카오 로그인. `KAKAO_REST_KEY`의 클라이언트 시크릿. 리다이렉트 URI `https://<주소>/auth/kakao/callback`. 시크릿을 끈 앱이면 대신 `KAKAO_LOGIN=on` |
+| `KAKAO_ADMIN_KEY` | 선택 | 카카오 어드민 키. 있으면 회원 탈퇴 때 카카오 연결 끊기를 서버에서 호출. 없으면 건너뜀 |
 
 ## 구조
 
