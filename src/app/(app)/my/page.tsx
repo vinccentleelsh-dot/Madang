@@ -6,9 +6,14 @@ import { HEATING, HOUSE_TYPES, STRUCTURES, TIMELINE_KINDS, labelOf } from "@/lib
 import { Badge, Header } from "@/components/ui";
 import { shortDate } from "@/lib/util";
 import { logout } from "@/app/(auth)/actions";
+import { LOGIN_ERRORS, PROVIDER_LABEL, enabledProviders, isProvider } from "@/lib/oauth";
+import { linkedProviders } from "@/lib/socialAuth";
 
-export default async function MyPage() {
+export default async function MyPage({ searchParams }: { searchParams: Promise<{ error?: string; linked?: string }> }) {
   const { user, home } = await requireHome();
+  const sp = await searchParams;
+  const available = enabledProviders();
+  const linked = await linkedProviders(user.id);
   const db = await getDb();
   const equip = await db
     .select()
@@ -102,6 +107,36 @@ export default async function MyPage() {
           </span>
           <span>›</span>
         </Link>
+
+        {(available.length > 0 || linked.length > 0) && (
+          <section>
+            <h3 className="section-title mb-2">로그인 방법</h3>
+            {sp.error && LOGIN_ERRORS[sp.error] && <p className="mb-2 text-[14px] text-warn">{LOGIN_ERRORS[sp.error]}</p>}
+            {sp.linked && isProvider(sp.linked) && (
+              <p className="mb-2 text-[14px] text-moss-700">{PROVIDER_LABEL[sp.linked]} 계정을 연결했어요. 다음부터 버튼 하나로 로그인해요.</p>
+            )}
+            <ul className="card divide-y divide-line text-[14px]">
+              {user.passwordHash && user.email && (
+                <li className="flex items-center gap-2 px-4 py-3">
+                  <span className="flex-1">이메일 · {user.email}</span>
+                  <span className="text-mute">사용 중</span>
+                </li>
+              )}
+              {(["kakao", "google"] as const)
+                .filter((p) => linked.includes(p) || available.includes(p))
+                .map((p) => (
+                  <li key={p} className="flex items-center gap-2 px-4 py-3">
+                    <span className="flex-1">{PROVIDER_LABEL[p]}</span>
+                    {linked.includes(p) ? (
+                      <span className="text-mute">연결됨</span>
+                    ) : (
+                      <a href={`/auth/${p}`} className="font-semibold text-moss-700">연결하기</a>
+                    )}
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
 
         <form action={logout} className="text-center">
           <button className="text-[13px] text-mute underline">로그아웃</button>

@@ -1,12 +1,19 @@
+import { connection } from "next/server";
 import { AuthForm } from "../AuthForm";
+import { OrDivider, SocialButtons } from "../SocialButtons";
 import { Header } from "@/components/ui";
+import { enabledProviders } from "@/lib/oauth";
 
-export default function SignupPage() {
+export default async function SignupPage() {
+  await connection(); // 키를 넣고 다시 배포하지 않아도 버튼이 보이도록 요청 때 읽음
+  const providers = enabledProviders();
   return (
     <>
       <Header title="1분 가입" back="/" />
       <main className="space-y-5 p-5">
         <p className="text-[15px] text-mute">가입 뒤엔 집 주소와 형태만 고르면 바로 시작해요.</p>
+        <SocialButtons providers={providers} />
+        {providers.length > 0 && <OrDivider />}
         <AuthForm mode="signup" />
       </main>
     </>

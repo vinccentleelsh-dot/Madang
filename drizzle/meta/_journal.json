@@ -22,6 +22,13 @@
       "when": 1797477545830,
       "tag": "0002_garden_spots",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797499813470,
+      "tag": "0003_social_login",
+      "breakpoints": true
     }
   ]
 }

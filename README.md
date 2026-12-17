@@ -14,7 +14,7 @@
 
 - Next.js 16 (App Router, Server Actions) + TypeScript + Tailwind CSS 4
 - Drizzle ORM + PostgreSQL. `DATABASE_URL`이 없으면 내장 PGlite(`./data/pglite`)로 바로 동작
-- 이메일·비밀번호 로그인 (세션 쿠키, bcrypt)
+- 이메일·비밀번호 로그인 (세션 쿠키, bcrypt) + 구글·카카오 로그인 (OAuth 인가 코드, 라이브러리 없이 `src/lib/oauth.ts`)
 - 사진은 브라우저에서 줄여 DB(bytea)에 저장 (MVP. 이후 오브젝트 스토리지로 이전)
 
 ## 실행
@@ -36,11 +36,14 @@ npm run dev        # http://localhost:3000
 | `KMA_SERVICE_KEY` | 선택 | 공공데이터포털 기상청 단기예보 서비스 키. 없으면 Open-Meteo 사용 |
 | `KAKAO_REST_KEY` | 선택 | 카카오 로컬 API. 주소 → 정확한 좌표(이웃 거리 계산). 없으면 지명 검색 대략값 |
 | `APP_URL` | 배포 시 | 기사님 카드 공유 링크에 쓰는 서비스 주소 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 선택 | 구글 로그인. 리디렉션 URI `https://<주소>/auth/google/callback`. 둘 다 있으면 버튼이 보임 |
+| `KAKAO_CLIENT_SECRET` | 선택 | 카카오 로그인. `KAKAO_REST_KEY`의 클라이언트 시크릿. 리다이렉트 URI `https://<주소>/auth/kakao/callback`. 시크릿을 끈 앱이면 대신 `KAKAO_LOGIN=on` |
 
 ## 구조
 
 ```
 src/app/(auth)      로그인·가입
+src/app/auth        구글·카카오 로그인 시작·돌아오기 (/auth/google, /auth/kakao)
 src/app/onboarding  1분 집 등록 (다음 우편번호 서비스)
 src/app/(app)       하단 탭 화면: home, products, care, neighbors, my
 src/app/card        기사님용 공개 카드
