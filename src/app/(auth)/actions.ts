@@ -34,7 +34,10 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const password = String(fd.get("password") ?? "");
   const db = await getDb();
   const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+  if (user && !user.passwordHash) {
+    return { error: "구글이나 카카오로 가입한 계정이에요. 위의 버튼으로 로그인해 주세요." };
+  }
+  if (!user || !user.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
     return { error: "이메일 또는 비밀번호가 맞지 않아요" };
   }
   await createSession(user.id);

@@ -30,11 +30,30 @@ const createdAt = () => timestamp("created_at", { withTimezone: true }).defaultN
 // ── 계정 ────────────────────────────────────────────────
 export const users = pgTable("users", {
   id: id(),
-  email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
+  email: text("email").unique(), // 소셜 가입은 이메일이 없을 수 있음
+  passwordHash: text("password_hash"), // 소셜로만 가입하면 비어 있음
   nickname: text("nickname").notNull(),
   createdAt: createdAt(),
 });
+
+/** 구글·카카오 계정 연결. 한 사용자에 여러 개를 붙일 수 있습니다. */
+export const oauthAccounts = pgTable(
+  "oauth_accounts",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(), // google | kakao
+    providerUserId: text("provider_user_id").notNull(),
+    email: text("email"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("oauth_accounts_provider_uid").on(t.provider, t.providerUserId),
+    index("oauth_accounts_user_idx").on(t.userId),
+  ],
+);
 
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(), // sha256(token)
