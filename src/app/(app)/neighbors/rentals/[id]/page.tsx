@@ -136,7 +136,7 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
             <p className="font-bold">반납 완료. 한 줄 후기 (눌러서 고르기)</p>
             <div className="flex flex-wrap gap-1.5">
               {REVIEW_TAGS.map((t) => (
-                <label key={t} className="chip cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:shadow-none">
+                <label key={t} className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white">
                   <input type="checkbox" name="tags" value={t} className="hidden" />
                   {t}
                 </label>

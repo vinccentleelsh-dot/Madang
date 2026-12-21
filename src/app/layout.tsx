@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Noto_Serif_KR } from "next/font/google";
 import "./globals.css";
 import { PageTransition } from "@/components/PageTransition";
+
+// 큰 제목용 명조. 한글은 글자 묶음별로 나뉘어 있어 쓰는 묶음만 받아요.
+const serif = Noto_Serif_KR({ weight: ["500", "600", "700"], variable: "--font-serif-kr", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: "마당 · 단독주택 생활 기록",
@@ -10,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F4F5F4",
+  themeColor: "#F5F3EE",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -18,14 +22,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko">
+    <html lang="ko" className={serif.variable}>
       <head>
         {/* Pretendard: 쓰는 글자 묶음만 그때그때 받아요 (public/fonts/pretendard) */}
         {/* eslint-disable-next-line @next/next/no-css-tags */}
         <link rel="stylesheet" href="/fonts/pretendard/pretendardvariable-dynamic-subset.css" />
       </head>
       <body className="min-h-dvh antialiased">
-        <div className="mx-auto min-h-dvh max-w-[480px] bg-paper sm:shadow-[0_0_0_1px_var(--color-line)]">
+        <div className="app-shell mx-auto min-h-dvh max-w-[480px] sm:shadow-[0_0_0_1px_var(--color-line)]">
           <PageTransition>{children}</PageTransition>
         </div>
       </body>

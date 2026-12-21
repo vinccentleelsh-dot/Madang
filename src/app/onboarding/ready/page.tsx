@@ -21,8 +21,8 @@ export default async function ReadyPage() {
 
   return (
     <main className="flex min-h-dvh flex-col p-6 pt-14">
-      <div className="grid size-16 place-items-center rounded-full bg-moss-600 text-white shadow-[var(--shadow-raised)] motion-safe:animate-[rise-in_480ms_var(--ease-out-soft)_both]"><Check size={30} strokeWidth={2.6} aria-hidden /></div>
-      <h1 className="mt-6 text-[28px] font-extrabold tracking-[-0.03em]">준비됐어요</h1>
+      <div className="grid size-16 place-items-center lacquer rounded-full motion-safe:animate-[rise-in_480ms_var(--ease-out-soft)_both]"><Check size={30} strokeWidth={2.6} aria-hidden /></div>
+      <h1 className="mt-6 text-[28px] font-display font-semibold tracking-[-0.03em]">준비됐어요</h1>
       <p className="mt-2 text-[15px] text-mute">{summary}에 맞춰 이렇게 시작해요.</p>
       <ul className="reveal mt-8 space-y-3">
         <li className="card flex items-start gap-3.5 p-4">

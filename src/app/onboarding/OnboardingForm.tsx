@@ -66,11 +66,11 @@ export function OnboardingForm({
   return (
     <form action={action} className="flex min-h-[calc(100dvh-3.5rem)] flex-col p-5">
       <Script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" strategy="afterInteractive" />
-      <p className="text-[13px] font-semibold text-moss-600">{step} / 2</p>
+      <p className="eyebrow">{step} / 2</p>
 
       {/* 1단계: 주소 */}
       <div className={cn(step !== 1 && "hidden")}>
-        <h2 className="mt-2 text-[24px] font-extrabold leading-snug">우리 집 주소만<br />알려 주세요</h2>
+        <h2 className="mt-2 text-[24px] font-display font-semibold leading-snug">우리 집 주소만<br />알려 주세요</h2>
         <p className="mt-2 text-[15px] text-mute">주소 하나로 지역 날씨, 계절 할 일, 2km 안 이웃을 바로 맞춰 드려요.</p>
         <div className="mt-6 space-y-3">
           {addr.address ? (
@@ -124,7 +124,7 @@ export function OnboardingForm({
 
       {/* 2단계: 집 형태 */}
       <div className={cn(step !== 2 && "hidden", "flex flex-1 flex-col")}>
-        <h2 className="mt-2 text-[24px] font-extrabold">어떤 집에 사세요?</h2>
+        <h2 className="mt-2 text-[24px] font-display font-semibold">어떤 집에 사세요?</h2>
         <p className="mt-2 text-[15px] text-mute">집 형태에 맞는 점검표와 계절 할 일을 골라 드려요.</p>
         <p className="label mt-6">집 형태</p>
         <div className="grid grid-cols-2 gap-2">

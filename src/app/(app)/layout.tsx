@@ -7,7 +7,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const m = user ? await getMembership(user.id) : null;
   return (
     <>
-      <div className="pb-24">{children}</div>
+      <div className="pb-28">{children}</div>
       <BottomNav complex={Boolean(m)} />
     </>
   );

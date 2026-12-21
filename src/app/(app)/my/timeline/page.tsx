@@ -22,7 +22,7 @@ export default async function TimelinePage() {
           <p className="font-bold">수리·공사·메모 남기기</p>
           <div className="flex flex-wrap gap-1.5">
             {(["repair", "construction", "garden", "note"] as const).map((k, i) => (
-              <label key={k} className="chip cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:shadow-none">
+              <label key={k} className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white">
                 <input type="radio" name="kind" value={k} defaultChecked={i === 0} className="hidden" />
                 {TIMELINE_KINDS[k].label}
               </label>

@@ -19,8 +19,8 @@ export function JoinForm() {
       </div>
       <p className="label !mb-0">지금 단지에</p>
       <div className="flex gap-2 text-[14px]">
-        <label className="chip cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:shadow-none"><input type="radio" name="resident" value="yes" defaultChecked className="sr-only" />살고 있어요</label>
-        <label className="chip cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:shadow-none"><input type="radio" name="resident" value="no" className="sr-only" />아직 입주 전 (필지 소유)</label>
+        <label className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white"><input type="radio" name="resident" value="yes" defaultChecked className="sr-only" />살고 있어요</label>
+        <label className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white"><input type="radio" name="resident" value="no" className="sr-only" />아직 입주 전 (필지 소유)</label>
       </div>
       <button className="btn-primary w-full" disabled={pending}>{pending ? "보내는 중…" : "가입 요청 보내기"}</button>
       {state?.error && <p className="text-[13px] text-warn">{state.error}</p>}

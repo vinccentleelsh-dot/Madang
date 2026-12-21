@@ -40,63 +40,71 @@ export default async function HomePage() {
   const tool = tools.find((t) => !t.mine && !t.busy);
 
   return (
-    <main className="reveal space-y-7 px-4 pb-6 pt-7">
-      <header className="flex items-start justify-between">
-        <div>
-          <p className="text-[13px] font-medium text-mute">
-            {home.sigungu} · {labelOf(HOUSE_TYPES, home.houseType)}
-            {home.structure !== "unknown" && ` · ${labelOf(STRUCTURES, home.structure)}`}
-          </p>
-          <h1 className="mt-0.5 text-[26px] font-extrabold tracking-[-0.03em]">{home.name}</h1>
-        </div>
-        <Link
-          href="/notifications"
-          className="relative grid size-11 place-items-center rounded-full bg-white text-ink shadow-[var(--shadow-card)] transition active:scale-95"
-          aria-label={unread > 0 ? `알림 ${unread}개` : "알림"}
-        >
-          <Bell size={20} strokeWidth={1.8} aria-hidden />
-          {unread > 0 && <span className="absolute right-1 top-1 grid min-w-[18px] place-items-center rounded-full bg-warn px-1 text-[10px] font-bold leading-[18px] text-white">{unread}</span>}
-        </Link>
-      </header>
-
-      {weather ? (
-        <section className="card overflow-hidden">
-          <div className="flex items-center gap-4 p-5">
-            <p className="text-[40px] font-bold leading-none tracking-[-0.04em]">{weather.temp != null ? `${Math.round(weather.temp)}°` : "–"}</p>
-            <div className="text-[14px]">
-              <p className="font-semibold">{weather.sky}</p>
-              <p className="text-mute">
-                {weather.todayMin != null && `최저 ${Math.round(weather.todayMin)}°`}
-                {weather.tomorrowMin != null && ` · 내일 새벽 ${Math.round(weather.tomorrowMin)}°`}
-              </p>
-            </div>
-            <p className="ml-auto self-start text-[11px] text-faint">{weather.source === "kma" ? "기상청" : "Open-Meteo"}</p>
-          </div>
-          {weather.alerts.map((a) => (
-            <p
-              key={a.text}
-              className={cn("flex items-start gap-2 px-5 py-3.5 text-[14px] font-medium", a.level === "warn" ? "bg-orange-50 text-warn" : "bg-moss-50 text-moss-800")}
-            >
-              {a.level === "warn" ? <TriangleAlert size={17} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden /> : <Info size={17} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden />}
-              {a.text}
+    <main className="reveal space-y-8 px-4 pb-6 pt-5">
+      {/* 옻칠 패널: 집 이름과 오늘 날씨 */}
+      <section className="lacquer-card relative overflow-hidden px-5 pb-5 pt-5">
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-[12px] font-medium tracking-[0.02em] text-white/60">
+              {home.sigungu} · {labelOf(HOUSE_TYPES, home.houseType)}
+              {home.structure !== "unknown" && ` · ${labelOf(STRUCTURES, home.structure)}`}
             </p>
-          ))}
-        </section>
-      ) : home.lat == null ? (
-        <Link href="/my/edit" className="card tap flex items-start gap-3.5 p-5 text-[14px]">
-          <span className="icon-tile size-11"><CloudSun size={22} strokeWidth={1.7} aria-hidden /></span>
-          <span className="flex-1">
-            <span className="block font-semibold">우리 집 날씨를 아직 못 불러와요</span>
-            <span className="mt-0.5 block text-mute">주소로 위치를 찾지 못했어요. 주소를 다시 고르면 날씨와 한파 알림이 켜져요.</span>
-            <span className="mt-2 inline-flex items-center gap-0.5 font-semibold text-moss-700">주소 다시 고르기<ChevronRight size={16} aria-hidden /></span>
-          </span>
-        </Link>
-      ) : (
-        <p className="card flex items-center gap-3.5 p-5 text-[14px] text-mute">
-          <span className="icon-tile size-11"><CloudSun size={22} strokeWidth={1.7} aria-hidden /></span>
-          지금 날씨를 불러오지 못했어요. 잠시 뒤 다시 열면 보여요.
-        </p>
-      )}
+            <h1 className="font-display mt-1.5 text-[28px] font-semibold leading-tight">{home.name}</h1>
+          </div>
+          <Link
+            href="/notifications"
+            className="relative grid size-10 place-items-center rounded-full bg-white/10 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_0_0_1px_rgb(255_255_255/0.08)] transition active:scale-95"
+            aria-label={unread > 0 ? `알림 ${unread}개` : "알림"}
+          >
+            <Bell size={18} strokeWidth={1.8} aria-hidden />
+            {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-[18px] place-items-center rounded-full bg-brass px-1 text-[10px] font-bold leading-[18px] text-white">{unread}</span>}
+          </Link>
+        </div>
+
+        <div className="mt-6 h-px bg-gradient-to-r from-white/0 via-white/15 to-white/0" />
+
+        {weather ? (
+          <div className="mt-4">
+            <div className="flex items-end gap-4">
+              <p className="font-display text-[44px] font-medium leading-none tracking-[-0.04em]">{weather.temp != null ? `${Math.round(weather.temp)}°` : "–"}</p>
+              <div className="pb-1 text-[13px]">
+                <p className="font-semibold">{weather.sky}</p>
+                <p className="text-white/60">
+                  {weather.todayMin != null && `최저 ${Math.round(weather.todayMin)}°`}
+                  {weather.tomorrowMin != null && ` · 내일 새벽 ${Math.round(weather.tomorrowMin)}°`}
+                </p>
+              </div>
+              <p className="ml-auto self-start text-[10px] tracking-[0.04em] text-white/40">{weather.source === "kma" ? "기상청" : "Open-Meteo"}</p>
+            </div>
+            {weather.alerts.map((a) => (
+              <p
+                key={a.text}
+                className={cn(
+                  "mt-3 flex items-start gap-2 rounded-2xl px-3.5 py-3 text-[13px] font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.1)]",
+                  a.level === "warn" ? "bg-[#c2562a]/25 text-[#ffd9c7]" : "bg-white/8 text-white/85",
+                )}
+              >
+                {a.level === "warn" ? <TriangleAlert size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden /> : <Info size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden />}
+                {a.text}
+              </p>
+            ))}
+          </div>
+        ) : home.lat == null ? (
+          <Link href="/my/edit" className="mt-4 flex items-start gap-3 text-[13px]">
+            <CloudSun size={20} strokeWidth={1.6} className="mt-0.5 shrink-0 text-brass-soft" aria-hidden />
+            <span className="flex-1">
+              <span className="block font-semibold">우리 집 날씨를 아직 못 불러와요</span>
+              <span className="mt-0.5 block text-white/60">주소로 위치를 찾지 못했어요. 주소를 다시 고르면 날씨와 한파 알림이 켜져요.</span>
+              <span className="mt-2.5 inline-flex items-center gap-0.5 font-semibold text-brass-soft">주소 다시 고르기<ChevronRight size={15} aria-hidden /></span>
+            </span>
+          </Link>
+        ) : (
+          <p className="mt-4 flex items-center gap-3 text-[13px] text-white/65">
+            <CloudSun size={20} strokeWidth={1.6} className="shrink-0 text-brass-soft" aria-hidden />
+            지금 날씨를 불러오지 못했어요. 잠시 뒤 다시 열면 보여요.
+          </p>
+        )}
+      </section>
 
       <section>
         <SectionHead title="다가오는 할 일" href="/care" link="캘린더" />
@@ -167,7 +175,7 @@ function SectionHead({ title, href, link }: { title: string; href?: string; link
     <div className="mb-3 flex items-end justify-between">
       <h2 className="section-title">{title}</h2>
       {href && link && (
-        <Link href={href} className="-mr-1 inline-flex items-center gap-0.5 rounded-full px-1 text-[13px] font-semibold text-moss-700">
+        <Link href={href} className="-mr-1 inline-flex items-center gap-0.5 rounded-full px-1 text-[13px] font-medium text-mute transition-colors hover:text-ink">
           {link}
           <ChevronRight size={15} strokeWidth={2} aria-hidden />
         </Link>

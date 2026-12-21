@@ -85,15 +85,15 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
             <h2 className="section-title">{season.label} 점검표</h2>
             <span className="text-[13px] font-semibold text-moss-700">{doneCount} / {items.length}</span>
           </div>
-          <div className="mb-2 h-2 overflow-hidden rounded-full bg-sand">
-            <div className="h-full rounded-full bg-moss-500 transition-[width] duration-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
+          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-sand shadow-[inset_0_1px_2px_rgb(30_28_22/0.08)]">
+            <div className="lacquer h-full rounded-full transition-[width] duration-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
           </div>
           <div className="card divide-y divide-line">
             {items.map((i) => {
               const on = checked.has(prefix + i.key);
               return (
                 <form key={i.key} action={toggleCheck.bind(null, prefix + i.key)} className="flex gap-3 px-4 py-3">
-                  <button className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border-2 text-white transition-colors", on ? "border-moss-600 bg-moss-600" : "border-line bg-white")} aria-label={on ? `${i.title} 점검 취소` : `${i.title} 점검 완료`}>
+                  <button className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border-2 text-white transition-colors", on ? "border-transparent lacquer" : "border-line bg-white")} aria-label={on ? `${i.title} 점검 취소` : `${i.title} 점검 완료`}>
                     {on && <Check size={15} strokeWidth={3} aria-hidden />}
                   </button>
                   <div className={cn(on && "opacity-60")}>
