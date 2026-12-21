@@ -1,36 +1,55 @@
 @import "tailwindcss";
 
 /*
- * 마당 디자인 토큰
- * - 바탕은 색이 거의 없는 맑은 회색, 내용은 흰 면 위에. 선 대신 아주 옅은 그림자로 면을 나눠요.
- * - 브랜드 색(이끼 녹색)은 버튼·선택 상태처럼 '누를 수 있는 것'에만 써요.
- * - 글꼴은 Pretendard (public/fonts/pretendard, SIL OFL).
+ * 마당 디자인 토큰 — '백자와 옻칠'
+ * - 바탕은 따뜻한 백자색, 내용은 윤이 나는 흰 면 위에. 면 위쪽에 아주 얇은 빛 반사를 넣어 광택을 줘요.
+ * - 브랜드 색은 깊은 옻칠 녹색. 버튼·선택 상태처럼 '누를 수 있는 것'과 홈의 큰 패널에만 써요.
+ * - 포인트는 샴페인 금색(brass)을 아주 조금. 숫자·선택 표시 정도에만.
+ * - 큰 제목은 명조(Noto Serif KR), 본문은 Pretendard (public/fonts/pretendard, SIL OFL).
  */
 @theme {
-  --color-moss-50: #eef6f1;
-  --color-moss-100: #dcebe2;
-  --color-moss-200: #b9d7c5;
-  --color-moss-300: #8dbba0;
-  --color-moss-500: #3d8562;
-  --color-moss-600: #2c6a4d;
-  --color-moss-700: #22553d;
-  --color-moss-800: #1a4130;
+  --color-moss-50: #eef1ed;
+  --color-moss-100: #dfe5df;
+  --color-moss-200: #c2cec5;
+  --color-moss-300: #98aa9d;
+  --color-moss-500: #3b6352;
+  --color-moss-600: #21463a;
+  --color-moss-700: #1a3a2f;
+  --color-moss-800: #122b22;
+
+  /* 옻칠 (깊은 녹흑) */
+  --color-lacquer: #10241c;
+  --color-lacquer-hi: #2b5142;
+
+  /* 샴페인 금색 */
+  --color-brass: #a8885a;
+  --color-brass-soft: #d9c7a5;
 
   /* 면과 글자 */
-  --color-paper: #f4f5f4; /* 화면 바탕 */
-  --color-sand: #eef0ee; /* 칩·입력칸 속, 눌림 */
-  --color-ink: #161b18; /* 본문 */
-  --color-mute: #6c736f; /* 보조 글 */
-  --color-faint: #9ba29e; /* 흐린 글·아이콘 */
-  --color-line: #e7e9e7; /* 가는 선 */
-  --color-warn: #c2410c;
-  --color-sun: #b7791f;
+  --color-paper: #f5f3ee; /* 화면 바탕 (백자) */
+  --color-sand: #eeece6; /* 칩·입력칸 속, 눌림 */
+  --color-ink: #141714; /* 본문 */
+  --color-mute: #6b6f6a; /* 보조 글 */
+  --color-faint: #a3a49e; /* 흐린 글·아이콘 */
+  --color-line: #e8e5de; /* 가는 선 */
+  --color-warn: #b4471c;
+  --color-sun: #a8885a;
 
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-serif: var(--font-serif-kr), "Noto Serif KR", "AppleMyungjo", "Nanum Myeongjo", serif;
 
-  --radius-card: 20px;
-  --shadow-card: 0 1px 2px rgb(18 28 22 / 0.04), 0 2px 8px -2px rgb(18 28 22 / 0.05);
-  --shadow-raised: 0 2px 4px rgb(18 28 22 / 0.05), 0 12px 28px -8px rgb(18 28 22 / 0.14);
+  --radius-card: 22px;
+  /* 윤이 나는 면: 위쪽 빛 반사(inset) + 가는 테두리 + 두 겹 그림자 */
+  --shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 1), 0 0 0 1px rgb(40 36 28 / 0.055), 0 1px 2px rgb(30 28 22 / 0.04),
+    0 10px 24px -14px rgb(30 34 28 / 0.16);
+  --shadow-raised:
+    inset 0 1px 0 rgb(255 255 255 / 1), 0 0 0 1px rgb(40 36 28 / 0.05), 0 2px 4px rgb(30 28 22 / 0.05),
+    0 18px 36px -14px rgb(30 34 28 / 0.24);
+  /* 옻칠 면: 위쪽 하이라이트 + 아래쪽 어두운 가장자리 + 녹색이 도는 그림자 */
+  --shadow-lacquer:
+    inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -1px 0 rgb(0 0 0 / 0.35), 0 1px 2px rgb(10 30 22 / 0.2),
+    0 10px 22px -10px rgb(10 36 26 / 0.55);
 
   /* 움직임 */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -54,6 +73,13 @@ body {
   text-wrap: pretty;
 }
 
+/* 화면 위쪽에 아주 옅은 빛이 고여 있는 바탕 */
+.app-shell {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 60%),
+    var(--color-paper);
+}
+
 h1,
 h2,
 h3 {
@@ -70,7 +96,7 @@ summary::-webkit-details-marker {
 }
 
 ::selection {
-  background: var(--color-moss-100);
+  background: var(--color-brass-soft);
 }
 
 :focus-visible {
@@ -78,11 +104,40 @@ summary::-webkit-details-marker {
   outline-offset: 2px;
 }
 
+/* ───────── 글꼴 ───────── */
+
+/* 큰 제목용 명조 */
+@utility font-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.035em;
+  font-feature-settings: normal;
+}
+
+/* 작은 영문·숫자 머리말 (예: 섹션 위 작은 글) */
+@utility eyebrow {
+  @apply text-[12px] font-semibold tracking-[0.06em] text-brass;
+}
+
 /* ───────── 면 ───────── */
 
 @utility card {
-  @apply rounded-[var(--radius-card)] bg-white;
+  @apply rounded-[var(--radius-card)];
+  background: linear-gradient(180deg, #ffffff 0%, #fdfcfa 100%);
   box-shadow: var(--shadow-card);
+}
+
+/* 옻칠 면: 깊은 녹흑에 비스듬한 빛 반사. 모서리는 쓰는 곳에서 (패널은 lacquer-card) */
+@utility lacquer {
+  @apply text-white;
+  background:
+    linear-gradient(115deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.07) 46%, rgb(255 255 255 / 0) 62%),
+    radial-gradient(130% 90% at 0% 0%, var(--color-lacquer-hi) 0%, rgb(43 81 66 / 0) 60%),
+    linear-gradient(160deg, #1c3a2f 0%, var(--color-lacquer) 70%, #0b1914 100%);
+  box-shadow: var(--shadow-lacquer);
+}
+
+@utility lacquer-card {
+  @apply lacquer rounded-[var(--radius-card)];
 }
 
 /* 누를 수 있는 카드: 누르는 동안 살짝 눌려요 */
@@ -94,29 +149,37 @@ summary::-webkit-details-marker {
 
 @utility btn {
   @apply inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-[15px] font-semibold select-none;
-  @apply transition-[transform,background-color,color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out-soft)];
+  @apply transition-[transform,background-color,color,opacity,box-shadow,filter] duration-[var(--duration-fast)] ease-[var(--ease-out-soft)];
   @apply active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
 }
 
+/* 옻칠 버튼: 위는 빛을 받고 아래로 깊어지는 광택 */
 @utility btn-primary {
-  @apply btn bg-moss-600 text-white hover:bg-moss-700;
+  @apply btn text-white hover:brightness-110;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.02) 50%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, #2a4e40 0%, var(--color-lacquer) 100%);
+  box-shadow: var(--shadow-lacquer);
 }
 
+/* 백자 버튼: 흰 광택 면 */
 @utility btn-ghost {
-  @apply btn bg-white text-ink hover:bg-sand;
-  box-shadow: inset 0 0 0 1px var(--color-line);
+  @apply btn text-ink hover:brightness-[0.98];
+  background: linear-gradient(180deg, #ffffff 0%, #f7f6f2 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(40 36 28 / 0.09), 0 1px 2px rgb(30 28 22 / 0.05), 0 6px 14px -10px rgb(30 34 28 / 0.2);
 }
 
 @utility btn-soft {
-  @apply btn bg-moss-50 text-moss-700 hover:bg-moss-100;
+  @apply btn-ghost text-moss-700;
 }
 
 /* ───────── 입력 ───────── */
 
 @utility input {
-  @apply w-full rounded-2xl bg-sand px-4 py-3.5 text-[15px] text-ink placeholder:text-faint outline-none;
+  @apply w-full rounded-2xl bg-white px-4 py-3.5 text-[15px] text-ink placeholder:text-faint outline-none;
   @apply transition-[background-color,box-shadow] duration-[var(--duration-fast)];
-  @apply focus:bg-white focus:shadow-[inset_0_0_0_1.5px_var(--color-moss-500),0_0_0_4px_var(--color-moss-50)];
+  box-shadow: inset 0 1px 2px rgb(30 28 22 / 0.05), inset 0 0 0 1px rgb(40 36 28 / 0.1);
+  @apply focus:shadow-[inset_0_0_0_1.5px_var(--color-moss-600),0_0_0_4px_rgb(33_70_58/0.08)];
 }
 
 @utility label {
@@ -126,23 +189,29 @@ summary::-webkit-details-marker {
 /* ───────── 칩 ───────── */
 
 @utility chip {
-  @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-ink;
+  @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-medium text-ink;
   @apply transition-[background-color,color,transform] duration-[var(--duration-fast)] active:scale-[0.96];
-  box-shadow: inset 0 0 0 1px var(--color-line);
+  background: linear-gradient(180deg, #ffffff 0%, #f8f7f3 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(40 36 28 / 0.09);
 }
 
 @utility chip-on {
-  @apply chip bg-ink text-white;
-  box-shadow: none;
+  @apply chip text-white;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0) 52%),
+    linear-gradient(180deg, #2a4e40 0%, var(--color-lacquer) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15), 0 4px 10px -6px rgb(10 36 26 / 0.6);
 }
 
 @utility section-title {
-  @apply text-[18px] font-bold tracking-[-0.02em];
+  @apply font-display text-[20px] font-semibold;
 }
 
-/* 아이콘을 담는 둥근 자리 */
+/* 아이콘을 담는 둥근 자리: 작은 백자 타일 */
 @utility icon-tile {
-  @apply grid shrink-0 place-items-center rounded-2xl bg-moss-50 text-moss-700;
+  @apply grid shrink-0 place-items-center rounded-2xl text-moss-700;
+  background: linear-gradient(180deg, #ffffff 0%, #efede7 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(40 36 28 / 0.07), 0 3px 8px -4px rgb(30 34 28 / 0.22);
 }
 
 /* ───────── 움직임 ───────── */
@@ -169,7 +238,7 @@ summary::-webkit-details-marker {
 
 @keyframes header-lift {
   to {
-    box-shadow: 0 1px 0 var(--color-line), 0 6px 16px -10px rgb(18 28 22 / 0.18);
+    box-shadow: 0 1px 0 rgb(40 36 28 / 0.06), 0 8px 20px -14px rgb(30 34 28 / 0.25);
   }
 }
 
@@ -267,6 +336,10 @@ summary::-webkit-details-marker {
 
 /* 위 막대 오른쪽의 작은 버튼 */
 @utility btn-sm {
-  @apply inline-flex items-center gap-1 rounded-full bg-moss-600 px-3.5 py-2 text-[13px] font-semibold text-white;
-  @apply transition-[transform,background-color] duration-[var(--duration-fast)] hover:bg-moss-700 active:scale-95;
+  @apply inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-[13px] font-semibold text-white;
+  @apply transition-[transform,filter] duration-[var(--duration-fast)] hover:brightness-110 active:scale-95;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.15) 0%, rgb(255 255 255 / 0) 52%),
+    linear-gradient(180deg, #2a4e40 0%, var(--color-lacquer) 100%);
+  box-shadow: var(--shadow-lacquer);
 }

@@ -51,7 +51,7 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
         <Thumb src={imgSrc(tool.imageId)} className="aspect-[4/3] w-full rounded-2xl" fallback={Toolbox} />
         <div>
           <p className="text-[13px] font-semibold text-moss-600">{labelOf(TOOL_KINDS, tool.kind)} · 무료 나눔{tool.scope === "complex" && " · 우리 단지"}</p>
-          <h2 className="text-[22px] font-extrabold">{tool.name}</h2>
+          <h2 className="text-[22px] font-display font-semibold">{tool.name}</h2>
           <p className="text-[14px] text-mute">{mine ? "내 장비" : `${row.nickname} · ${distLabel(near?.km ?? null)} · ${near?.village}`}</p>
           <p className="mt-1 text-[13px] text-mute">빌려준 횟수 {done.length}회 · 반납 지연 {late}회{!mine && ` · ${row.nickname}님 전체 나눔 ${ownerCount}회`}</p>
         </div>

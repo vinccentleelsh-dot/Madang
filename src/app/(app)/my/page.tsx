@@ -39,7 +39,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
       <main className="reveal space-y-5 p-4">
         <section className="card p-4">
           <p className="text-[13px] text-mute">{user.nickname}님의 집</p>
-          <h2 className="text-[20px] font-extrabold">{home.name}</h2>
+          <h2 className="text-[20px] font-display font-semibold">{home.name}</h2>
           <dl className="mt-3 space-y-1.5 text-[14px]">
             {facts.map(([k, v]) => (
               <div key={k} className="flex gap-3">
@@ -54,8 +54,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           <p className="mt-3 text-[12px] text-mute">정확한 주소는 나만 봐요. 이웃에게는 &lsquo;{home.village}&rsquo;와 거리만 보여요.</p>
         </section>
 
-        <Link href="/my/card" className="card tap flex items-center gap-3.5 !bg-moss-600 p-5 text-white">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/15"><Wrench size={21} strokeWidth={1.8} aria-hidden /></span>
+        <Link href="/my/card" className="lacquer-card tap flex items-center gap-3.5 p-5">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-brass-soft shadow-[inset_0_1px_0_rgb(255_255_255/0.15),0_0_0_1px_rgb(255_255_255/0.08)]"><Wrench size={21} strokeWidth={1.8} aria-hidden /></span>
           <span className="flex-1">
             <span className="block font-bold">수리 기사님용 집 정보 카드</span>
             <span className="text-[13px] opacity-80">보일러 모델 · A/S 연락처 · 페인트 색상을 링크 하나로</span>

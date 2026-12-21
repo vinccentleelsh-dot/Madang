@@ -48,7 +48,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
       <main className="reveal space-y-4 p-4">
         <article className="space-y-2">
           <Badge>{labelOf(STAGES, a.stage)}</Badge>
-          <h2 className="text-[22px] font-extrabold leading-snug">{a.title}</h2>
+          <h2 className="text-[22px] font-display font-semibold leading-snug">{a.title}</h2>
           {a.body && <p className="whitespace-pre-wrap text-[16px] leading-relaxed">{a.body}</p>}
         </article>
 

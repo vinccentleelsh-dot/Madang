@@ -106,7 +106,7 @@ export default async function ComplexPage() {
         <Link href="/complex/guide" className="card tap flex items-center gap-4 p-5">
           <span className="icon-tile size-14"><BookOpen size={26} strokeWidth={1.7} aria-hidden /></span>
           <span className="flex-1">
-            <span className="block text-[19px] font-extrabold">단지 안내</span>
+            <span className="font-display block text-[20px] font-semibold">단지 안내</span>
             <span className="block text-[15px] text-mute">{guideCount > 0 ? "관리비 · 쓰레기 · 관리동 · 공용 장비 · 업체 전화번호" : officer ? "아직 비어 있어요. 눌러서 채우는 법을 보세요" : "운영진이 채우면 여기에서 볼 수 있어요"}</span>
           </span>
           <ChevronRight size={20} className="text-faint" aria-hidden />

@@ -56,7 +56,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         ) : null}
         <div>
           <p className="text-[13px] font-semibold text-moss-600">{labelOf(PRODUCT_CATEGORIES, p.category)}</p>
-          <h2 className="mt-0.5 text-[21px] font-extrabold leading-snug">{p.name}</h2>
+          <h2 className="mt-0.5 text-[21px] font-display font-semibold leading-snug">{p.name}</h2>
         </div>
         <dl className="card divide-y divide-line">
           {rows.filter(([, v]) => v).map(([k, v]) => (

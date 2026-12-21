@@ -49,7 +49,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
       <main className="reveal space-y-4 p-4">
         <article className="space-y-3">
           <p className="text-[12px] font-semibold text-moss-600">{tag}{post.topic && ` · ${labelOf(TOPICS, post.topic)}`}</p>
-          <h2 className="text-[21px] font-extrabold leading-snug">{post.title}</h2>
+          <h2 className="text-[21px] font-display font-semibold leading-snug">{post.title}</h2>
           <p className="text-[13px] text-mute">{row.nickname} · {distLabel(distanceKm(home, post))} · {row.village} · {ago(post.createdAt)}</p>
           <p className="whitespace-pre-wrap text-[16px] leading-relaxed">{post.body}</p>
           {post.imageIds.map((i) => (

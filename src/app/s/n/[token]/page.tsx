@@ -22,7 +22,7 @@ export default async function SharedNotice({ params }: { params: Promise<{ token
   return (
     <main className="mx-auto max-w-[480px] space-y-4 p-5">
       <p className="flex items-center gap-1.5 text-[14px] font-semibold text-moss-700"><Megaphone size={16} strokeWidth={1.9} aria-hidden />{name} 공지</p>
-      <h1 className="text-[24px] font-extrabold leading-snug">{n.title}</h1>
+      <h1 className="text-[24px] font-display font-semibold leading-snug">{n.title}</h1>
       <p className="text-[14px] text-mute">{shortDate(n.sourceDate ?? n.createdAt)}</p>
       <p className="whitespace-pre-wrap text-[18px] leading-relaxed">{n.body}</p>
       <Link href="/complex" className="btn-soft w-full">단지 앱에서 다른 공지 보기</Link>

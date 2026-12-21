@@ -66,13 +66,13 @@ async function Tools({ kind, home }: { kind: string; home: Awaited<ReturnType<ty
   const others = tools.filter((t) => !t.mine);
   return (
     <>
-      <div className="card bg-moss-600 p-4 text-white">
+      <div className="lacquer-card p-5">
         <p className="text-[13px] opacity-80">이웃 창고 · 집에서 약 {NEIGHBOR_RADIUS_KM}km</p>
         <p className="mt-1 text-[18px] font-bold">빌릴 수 있는 장비 {others.filter((t) => !t.busy).length}개</p>
         <p className="mt-1 text-[13px] opacity-80">무료 나눔, 사례는 자율이에요.</p>
         <div className="mt-3 flex gap-2">
-          <Link href="/neighbors/tools/new" className="btn !bg-white !py-2 text-[14px] text-moss-700">+ 빌려주기 등록</Link>
-          <Link href="/neighbors/posts/new?board=wanted" className="btn !py-2 text-[14px] ring-1 ring-white/50">찾아요 글쓰기</Link>
+          <Link href="/neighbors/tools/new" className="btn-ghost !min-h-0 !py-2 text-[14px] !text-moss-700">+ 빌려주기 등록</Link>
+          <Link href="/neighbors/posts/new?board=wanted" className="btn !min-h-0 !py-2 text-[14px] bg-white/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.15),0_0_0_1px_rgb(255_255_255/0.15)]">찾아요 글쓰기</Link>
         </div>
       </div>
       <Link href="/neighbors/rentals" className="card flex items-center justify-between p-4 text-[15px]">
