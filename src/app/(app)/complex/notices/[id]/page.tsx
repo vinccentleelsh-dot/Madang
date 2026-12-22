@@ -5,7 +5,7 @@ import { getDb, schema } from "@/db";
 import { approvedMembers, requireMember, unitLabel } from "@/lib/complex";
 import { Badge, Header } from "@/components/ui";
 import { CopyButton } from "@/components/CopyButton";
-import { shortDate } from "@/lib/util";
+import { shortDate, siteBase } from "@/lib/util";
 import { deleteNotice, toggleNoticeShare } from "../../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 
@@ -26,7 +26,7 @@ export default async function NoticePage({ params }: { params: Promise<{ id: str
     total = members.length;
     unread = members.filter((x) => !reads.has(x.m.userId)).map((x) => unitLabel(units.find((u) => u.id === x.m.unitId)) || x.nickname);
   }
-  const base = process.env.APP_URL ?? "";
+  const base = siteBase();
 
   return (
     <>

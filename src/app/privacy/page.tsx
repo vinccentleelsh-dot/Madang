@@ -85,7 +85,7 @@ export default async function PrivacyPage() {
             <tbody className="divide-y divide-line">
               <Row who="Vercel Inc." what="웹사이트 운영(서버)" />
               <Row who="Supabase Inc." what="데이터베이스 보관 (서울 리전)" />
-              <Row who="카카오" what="카카오 로그인, 주소 검색, 주소 → 좌표 변환" />
+              <Row who="카카오" what="카카오 로그인, 주소 검색, 주소 → 좌표 변환, 집 정보 링크를 카카오톡으로 보내기(버튼을 누를 때만)" />
               <Row who="Google LLC" what="구글 로그인" />
               <Row who="기상청, Open-Meteo" what="날씨 조회 (대략적인 위치만 전달)" />
             </tbody>
