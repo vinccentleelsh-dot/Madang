@@ -21,14 +21,14 @@ export default async function SpotsPage() {
   return (
     <>
       <Header title="정원 사진 기록" back="/care" />
-      <main className="reveal space-y-5 p-4">
+      <main className="reveal page-wide space-y-5 p-4">
         <Notice>
           정원에서 자리를 몇 군데 정해 두고, 해마다 같은 자리에서 사진을 올려 보세요. 찍을 때 지난 사진이 반투명하게 겹쳐 보여서 같은 각도로 찍기 쉽고,
           해마다 나무가 자라고 정원이 바뀐 모습을 나란히 볼 수 있어요.
         </Notice>
 
         {spots.length > 0 && (
-          <ul className="space-y-3">
+          <ul className="space-y-3 pc:grid pc:grid-cols-2 pc:gap-4 pc:space-y-0 xl:grid-cols-3">
             {spots.map((s) => {
               const mine = photos.filter((p) => p.spotId === s.id);
               const last = mine[mine.length - 1];
@@ -72,7 +72,7 @@ export default async function SpotsPage() {
           </ul>
         )}
 
-        <form action={createSpot} className="card space-y-3 p-4">
+        <form action={createSpot} className="card space-y-3 p-4 pc:max-w-[560px]">
           <p className="font-bold">{spots.length ? "자리 하나 더 정하기" : "첫 자리 정하기"}</p>
           <input name="name" list="spot-ideas" className="input" placeholder="이름 (예: 앞마당 전체)" required maxLength={30} />
           <datalist id="spot-ideas">

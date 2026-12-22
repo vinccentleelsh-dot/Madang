@@ -5,7 +5,7 @@ import { cn } from "@/lib/util";
 export function Header({ title, back, right }: { title: string; back?: string; right?: React.ReactNode }) {
   return (
     <header
-      className="app-header sticky top-0 z-20 flex h-14 items-center gap-1 bg-paper/80 px-4 backdrop-blur-2xl backdrop-saturate-150"
+      className="app-header sticky top-0 z-20 flex h-14 items-center gap-1 bg-paper/80 px-4 backdrop-blur-2xl backdrop-saturate-150 pc:h-[72px]"
       style={{ viewTransitionName: "app-header" }}
     >
       {back && (
@@ -18,7 +18,7 @@ export function Header({ title, back, right }: { title: string; back?: string; r
           <ChevronLeft size={24} strokeWidth={2} aria-hidden />
         </Link>
       )}
-      <h1 className="font-display flex-1 truncate text-[18px] font-semibold">{title}</h1>
+      <h1 className="font-display flex-1 truncate text-[18px] font-semibold pc:text-[24px]">{title}</h1>
       {right}
     </header>
   );

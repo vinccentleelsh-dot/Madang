@@ -79,7 +79,7 @@ export default async function SpotPage({ params, searchParams }: { params: Promi
             {years.map(({ year, items }) => (
               <div key={year}>
                 <p className="mb-2 text-[14px] font-bold">{year}년 <span className="font-normal text-mute">· {items.length}장</span></p>
-                <ul className="grid grid-cols-3 gap-2">
+                <ul className="grid grid-cols-3 gap-2 pc:grid-cols-4">
                   {items.map((p) => (
                     <li key={p.id}>
                       <a href={imgSrc(p.imageId)!} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl bg-sand">

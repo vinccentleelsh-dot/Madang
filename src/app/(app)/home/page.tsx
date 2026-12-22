@@ -40,7 +40,7 @@ export default async function HomePage() {
   const tool = tools.find((t) => !t.mine && !t.busy);
 
   return (
-    <main className="reveal space-y-8 px-4 pb-6 pt-5">
+    <main className="reveal page-wide space-y-8 px-4 pb-6 pt-5 pc:grid pc:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] pc:grid-rows-[auto_1fr] pc:gap-8 pc:space-y-0 pc:pt-8">
       {/* 옻칠 패널: 집 이름과 오늘 날씨 */}
       <section className="lacquer-card relative overflow-hidden px-5 pb-5 pt-5">
         <div className="flex items-start justify-between">
@@ -106,36 +106,39 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section>
-        <SectionHead title="다가오는 할 일" href="/care" link="캘린더" />
-        <div className="card divide-y divide-line overflow-hidden">
-          {week.length ? week.map((t) => <TaskRow key={t.key} t={t} today={today} />) : <p className="p-5 text-[14px] text-mute">이번 달 할 일을 모두 마쳤어요.</p>}
-        </div>
-      </section>
-
-      <section>
-        <SectionHead title={productCount > 0 ? "최근 기록한 제품" : "산 제품 기록"} href={productCount > 0 ? "/products" : undefined} link={`전체 ${productCount}개`} />
-        {recent.length === 0 && (
-          <p className="mb-3 text-[14px] text-mute">라인등, 데크 오일, 보일러 모델처럼 다시 살 때 헷갈리는 것부터 남겨 두세요.</p>
-        )}
-        {recent.length > 0 && (
-          <div className="mb-3 grid grid-cols-3 gap-2.5">
-            {recent.map((p) => (
-              <Link key={p.id} href={`/products/${p.id}`} className="card tap overflow-hidden">
-                <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} className="aspect-square w-full rounded-none" />
-                <div className="px-2.5 py-2">
-                  <p className="truncate text-[13px] font-semibold">{p.name}</p>
-                  <p className="truncate text-[11px] text-mute">{p.place ?? " "}</p>
-                </div>
-              </Link>
-            ))}
+      {/* PC에서는 오른쪽 넓은 칸 */}
+      <div className="space-y-8 pc:col-start-2 pc:row-span-2 pc:row-start-1">
+        <section>
+          <SectionHead title="다가오는 할 일" href="/care" link="캘린더" />
+          <div className="card divide-y divide-line overflow-hidden">
+            {week.length ? week.map((t) => <TaskRow key={t.key} t={t} today={today} />) : <p className="p-5 text-[14px] text-mute">이번 달 할 일을 모두 마쳤어요.</p>}
           </div>
-        )}
-        <Link href="/products/new" className="btn-soft w-full">
-          <Plus size={18} strokeWidth={2.2} aria-hidden />
-          산 제품·자재 기록하기
-        </Link>
-      </section>
+        </section>
+
+        <section>
+          <SectionHead title={productCount > 0 ? "최근 기록한 제품" : "산 제품 기록"} href={productCount > 0 ? "/products" : undefined} link={`전체 ${productCount}개`} />
+          {recent.length === 0 && (
+            <p className="mb-3 text-[14px] text-mute">라인등, 데크 오일, 보일러 모델처럼 다시 살 때 헷갈리는 것부터 남겨 두세요.</p>
+          )}
+          {recent.length > 0 && (
+            <div className="mb-3 grid grid-cols-3 gap-2.5">
+              {recent.map((p) => (
+                <Link key={p.id} href={`/products/${p.id}`} className="card tap overflow-hidden">
+                  <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} className="aspect-square w-full rounded-none" />
+                  <div className="px-2.5 py-2">
+                    <p className="truncate text-[13px] font-semibold">{p.name}</p>
+                    <p className="truncate text-[11px] text-mute">{p.place ?? " "}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+          <Link href="/products/new" className="btn-soft w-full pc:hidden">
+            <Plus size={18} strokeWidth={2.2} aria-hidden />
+            산 제품·자재 기록하기
+          </Link>
+        </section>
+      </div>
 
       <section>
         <SectionHead title="이웃 소식" href="/neighbors" link="더 보기" />

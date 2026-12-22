@@ -23,11 +23,11 @@ export default async function NeighborsPage({ searchParams }: { searchParams: Pr
           </Link>
         }
       />
-      <div className="mx-4 mt-1 grid grid-cols-2 gap-1 rounded-2xl bg-sand p-1 text-center text-[14px] font-semibold">
+      <div className="mx-4 mt-1 grid grid-cols-2 gap-1 rounded-2xl bg-sand p-1 text-center text-[14px] font-semibold pc:max-w-[360px]">
         <Link href="/neighbors" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab !== "tools" ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-mute")}>이웃 글</Link>
         <Link href="/neighbors?tab=tools" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab === "tools" ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-mute")}>공구 나눔</Link>
       </div>
-      <main className="reveal space-y-4 p-4">{tab === "tools" ? <Tools kind={kind} home={home} /> : <Posts board={board} q={q} home={home} />}</main>
+      <main className="reveal page-wide space-y-4 p-4">{tab === "tools" ? <Tools kind={kind} home={home} /> : <Posts board={board} q={q} home={home} />}</main>
     </>
   );
 }
@@ -40,7 +40,7 @@ async function Posts({ board, q, home }: { board: string; q: string; home: Await
         <SearchField defaultValue={q} placeholder="이웃 글 검색" />
         {board && <input type="hidden" name="board" value={board} />}
       </form>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pc:mx-0 pc:flex-wrap pc:px-0">
         <Link href="/neighbors" className={!board ? "chip-on" : "chip"}>전체</Link>
         {BOARDS.map((b) => (
           <Link key={b.value} href={`/neighbors?board=${b.value}`} className={board === b.value ? "chip-on" : "chip"}>{b.label}</Link>
@@ -54,7 +54,7 @@ async function Posts({ board, q, home }: { board: string; q: string; home: Await
           궁금한 것, 우리 집 자랑, 동네 소식을 남겨 보세요. 근처 이웃이 가입하면 바로 보여요.
         </Empty>
       ) : (
-        <div className="space-y-2">{feed.map((r) => <PostCard key={r.post.id} r={r} />)}</div>
+        <div className="space-y-2 pc:grid pc:grid-cols-2 pc:gap-3 pc:space-y-0">{feed.map((r) => <PostCard key={r.post.id} r={r} />)}</div>
       )}
     </>
   );
@@ -80,7 +80,7 @@ async function Tools({ kind, home }: { kind: string; home: Awaited<ReturnType<ty
         <span className="text-mute">›</span>
       </Link>
       {wanted.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-2 pc:grid pc:grid-cols-3 pc:gap-3 pc:space-y-0">
           {wanted.map((w) => (
             <Link key={w.post.id} href={`/neighbors/posts/${w.post.id}`} className="card tap block p-3">
               <p className="text-[12px] font-semibold text-sun">찾아요 · {distLabel(w.km)}</p>
@@ -90,7 +90,7 @@ async function Tools({ kind, home }: { kind: string; home: Awaited<ReturnType<ty
           ))}
         </div>
       )}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pc:mx-0 pc:flex-wrap pc:px-0">
         <Link href="/neighbors?tab=tools" className={!kind ? "chip-on" : "chip"}>전체</Link>
         {TOOL_KINDS.map((k) => (
           <Link key={k.value} href={`/neighbors?tab=tools&kind=${k.value}`} className={kind === k.value ? "chip-on" : "chip"}>{k.label}</Link>
@@ -101,7 +101,7 @@ async function Tools({ kind, home }: { kind: string; home: Awaited<ReturnType<ty
           사다리, 고압세척기, 예초기처럼 1년에 몇 번 쓰는 장비를 먼저 올려 보세요. 제품 기록에서 &lsquo;빌려줄 수 있음&rsquo;만 켜도 돼요.
         </Empty>
       ) : (
-        <ul className="grid grid-cols-2 gap-2">
+        <ul className="grid grid-cols-2 gap-2 pc:grid-cols-3 pc:gap-3 xl:grid-cols-4">
           {tools.map((t) => (
             <li key={t.tool.id}>
               <Link href={`/neighbors/tools/${t.tool.id}`} className="card block overflow-hidden">

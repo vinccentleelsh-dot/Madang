@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href="/fonts/pretendard/pretendardvariable-dynamic-subset.css" />
       </head>
       <body className="min-h-dvh antialiased">
-        <div className="app-shell mx-auto min-h-dvh max-w-[480px] sm:shadow-[0_0_0_1px_var(--color-line)]">
+        <div className="app-shell mx-auto min-h-dvh max-w-[480px] sm:shadow-[0_0_0_1px_var(--color-line)] pc:max-w-none pc:shadow-none">
           <PageTransition>{children}</PageTransition>
         </div>
       </body>

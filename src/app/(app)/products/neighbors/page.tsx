@@ -37,7 +37,7 @@ export default async function NeighborProductsPage({ searchParams }: { searchPar
   return (
     <>
       <Header title="이웃 제품에서 찾기" back="/products/new" />
-      <main className="reveal space-y-4 p-4">
+      <main className="reveal page-wide space-y-4 p-4">
         <p className="text-[14px] text-mute">
           {wide ? "마당 이용자들이 많이 기록한 제품이에요." : "근처 단독주택에서 많이 쓰는 제품이에요."} 담으면 내 기록이 돼요.
         </p>
@@ -48,7 +48,7 @@ export default async function NeighborProductsPage({ searchParams }: { searchPar
         {list.length === 0 ? (
           <Empty icon={Users} title="아직 이웃이 기록한 제품이 없어요">링크 붙여넣기로 먼저 기록해 보세요. 내 기록이 다음 이웃에게 도움이 돼요.</Empty>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-2 pc:grid pc:grid-cols-2 pc:gap-3 pc:space-y-0">
             {list.map(([k, { p, homes }]) => {
               const has = mineKeys.has(k) || mineKeys.has(p.sourceProductId ?? "");
               return (

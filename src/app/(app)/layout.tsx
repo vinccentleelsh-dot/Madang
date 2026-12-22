@@ -1,4 +1,4 @@
-import { BottomNav } from "@/components/BottomNav";
+import { BottomNav, SideNav } from "@/components/AppNav";
 import { getUser } from "@/lib/auth";
 import { getMembership } from "@/lib/complex";
 
@@ -7,7 +7,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const m = user ? await getMembership(user.id) : null;
   return (
     <>
-      <div className="pb-28">{children}</div>
+      <SideNav complex={Boolean(m)} />
+      <div className="pb-28 pc:pb-16 pc:pl-60">
+        <div className="app-page pc:px-4">{children}</div>
+      </div>
       <BottomNav complex={Boolean(m)} />
     </>
   );

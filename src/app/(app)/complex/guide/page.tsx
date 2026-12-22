@@ -32,7 +32,7 @@ export default async function GuidePage() {
   return (
     <>
       <Header title="단지 안내" back="/complex" />
-      <nav className="sticky top-14 z-10 flex gap-2 overflow-x-auto bg-paper/85 px-4 py-2.5 backdrop-blur-xl">
+      <nav className="sticky top-14 z-10 flex gap-2 overflow-x-auto bg-paper/85 px-4 py-2.5 backdrop-blur-xl pc:top-[72px] pc:flex-wrap">
         {GUIDE_SECTIONS.filter((s) => s.value !== "etc" || wiki.some((w) => sectionOf(w) === "etc")).map((s) => (
           <a key={s.value} href={`#${s.value}`} className="chip whitespace-nowrap">{s.label}</a>
         ))}
@@ -76,7 +76,7 @@ export default async function GuidePage() {
           if (s.value === "etc" && list.length === 0) return null;
           if (list.length === 0 && !officer && s.value !== "fee") return null;
           return (
-            <section key={s.value} id={s.value} className="scroll-mt-28 space-y-2">
+            <section key={s.value} id={s.value} className="scroll-mt-28 pc:scroll-mt-44 space-y-2">
               <h2 className="flex items-center gap-2 text-[20px] font-display font-semibold">{(() => { const Icon = GUIDE_SECTION_ICON[s.value]; return <Icon size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />; })()}{s.label}</h2>
               {s.value === "fee" && complex.feeGuide && <p className="card whitespace-pre-wrap p-4">{complex.feeGuide}</p>}
               {list.map((w) => (
@@ -100,7 +100,7 @@ export default async function GuidePage() {
           );
         })}
 
-        <section id="equipment" className="scroll-mt-28 space-y-2">
+        <section id="equipment" className="scroll-mt-28 pc:scroll-mt-44 space-y-2">
           <h2 className="flex items-center gap-2 text-[20px] font-display font-semibold"><Hammer size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />공용 장비</h2>
           {equipment.length === 0 && <p className="text-[15px] text-mute">아직 등록된 장비가 없어요.</p>}
           {equipment.map((e) => (
@@ -116,7 +116,7 @@ export default async function GuidePage() {
           {officer && <Link href="/complex/items/new?kind=equipment" className="block text-[14px] font-semibold text-moss-700">+ 장비 추가</Link>}
         </section>
 
-        <section id="vendors" className="scroll-mt-28 space-y-2">
+        <section id="vendors" className="scroll-mt-28 pc:scroll-mt-44 space-y-2">
           <h2 className="flex items-center gap-2 text-[20px] font-display font-semibold"><Phone size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />업체 연락처</h2>
           {vendors.length === 0 && <p className="text-[15px] text-mute">아직 등록된 업체가 없어요.</p>}
           {vendors.map((v) => {
@@ -139,7 +139,7 @@ export default async function GuidePage() {
           {officer && <Link href="/complex/items/new?kind=vendor" className="block text-[14px] font-semibold text-moss-700">+ 업체 추가</Link>}
         </section>
 
-        <section id="docs" className="scroll-mt-28 space-y-2">
+        <section id="docs" className="scroll-mt-28 pc:scroll-mt-44 space-y-2">
           <h2 className="flex items-center gap-2 text-[20px] font-display font-semibold"><FolderOpen size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />서류·도면</h2>
           {docs.length === 0 && <p className="text-[15px] text-mute">아직 등록된 서류가 없어요.</p>}
           <ul className="card divide-y divide-line">
