@@ -6,7 +6,7 @@ import { ProductForm, type ProductInit } from "@/components/ProductForm";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { createProduct, lookupBarcode, previewLink } from "../actions";
 import { cn } from "@/lib/util";
-import { Camera, ChevronRight, ClipboardPaste, Link2, PencilLine, ScanBarcode, Users } from "lucide-react";
+import { Camera, ChevronRight, ClipboardPaste, FileSpreadsheet, Link2, PencilLine, ScanBarcode, Users } from "lucide-react";
 
 type Mode = "link" | "barcode" | "quick";
 const MODE_ICON = { link: Link2, barcode: ScanBarcode, quick: PencilLine } as const;
@@ -107,6 +107,15 @@ export function Composer({ initialMode = "link" }: { initialMode?: Mode }) {
           <ProductForm action={createProduct} compact />
         </div>
       )}
+
+      <Link href="/products/import" className="card tap flex items-center gap-3.5 p-4">
+        <span className="icon-tile size-11"><FileSpreadsheet size={21} strokeWidth={1.8} aria-hidden /></span>
+        <span className="flex-1">
+          <span className="block font-bold">엑셀 표로 한꺼번에 등록</span>
+          <span className="text-[13px] text-mute">정리해 둔 표가 있으면 공간별로 한 번에 들어가요.</span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+      </Link>
 
       <Link href="/products/neighbors" className="card tap flex items-center gap-3.5 p-4">
         <span className="icon-tile size-11"><Users size={21} strokeWidth={1.8} aria-hidden /></span>

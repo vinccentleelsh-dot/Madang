@@ -18,7 +18,7 @@ export default async function NeighborProductsPage({ searchParams }: { searchPar
   const db = await getDb();
   const near = (await nearbyHomes(home)).filter((n) => n.homeId !== home.id).map((n) => n.homeId);
   const wide = Boolean(all) || near.length === 0;
-  const conds: (SQL | undefined)[] = [ne(schema.products.homeId, home.id)];
+  const conds: (SQL | undefined)[] = [ne(schema.products.homeId, home.id), eq(schema.products.shared, true)];
   if (!wide) conds.push(inArray(schema.products.homeId, near));
   if (q) conds.push(or(ilike(schema.products.name, `%${q}%`), ilike(schema.products.brand, `%${q}%`), ilike(schema.products.spec, `%${q}%`)));
   const rows = await db.select().from(schema.products).where(and(...conds)).orderBy(desc(schema.products.createdAt)).limit(500);

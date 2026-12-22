@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { PRODUCT_CATEGORIES, labelOf } from "@/lib/constants";
@@ -9,13 +9,14 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { shortDate } from "@/lib/util";
 import { createCard, revokeCard } from "../actions";
 
+// 엑셀로 한꺼번에 넣은 제품은 수십 개가 될 수 있고 CCTV 등도 섞여 있어, 미리 체크하지 않고 직접 고르게 합니다.
 const DEFAULT_CATS = ["heat", "water", "appliance", "exterior", "paint", "light"];
 
 export default async function CardPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { home } = await requireHome();
   const { token } = await searchParams;
   const db = await getDb();
-  const products = await db.select().from(schema.products).where(eq(schema.products.homeId, home.id)).orderBy(desc(schema.products.purchasedAt));
+  const products = await db.select().from(schema.products).where(eq(schema.products.homeId, home.id)).orderBy(sql`${schema.products.purchasedAt} desc nulls last`);
   const cards = await db
     .select()
     .from(schema.shareCards)
@@ -47,7 +48,7 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
             {products.map((p) => (
               <li key={p.id}>
                 <label className="flex items-start gap-2 text-[15px]">
-                  <input type="checkbox" name="productIds" value={p.id} defaultChecked={DEFAULT_CATS.includes(p.category)} className="mt-1 size-4 accent-moss-600" />
+                  <input type="checkbox" name="productIds" value={p.id} defaultChecked={!p.importId && DEFAULT_CATS.includes(p.category)} className="mt-1 size-4 accent-moss-600" />
                   <span>
                     {p.name}
                     <span className="block text-[12px] text-mute">{labelOf(PRODUCT_CATEGORIES, p.category)}{p.model && ` · ${p.model}`}</span>

@@ -128,6 +128,8 @@ export const products = pgTable(
     imageIds: jsonb("image_ids").$type<string[]>().notNull().default([]),
     lendable: boolean("lendable").notNull().default(false),
     sourceProductId: text("source_product_id"), // 이웃 제품에서 담은 경우
+    shared: boolean("shared").notNull().default(true), // '이웃 제품에서 찾기'에 보일지
+    importId: text("import_id"), // 엑셀로 한꺼번에 등록한 묶음 (되돌리기용)
     createdAt: createdAt(),
   },
   (t) => [
