@@ -72,3 +72,9 @@ export function optInt(fd: FormData, k: string) {
 export function daysFromToday(n: number) {
   return todayKST(new Date(Date.now() + n * 864e5));
 }
+
+/** 밖으로 보내는 링크 앞에 붙일 서비스 주소 (끝 빗금 없음) */
+export function siteBase(env: Record<string, string | undefined> = process.env) {
+  const url = env.APP_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
+  return url.replace(/\/$/, "");
+}

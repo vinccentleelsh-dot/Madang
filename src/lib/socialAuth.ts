@@ -3,12 +3,10 @@ import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { PROFILE_URL, TOKEN_URL, tokenRequestBody, parseProfile, type Provider, type ProviderConfig, type SocialProfile } from "./oauth";
 
-/** 인가 코드를 토큰으로 바꾸고 프로필을 읽습니다. 실패하면 null. */
-export async function fetchProfile(
-  p: Provider,
-  cfg: ProviderConfig,
-  o: { code: string; redirectUri: string; codeVerifier?: string },
-): Promise<SocialProfile | null> {
+type CodeInput = { code: string; redirectUri: string; codeVerifier?: string };
+
+/** 인가 코드를 액세스 토큰으로 바꿉니다. 토큰은 저장하지 않고 그 요청에서만 씁니다. 실패하면 null. */
+export async function exchangeCode(p: Provider, cfg: ProviderConfig, o: CodeInput): Promise<string | null> {
   const tokenRes = await fetch(TOKEN_URL[p], {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" },
@@ -20,6 +18,12 @@ export async function fetchProfile(
     return null;
   }
   const { access_token } = (await tokenRes.json()) as { access_token?: string };
+  return access_token ?? null;
+}
+
+/** 인가 코드를 토큰으로 바꾸고 프로필을 읽습니다. 실패하면 null. */
+export async function fetchProfile(p: Provider, cfg: ProviderConfig, o: CodeInput): Promise<SocialProfile | null> {
+  const access_token = await exchangeCode(p, cfg, o);
   if (!access_token) return null;
   const profRes = await fetch(PROFILE_URL[p], {
     headers: { Authorization: `Bearer ${access_token}` },

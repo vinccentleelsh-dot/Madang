@@ -1,20 +1,24 @@
-import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import Link from "next/link";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { PRODUCT_CATEGORIES, labelOf } from "@/lib/constants";
 import { Header, Notice } from "@/components/ui";
-import { CopyButton } from "@/components/CopyButton";
 import { HomeCard } from "@/components/HomeCard";
+import { SendCard } from "@/components/SendCard";
 import { SubmitButton } from "@/components/SubmitButton";
-import { shortDate } from "@/lib/util";
+import { MEMO_NOTICE } from "@/lib/kakaoMessage";
+import { enabledProviders } from "@/lib/oauth";
+import { openCard } from "@/lib/shareCard";
+import { cn, shortDate } from "@/lib/util";
 import { createCard, revokeCard } from "../actions";
 
 // 엑셀로 한꺼번에 넣은 제품은 수십 개가 될 수 있고 CCTV 등도 섞여 있어, 미리 체크하지 않고 직접 고르게 합니다.
 const DEFAULT_CATS = ["heat", "water", "appliance", "exterior", "paint", "light"];
 
-export default async function CardPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
+export default async function CardPage({ searchParams }: { searchParams: Promise<{ token?: string; kakao?: string }> }) {
   const { home } = await requireHome();
-  const { token } = await searchParams;
+  const { token, kakao } = await searchParams;
   const db = await getDb();
   const products = await db.select().from(schema.products).where(eq(schema.products.homeId, home.id)).orderBy(sql`${schema.products.purchasedAt} desc nulls last`);
   const cards = await db
@@ -22,9 +26,8 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
     .from(schema.shareCards)
     .where(and(eq(schema.shareCards.homeId, home.id), gt(schema.shareCards.expiresAt, new Date())))
     .orderBy(desc(schema.shareCards.createdAt));
-  const base = process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
-  const fresh = token ? cards.find((c) => c.token === token) : null;
-  const freshProducts = fresh?.productIds.length ? await db.select().from(schema.products).where(inArray(schema.products.id, fresh.productIds)) : [];
+  const fresh = token ? await openCard(home, token) : null;
+  const notice = kakao && Object.hasOwn(MEMO_NOTICE, kakao) ? MEMO_NOTICE[kakao] : null;
 
   return (
     <>
@@ -32,11 +35,20 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
       <main className="reveal space-y-5 p-4">
         {fresh && (
           <section className="space-y-3">
-            <p className="rounded-xl bg-moss-600 px-4 py-3 text-[14px] font-semibold text-white">링크를 만들었어요. 7일 뒤 자동으로 닫혀요.</p>
-            <CopyButton text={`${base}/card/${fresh.token}`} label="링크로 보내기" />
-            <p className="break-all text-center text-[12px] text-mute">{base}/card/{fresh.token}</p>
+            {notice ? (
+              <p role="status" className={cn("rounded-xl px-4 py-3 text-[14px] font-semibold", notice.ok ? "bg-moss-600 text-white" : "bg-sand text-warn")}>{notice.text}</p>
+            ) : (
+              <p className="rounded-xl bg-moss-600 px-4 py-3 text-[14px] font-semibold text-white">링크를 만들었어요. {shortDate(fresh.card.expiresAt)}까지 열려 있어요.</p>
+            )}
+            <SendCard
+              url={fresh.url}
+              message={fresh.message}
+              memoHref={enabledProviders().includes("kakao") ? `/auth/kakao?card=${encodeURIComponent(fresh.card.token)}` : null}
+              kakaoJsKey={process.env.KAKAO_JS_KEY?.trim() || null}
+            />
+            <p className="break-all text-center text-[12px] text-mute">{fresh.url}</p>
             <p className="label !mt-4">받는 분이 보는 화면</p>
-            <HomeCard home={home} products={freshProducts} showAddress={fresh.showAddress} note={fresh.note} />
+            <HomeCard home={home} products={fresh.products} showAddress={fresh.card.showAddress} note={fresh.card.note} />
           </section>
         )}
 
@@ -70,6 +82,7 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
             {cards.map((c) => (
               <div key={c.id} className="card flex items-center gap-2 p-3 text-[14px]">
                 <span className="flex-1">항목 {c.productIds.length}개 · {shortDate(c.expiresAt)}까지</span>
+                <Link href={`/my/card?token=${c.token}`} className="text-[13px] font-semibold text-moss-700">보내기</Link>
                 <form action={revokeCard.bind(null, c.id)}><button className="text-[13px] text-warn">닫기</button></form>
               </div>
             ))}

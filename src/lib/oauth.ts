@@ -50,7 +50,7 @@ export function callbackUrl(origin: string, p: Provider) {
 export function authorizeUrl(
   p: Provider,
   cfg: ProviderConfig,
-  o: { redirectUri: string; state: string; codeChallenge?: string },
+  o: { redirectUri: string; state: string; codeChallenge?: string; scope?: string },
 ): string {
   if (p === "google") {
     const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -71,6 +71,8 @@ export function authorizeUrl(
     redirect_uri: o.redirectUri,
     response_type: "code",
     state: o.state,
+    // 로그인에는 비워 둡니다. 이미 동의한 항목이면 카카오가 묻지 않고 바로 돌려보냅니다.
+    ...(o.scope ? { scope: o.scope } : {}),
   }).toString();
   return u.toString();
 }
