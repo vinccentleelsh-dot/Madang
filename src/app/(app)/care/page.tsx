@@ -46,12 +46,12 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Header title="집 관리" />
-      <main className="reveal space-y-5 p-4">
-        <div className="flex gap-2">
+      <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-2 pc:grid-rows-[auto_auto_1fr_auto] pc:items-start pc:gap-x-8 pc:gap-y-10 pc:space-y-0">
+        <div className="flex gap-2 pc:col-span-2">
           {months.map((x) => {
             const on = x.y === year && x.m === month;
             return (
-              <Link key={`${x.y}-${x.m}`} href={`/care?m=${x.y}-${String(x.m).padStart(2, "0")}`} className={cn(on ? "chip-on" : "chip", "flex-1 justify-center")}>
+              <Link key={`${x.y}-${x.m}`} href={`/care?m=${x.y}-${String(x.m).padStart(2, "0")}`} className={cn(on ? "chip-on" : "chip", "flex-1 justify-center pc:flex-none pc:px-5")}>
                 {x.m}월{x.y === now.year && x.m === now.month && " · 이번 달"}
               </Link>
             );
@@ -80,7 +80,7 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
           <p className="mt-2 text-[12px] text-mute">완료하면 집 기록 타임라인에 자동으로 남아요. 중부지방 기준이에요.</p>
         </section>
 
-        <section>
+        <section className="pc:col-start-2 pc:row-span-2 pc:row-start-2">
           <div className="mb-2 flex items-end justify-between">
             <h2 className="section-title">{season.label} 점검표</h2>
             <span className="text-[13px] font-semibold text-moss-700">{doneCount} / {items.length}</span>
@@ -138,7 +138,7 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
           )}
         </section>
 
-        <section>
+        <section className="pc:col-span-2">
           <div className="mb-2 flex items-end justify-between">
             <h2 className="section-title">정원 사진 기록</h2>
             <Link href="/care/spots" className="text-[13px] font-semibold text-moss-700">전체 보기 ›</Link>
@@ -149,12 +149,12 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
               <span className="flex-1">앞마당, 단풍나무 앞처럼 자리를 정해 두고 해마다 같은 자리에서 찍어 보세요. 지난 사진을 겹쳐 보며 같은 각도로 찍고, 해마다 바뀐 모습을 나란히 비교해요.</span>
             </Link>
           ) : (
-            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pc:mx-0 pc:grid pc:grid-cols-4 pc:gap-3 pc:px-0">
               {spots.map((sp) => {
                 const mine = spotPhotos.filter((p) => p.spotId === sp.id);
                 const years = new Set(mine.map((p) => p.takenOn.slice(0, 4))).size;
                 return (
-                  <li key={sp.id} className="w-36 shrink-0">
+                  <li key={sp.id} className="w-36 shrink-0 pc:w-auto">
                     <Link href={`/care/spots/${sp.id}`} className="card tap block overflow-hidden">
                       <div className="grid aspect-[4/3] place-items-center bg-sand text-faint">
                         {mine[0] ? (

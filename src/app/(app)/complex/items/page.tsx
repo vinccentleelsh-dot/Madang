@@ -32,7 +32,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <Header title={meta.label} back="/complex" right={<Link href={`/complex/items/new?kind=${kind}`} className="btn-sm"><Plus size={15} strokeWidth={2.4} aria-hidden />추가</Link>} />
-      <div className="flex gap-2 overflow-x-auto px-4 py-2">
+      <div className="flex gap-2 overflow-x-auto px-4 py-2 pc:flex-wrap">
         {ITEM_KINDS.map((k) => (
           <Link key={k.value} href={`/complex/items?kind=${k.value}`} className={k.value === kind ? "chip-on" : "chip"}>{k.label}</Link>
         ))}

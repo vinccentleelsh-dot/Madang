@@ -12,7 +12,7 @@ export default async function TermsPage() {
   const contact = process.env.CONTACT_EMAIL?.trim();
 
   return (
-    <>
+    <div className="pc:mx-auto pc:max-w-[720px] pc:pb-16">
       <Header title="서비스 이용약관" back="/" />
       <main className="reveal space-y-6 p-5 text-[15px] leading-relaxed">
         <Section title="제1조 (목적)">
@@ -103,7 +103,7 @@ export default async function TermsPage() {
           <p className="mt-2 text-mute">시행일: {EFFECTIVE}</p>
         </Section>
       </main>
-    </>
+    </div>
   );
 }
 

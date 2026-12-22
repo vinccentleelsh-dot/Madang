@@ -14,7 +14,7 @@ export default async function PlantsPage() {
   return (
     <>
       <Header title="내 정원 식물" back="/care" />
-      <main className="reveal space-y-5 p-4">
+      <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-[320px_minmax(0,1fr)] pc:items-start pc:gap-8 pc:space-y-0">
         <form action={addPlant} className="card space-y-3 p-4">
           <p className="font-bold">식물 추가</p>
           <input name="name" list="species" className="input" placeholder="이름만 적어도 돼요 (예: 배롱나무)" required />

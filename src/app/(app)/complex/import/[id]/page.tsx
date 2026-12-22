@@ -32,7 +32,7 @@ export default async function ImportReviewPage({ params, searchParams }: { param
   return (
     <>
       <Header title="후보 확인" back="/complex/import" />
-      <div className="flex gap-2 overflow-x-auto border-b border-line px-4 py-2">
+      <div className="flex gap-2 overflow-x-auto pc:flex-wrap border-b border-line px-4 py-2">
         {CANDIDATE_KINDS.map((k) => (
           <Link key={k.value} href={`?kind=${k.value}`} className={k.value === kind.value ? "chip-on" : "chip"}>{k.label} {counts[k.value]}</Link>
         ))}
@@ -76,7 +76,7 @@ export default async function ImportReviewPage({ params, searchParams }: { param
                 </details>
               </div>
             ))}
-            <div className="sticky bottom-20 pt-2">
+            <div className="sticky bottom-20 pt-2 pc:bottom-6">
               <SubmitButton pendingText="넣는 중…">체크한 {kind.label} 넣기 · 나머지 건너뛰기</SubmitButton>
             </div>
           </form>

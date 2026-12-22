@@ -8,6 +8,9 @@
  * - 큰 제목은 명조(Noto Serif KR), 본문은 Pretendard (public/fonts/pretendard, SIL OFL).
  */
 @theme {
+  /* PC 화면 기준 너비: 이보다 넓으면 왼쪽 메뉴와 넓은 구성(pc:)을 써요. 좁으면 휴대폰 화면 그대로예요. */
+  --breakpoint-pc: 56rem;
+
   --color-moss-50: #eef1ed;
   --color-moss-100: #dfe5df;
   --color-moss-200: #c2cec5;
@@ -73,11 +76,29 @@ body {
   text-wrap: pretty;
 }
 
+/*
+ * PC에서 내용이 차지하는 너비.
+ * 글과 입력 화면은 읽기 좋은 720px, 목록·현황 화면은 main에 page-wide를 붙여 1160px까지 넓혀요.
+ */
+@variant pc {
+  .app-page {
+    margin-inline: auto;
+    max-width: 720px;
+  }
+  .app-page:has(> .page-wide) {
+    max-width: 1160px;
+  }
+}
+
 /* 화면 위쪽에 아주 옅은 빛이 고여 있는 바탕 */
 .app-shell {
   background:
     radial-gradient(120% 60% at 50% -10%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 60%),
     var(--color-paper);
+  /* PC에서는 위 막대가 내용 너비만큼만 있어, 바탕이 고르지 않으면 막대 자리가 네모로 비쳐요 */
+  @variant pc {
+    background: var(--color-paper);
+  }
 }
 
 h1,
@@ -143,6 +164,7 @@ summary::-webkit-details-marker {
 /* 누를 수 있는 카드: 누르는 동안 살짝 눌려요 */
 @utility tap {
   @apply transition-[transform,background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out-soft)] active:scale-[0.985];
+  @apply pc:hover:shadow-[var(--shadow-raised)];
 }
 
 /* ───────── 버튼 ───────── */
@@ -255,9 +277,11 @@ summary::-webkit-details-marker {
   /* 스크롤하면 위 막대에 옅은 그림자 */
   @supports (animation-timeline: scroll()) {
     .app-header {
-      animation: header-lift linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 48px;
+      @variant max-pc {
+        animation: header-lift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 48px;
+      }
     }
   }
 
@@ -312,8 +336,9 @@ summary::-webkit-details-marker {
   }
 }
 
-/* 위 막대와 아래 탭은 전환 중에도 제자리에 */
+/* 위 막대와 메뉴(아래 탭·PC 왼쪽 메뉴)는 전환 중에도 제자리에 */
 ::view-transition-group(app-header),
+::view-transition-group(side-nav),
 ::view-transition-group(bottom-nav) {
   animation: none;
   z-index: 50;

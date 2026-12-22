@@ -11,7 +11,7 @@ export default async function PrivacyPage() {
   const contact = process.env.CONTACT_EMAIL?.trim();
 
   return (
-    <>
+    <div className="pc:mx-auto pc:max-w-[720px] pc:pb-16">
       <Header title="개인정보처리방침" back="/" />
       <main className="reveal space-y-6 p-5 text-[15px] leading-relaxed">
         <p>
@@ -131,7 +131,7 @@ export default async function PrivacyPage() {
           <p className="mt-2 text-mute">시행일: {EFFECTIVE}</p>
         </Section>
       </main>
-    </>
+    </div>
   );
 }
 

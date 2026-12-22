@@ -276,7 +276,7 @@ export function ImportProducts({ existing }: { existing: string[] }) {
       })}
 
       {rows.length > 0 && (
-        <div className="sticky bottom-24 z-10 space-y-2">
+        <div className="sticky bottom-24 z-10 pc:bottom-6 space-y-2">
           {err && <p className="card px-4 py-3 text-[14px] text-warn" role="alert">{err}</p>}
           {picked.length > MAX_IMPORT && <p className="card px-4 py-3 text-[14px] text-warn">한 번에 {MAX_IMPORT}개까지 등록할 수 있어요. 나눠서 올려 주세요.</p>}
           <button type="button" className="btn-primary w-full" disabled={busy || picked.length === 0 || picked.length > MAX_IMPORT} onClick={send}>

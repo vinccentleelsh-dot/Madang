@@ -20,7 +20,7 @@ export default async function SharedNotice({ params }: { params: Promise<{ token
   if (!row) notFound();
   const { n, name } = row;
   return (
-    <main className="mx-auto max-w-[480px] space-y-4 p-5">
+    <main className="mx-auto max-w-[480px] space-y-4 p-5 pc:max-w-[720px] pc:py-14">
       <p className="flex items-center gap-1.5 text-[14px] font-semibold text-moss-700"><Megaphone size={16} strokeWidth={1.9} aria-hidden />{name} 공지</p>
       <h1 className="text-[24px] font-display font-semibold leading-snug">{n.title}</h1>
       <p className="text-[14px] text-mute">{shortDate(n.sourceDate ?? n.createdAt)}</p>
