@@ -5,6 +5,7 @@ import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { PLACES, PRODUCT_CATEGORIES, labelOf } from "@/lib/constants";
 import { sameProduct } from "@/lib/productGroup";
+import { rebuySearchUrl } from "@/lib/rebuyQuery";
 import { Header, Thumb } from "@/components/ui";
 import { cn, imgSrc, shortDate, won } from "@/lib/util";
 import { deleteProduct, setPlace, toggleLendable, toggleShared } from "../actions";
@@ -20,7 +21,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   if (!p) notFound();
   const others = await db.select({ homeId: schema.products.homeId }).from(schema.products).where(sameProduct(p));
   const users = new Set(others.map((o) => o.homeId)).size;
-  const rebuy = p.url ?? `https://search.shopping.naver.com/search/all?query=${encodeURIComponent([p.brand, p.name, p.model].filter(Boolean).join(" "))}`;
+  const rebuy = p.url ?? rebuySearchUrl(p);
   const photos = [...p.imageIds.map((i) => imgSrc(i)!), ...(p.imageUrl ? [p.imageUrl] : [])];
   const rows: [string, string | null][] = [
     ["규격", p.spec],

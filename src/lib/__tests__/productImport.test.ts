@@ -100,6 +100,11 @@ test("제목을 못 알아보면 사용자가 칸을 고르게", () => {
   assert.deepEqual(buildItems({ ...plan, map: { place: 0, name: 1 } }, "won", "0").map((i) => [i.place, i.name]), [["거실", "소파"]]);
 });
 
+test("공사 내역서의 '계약상대' 칸은 구매처로 읽음", () => {
+  const [plan] = planSheets([{ name: "가구", rows: [["품목", "제품명", "계약상대"], ["책장", "모던500", "한샘"]] }]);
+  assert.equal(buildItems(plan, "won", "0")[0].shop, "한샘");
+});
+
 test("읽을 수 없는 파일은 이유를 알려 줌", () => {
   assert.throws(() => readSheetFile("a.xls", new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])), SheetFileError);
   assert.throws(() => readSheetFile("a.xlsx", new Uint8Array([0x50, 0x4b, 3, 4, 0])), SheetFileError);
