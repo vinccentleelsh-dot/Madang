@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc, eq, inArray, and } from "drizzle-orm";
+import { desc, eq, inArray, and, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { HEATING, HOUSE_TYPES, STRUCTURES, TIMELINE_KINDS, labelOf } from "@/lib/constants";
@@ -20,7 +20,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
     .select()
     .from(schema.products)
     .where(and(eq(schema.products.homeId, home.id), inArray(schema.products.category, ["heat", "appliance", "water", "exterior", "paint"])))
-    .orderBy(desc(schema.products.purchasedAt))
+    .orderBy(sql`${schema.products.purchasedAt} desc nulls last`)
     .limit(6);
   const recent = await db.select().from(schema.timeline).where(eq(schema.timeline.homeId, home.id)).orderBy(desc(schema.timeline.date), desc(schema.timeline.createdAt)).limit(5);
   // 비어 있는 칸은 null: 화면에 '적어 두기' 링크로 보여요

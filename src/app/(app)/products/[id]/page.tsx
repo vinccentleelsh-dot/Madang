@@ -7,7 +7,7 @@ import { PLACES, PRODUCT_CATEGORIES, labelOf } from "@/lib/constants";
 import { sameProduct } from "@/lib/productGroup";
 import { Header, Thumb } from "@/components/ui";
 import { imgSrc, shortDate, won } from "@/lib/util";
-import { deleteProduct, setPlace, toggleLendable } from "../actions";
+import { deleteProduct, setPlace, toggleLendable, toggleShared } from "../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { CircleCheck, ShoppingCart } from "lucide-react";
 
@@ -82,6 +82,15 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           </div>
           <button className={`relative h-7 w-12 rounded-full transition ${p.lendable ? "bg-moss-600" : "bg-line"}`} aria-label="빌려주기 켜고 끄기">
             <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition ${p.lendable ? "left-[22px]" : "left-0.5"}`} />
+          </button>
+        </form>
+        <form action={toggleShared.bind(null, p.id)} className="card flex items-center gap-3 p-4">
+          <div className="flex-1">
+            <p className="font-bold">이웃 제품 찾기에 보이기</p>
+            <p className="text-[13px] text-mute">제품명·모델·규격·구매처·사진이 보여요. 가격, 설치 위치, 메모는 나만 봐요.</p>
+          </div>
+          <button className={`relative h-7 w-12 rounded-full transition ${p.shared ? "bg-moss-600" : "bg-line"}`} role="switch" aria-checked={p.shared} aria-label="이웃 제품 찾기에 보이기">
+            <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition ${p.shared ? "left-[22px]" : "left-0.5"}`} />
           </button>
         </form>
         <Link href={`/neighbors?board=qa&q=${encodeURIComponent(p.name.slice(0, 20))}`} className="card flex items-center justify-between p-4">

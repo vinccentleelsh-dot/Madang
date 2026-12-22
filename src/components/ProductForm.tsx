@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { PLACES, PRODUCT_CATEGORIES } from "@/lib/constants";
+import { guessCategory } from "@/lib/productCategory";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Thumb } from "@/components/ui";
 
@@ -112,7 +113,7 @@ export function ProductForm({ init = {}, action, filledNote, submitLabel = "저�
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="label" htmlFor="purchasedAt">구매일</label>
-              <input id="purchasedAt" name="purchasedAt" type="date" className="input" defaultValue={init.purchasedAt ?? new Date().toISOString().slice(0, 10)} />
+              <input id="purchasedAt" name="purchasedAt" type="date" className="input" defaultValue={init.purchasedAt === null ? "" : (init.purchasedAt ?? new Date().toISOString().slice(0, 10))} />
             </div>
             <div>
               <label className="label" htmlFor="shop">구매처</label>
@@ -143,19 +144,4 @@ export function ProductForm({ init = {}, action, filledNote, submitLabel = "저�
       <button className="btn-primary w-full" disabled={pending}>{pending ? "저장 중…" : submitLabel}</button>
     </form>
   );
-}
-
-function guessCategory(name: string) {
-  const n = name.toLowerCase();
-  const rules: [RegExp, string][] = [
-    [/등|조명|led|전구|콘센트|스위치|멀티탭|센서등|투광/, "light"],
-    [/수도|배관|밸브|호스|수전|부동전|배수|펌프/, "water"],
-    [/보일러|난로|히터|에어컨|열선|온수/, "heat"],
-    [/스테인|페인트|오일|실리콘|코킹|방수/, "paint"],
-    [/지붕|슁글|기와|물받이|우수|외벽|사이딩/, "exterior"],
-    [/잔디|비료|퇴비|씨앗|모종|화분|전정|예초|멀칭|흙/, "garden"],
-    [/드릴|그라인더|톱|사다리|공구|고압세척|송풍/, "tool"],
-    [/그릴|바베큐|숯|화로|캠핑|파라솔/, "bbq"],
-  ];
-  return rules.find(([re]) => re.test(n))?.[1] ?? "etc";
 }

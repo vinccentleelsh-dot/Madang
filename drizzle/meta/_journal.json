@@ -36,6 +36,13 @@
       "when": 1797509984267,
       "tag": "0004_account_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797977969814,
+      "tag": "0005_product_import",
+      "breakpoints": true
     }
   ]
 }
