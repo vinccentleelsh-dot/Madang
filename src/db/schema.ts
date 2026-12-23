@@ -100,6 +100,23 @@ export const images = pgTable("images", {
   createdAt: createdAt(),
 });
 
+// ── AI 읽기 사용 기록 (하루 횟수 제한용. 보낸 내용이나 답은 남기지 않음) ───
+export const aiUses = pgTable(
+  "ai_uses",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // sheet | register
+    ok: boolean("ok").notNull().default(true), // 실패하면 false. 사용자 횟수에서 빠져요
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_uses_user_idx").on(t.userId, t.createdAt), index("ai_uses_created_idx").on(t.createdAt)],
+);
+
 // ── 구매 제품·자재 기록 ─────────────────────────────────────
 export const products = pgTable(
   "products",

@@ -40,6 +40,8 @@ npm run dev        # http://localhost:3000
 | `CONTACT_EMAIL` | 선택 | 개인정보처리방침(`/privacy`)·이용약관(`/terms`)에 보일 문의 이메일 |
 | `KAKAO_CLIENT_SECRET` | 선택 | 카카오 로그인. `KAKAO_REST_KEY`의 클라이언트 시크릿. 리다이렉트 URI `https://<주소>/auth/kakao/callback`. 시크릿을 끈 앱이면 대신 `KAKAO_LOGIN=on` |
 | `KAKAO_JS_KEY` | 선택 | 카카오 JavaScript 키. 집 정보 '대화방 골라 보내기'. JavaScript SDK 도메인과 제품 링크 관리 웹 도메인에 서비스 주소 등록 필요 |
+| `ANTHROPIC_API_KEY` | 선택 | Claude API 키. 있으면 AI 읽기가 켜짐 (`src/lib/ai.ts`) |
+| `AI_DAILY_CAP` | 선택 | 서비스 전체 하루 AI 호출 최대 횟수. 기본 500 |
 | `KAKAO_ADMIN_KEY` | 선택 | 카카오 어드민 키. 있으면 회원 탈퇴 때 카카오 연결 끊기를 서버에서 호출. 없으면 건너뜀 |
 
 ## 구조
