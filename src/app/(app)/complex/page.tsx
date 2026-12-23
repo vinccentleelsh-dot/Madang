@@ -64,7 +64,7 @@ export default async function ComplexPage() {
     db.select({ n: sql<number>`count(*)::int` }).from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), inArray(schema.complexItems.kind, ["wiki", "vendor", "equipment", "doc"]))),
     db.select().from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), eq(schema.complexItems.kind, "todo"), eq(schema.complexItems.status, "open"))).orderBy(sql`${schema.complexItems.dueDate} asc nulls last`).limit(4),
     db.select().from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), eq(schema.complexItems.kind, "equipment"), eq(schema.complexItems.status, "out"))),
-    db.select().from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), eq(schema.complexItems.kind, "vendor"), sql`${schema.complexItems.fields}->>'warrantyUntil' between ${today} and ${in30}`)),
+    db.select().from(schema.complexItems).where(and(eq(schema.complexItems.complexId, complex.id), eq(schema.complexItems.kind, "vendor"))).then((l) => l.filter((v) => v.fields.warrantyUntil >= today && v.fields.warrantyUntil <= in30)),
     unit ? db.select().from(schema.complexDues).where(and(eq(schema.complexDues.unitId, unit.id), eq(schema.complexDues.year, year))).limit(1) : Promise.resolve([]),
     db.select({ n: sql<number>`count(*)::int` }).from(schema.complexMembers).where(and(eq(schema.complexMembers.complexId, complex.id), eq(schema.complexMembers.status, "pending"))),
     db.select({ n: sql<number>`count(*)::int` }).from(schema.complexNotices).where(and(eq(schema.complexNotices.complexId, complex.id), inArray(schema.complexNotices.audience, audience), notInArray(schema.complexNotices.id, readIds))),

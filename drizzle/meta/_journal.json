@@ -64,6 +64,13 @@
       "when": 1798020235986,
       "tag": "0008_lock_public_api",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798020457503,
+      "tag": "0009_lock_columns",
+      "breakpoints": true
     }
   ]
 }

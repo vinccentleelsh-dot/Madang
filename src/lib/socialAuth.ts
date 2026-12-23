@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { PROFILE_URL, TOKEN_URL, tokenRequestBody, parseProfile, type Provider, type ProviderConfig, type SocialProfile } from "./oauth";
+import { emailColumns, findUserByEmail } from "./userEmail";
 
 type CodeInput = { code: string; redirectUri: string; codeVerifier?: string };
 
@@ -58,7 +59,7 @@ export async function signInWithProfile(profile: SocialProfile, currentUserId: s
   }
 
   const link = (userId: string) =>
-    db.insert(schema.oauthAccounts).values({ userId, provider: profile.provider, providerUserId: profile.id, email: profile.email });
+    db.insert(schema.oauthAccounts).values({ userId, provider: profile.provider, providerUserId: profile.id });
 
   if (currentUserId) {
     await link(currentUserId);
@@ -66,7 +67,7 @@ export async function signInWithProfile(profile: SocialProfile, currentUserId: s
   }
 
   if (profile.email) {
-    const [same] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, profile.email)).limit(1);
+    const same = await findUserByEmail(profile.email);
     if (same) {
       await link(same.id);
       return { userId: same.id, isNew: false };
@@ -75,7 +76,7 @@ export async function signInWithProfile(profile: SocialProfile, currentUserId: s
 
   const [user] = await db
     .insert(schema.users)
-    .values({ email: profile.email, nickname: profile.name ?? "마당 이웃", passwordHash: null })
+    .values({ ...emailColumns(profile.email), nickname: profile.name ?? "마당 이웃", passwordHash: null })
     .returning({ id: schema.users.id });
   await link(user.id);
   return { userId: user.id, isNew: true };

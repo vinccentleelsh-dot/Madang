@@ -6,7 +6,7 @@ import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { geocode } from "@/lib/geo";
 import { HOUSE_TYPES, STRUCTURES } from "@/lib/constants";
-import { optStr, str } from "@/lib/util";
+import { optStr, roughPos, str } from "@/lib/util";
 import { fillRegion } from "@/lib/address";
 
 export async function saveHome(_: { error?: string } | undefined, fd: FormData) {
@@ -23,7 +23,8 @@ export async function saveHome(_: { error?: string } | undefined, fd: FormData) 
   if (!HOUSE_TYPES.some((h) => h.value === houseType)) return { error: "집 형태를 골라 주세요" };
   if (!STRUCTURES.some((s) => s.value === structure)) return { error: "구조를 다시 골라 주세요" };
 
-  const pos = await geocode(address, `${sido} ${sigungu}`, village);
+  const found = await geocode(address, `${sido} ${sigungu}`, village);
+  const pos = found && roughPos(found);
   const db = await getDb();
   const values = {
     ownerId: user.id,

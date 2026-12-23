@@ -11,14 +11,15 @@ import { HOUSE_TYPES, STRUCTURES, labelOf } from "@/lib/constants";
 import { Bell, ChevronRight, CloudSun, Info, MessageCircle, Plus, Toolbox, TriangleAlert } from "lucide-react";
 import { Thumb } from "@/components/ui";
 import { TaskRow } from "@/components/TaskRow";
-import { cn, distLabel, imgSrc, nowKST, todayKST } from "@/lib/util";
+import { cn, distLabel, imgSrc, nowKST, roughPos, todayKST } from "@/lib/util";
 
 export default async function HomePage() {
   const { user, home } = await requireHome();
   // 가입 때 위치를 못 찾았으면 한 번 더 찾아 저장 (날씨·이웃 거리용)
   if (home.lat == null) {
-    const pos = await geocode(home.address, `${home.sido} ${home.sigungu}`, home.village);
-    if (pos) {
+    const found = await geocode(home.address, `${home.sido} ${home.sigungu}`, home.village);
+    if (found) {
+      const pos = roughPos(found);
       const db0 = await getDb();
       await db0.update(schema.homes).set(pos).where(eq(schema.homes.id, home.id));
       Object.assign(home, pos);

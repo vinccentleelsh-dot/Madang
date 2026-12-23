@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireMember } from "@/lib/complex";
 import { Badge, Empty, Header } from "@/components/ui";
-import { cn, shortDate } from "@/lib/util";
+import { cn, hasText, shortDate } from "@/lib/util";
 import { Megaphone } from "lucide-react";
 import { SearchField } from "@/components/SearchField";
 
@@ -12,7 +12,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
   const { q = "" } = await searchParams;
   const db = await getDb();
   const audience = member.resident ? ["all", "residents"] : ["all"];
-  const list = await db
+  const rows = await db
     .select({
       n: schema.complexNotices,
       read: sql<boolean>`exists(select 1 from ${schema.complexNoticeReads} r where r.notice_id = ${schema.complexNotices.id} and r.user_id = ${user.id})`,
@@ -21,10 +21,10 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
     .where(and(
       eq(schema.complexNotices.complexId, complex.id),
       inArray(schema.complexNotices.audience, audience),
-      q ? sql`(${schema.complexNotices.title} ilike ${"%" + q + "%"} or ${schema.complexNotices.body} ilike ${"%" + q + "%"})` : undefined,
     ))
     .orderBy(desc(schema.complexNotices.pinned), sql`coalesce(${schema.complexNotices.sourceDate}::timestamptz, ${schema.complexNotices.createdAt}) desc`)
-    .limit(200);
+    .limit(1000);
+  const list = (q ? rows.filter(({ n }) => hasText(q, n.title, n.body)) : rows).slice(0, 200);
   return (
     <>
       <Header title="공지" back="/complex" right={officer ? <Link href="/complex/notices/new" className="btn-sm">공지 쓰기</Link> : undefined} />

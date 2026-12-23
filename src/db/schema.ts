@@ -12,14 +12,32 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { Building } from "../lib/register";
+import { seal, sealBytes, unseal, unsealBytes } from "../lib/seal";
 
-const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
-  dataType() {
-    return "bytea";
-  },
-  fromDriver(value) {
-    return Buffer.isBuffer(value) ? value : Buffer.from(value);
-  },
+// ── 열쇠로 잠가 저장하는 칸 ─────────────────────────────────
+// 코드에서는 평문으로 다루고, DB에는 잠긴 글자가 들어갑니다 (src/lib/seal.ts).
+// 잠긴 칸은 SQL의 eq·ilike·정렬·합계에 쓸 수 없습니다. 읽어 온 뒤 JS에서 비교하세요.
+// 본인·단지 안에서만 보는 글, 금액, 주소, 사진에 씁니다. 칸을 더하면 src/lib/lockExisting.ts에도 넣으세요.
+const encText = customType<{ data: string; driverData: string }>({
+  dataType: () => "text",
+  toDriver: (v) => seal(v),
+  fromDriver: (v) => unseal(v),
+});
+const encInt = customType<{ data: number; driverData: string }>({
+  dataType: () => "text",
+  toDriver: (v) => seal(String(v)),
+  fromDriver: (v) => Number(unseal(v)),
+});
+const encJson = <T,>(name: string) =>
+  customType<{ data: T; driverData: string }>({
+    dataType: () => "text",
+    toDriver: (v) => seal(JSON.stringify(v)),
+    fromDriver: (v) => JSON.parse(unseal(v)) as T,
+  })(name);
+const encBytes = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+  dataType: () => "bytea",
+  toDriver: (v) => sealBytes(v),
+  fromDriver: (v) => unsealBytes(Buffer.isBuffer(v) ? v : Buffer.from(v)),
 });
 
 const id = () =>
@@ -31,8 +49,9 @@ const createdAt = () => timestamp("created_at", { withTimezone: true }).defaultN
 // ── 계정 ────────────────────────────────────────────────
 export const users = pgTable("users", {
   id: id(),
-  email: text("email").unique(), // 소셜 가입은 이메일이 없을 수 있음
-  passwordHash: text("password_hash"), // 소셜로만 가입하면 비어 있음
+  email: encText("email").unique(), // 소셜 가입은 이메일이 없을 수 있음. 찾을 때는 lib/userEmail.ts
+  emailKey: text("email_key").unique(), // 잠근 이메일을 찾는 색인 값 (열쇠가 없으면 비어 있음)
+  passwordHash: encText("password_hash"), // 소셜로만 가입하면 비어 있음
   nickname: text("nickname").notNull(),
   createdAt: createdAt(),
 });
@@ -47,7 +66,7 @@ export const oauthAccounts = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     provider: text("provider").notNull(), // google | kakao
     providerUserId: text("provider_user_id").notNull(),
-    email: text("email"),
+    email: encText("email"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -73,10 +92,11 @@ export const homes = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    address: text("address").notNull(), // 도로명 주소 (이웃에게 비공개)
+    address: encText("address").notNull(), // 도로명 주소 (이웃에게 비공개)
     sido: text("sido").notNull().default(""),
     sigungu: text("sigungu").notNull().default(""),
     village: text("village").notNull().default(""), // 법정동/리 이름 (공개)
+    // 좌표는 약 1km 단위로만 (lib/util.ts roughPos). 정확한 위치는 잠근 주소에만 있습니다.
     lat: doublePrecision("lat"),
     lng: doublePrecision("lng"),
     houseType: text("house_type").notNull(), // detached | rural | townhouse | hanok
@@ -84,7 +104,7 @@ export const homes = pgTable(
     builtYear: integer("built_year"),
     areaM2: doublePrecision("area_m2"),
     heating: text("heating"),
-    building: jsonb("building").$type<Building>(), // 건축물대장에서 옮긴 값 (소유자 정보는 저장하지 않음)
+    building: encJson<Building>("building"), // 건축물대장에서 옮긴 값 (소유자 정보는 저장하지 않음)
     complexName: text("complex_name"), // 단지 이름 (단지 모드)
     complexCode: text("complex_code"), // 단지 초대 코드
     createdAt: createdAt(),
@@ -98,7 +118,7 @@ export const images = pgTable("images", {
   // 탈퇴해도 단지 자료·영수증에 쓰인 사진은 남기므로 비울 수 있음 (나머지는 탈퇴 때 지움)
   userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
   mime: text("mime").notNull(),
-  data: bytea("data").notNull(),
+  data: encBytes("data").notNull(),
   createdAt: createdAt(),
 });
 
@@ -138,10 +158,10 @@ export const products = pgTable(
     place: text("place"),
     shop: text("shop"),
     url: text("url"),
-    price: integer("price"),
+    price: encInt("price"),
     qty: text("qty"),
     purchasedAt: date("purchased_at"),
-    memo: text("memo"),
+    memo: encText("memo"),
     barcode: text("barcode"),
     imageUrl: text("image_url"), // 쇼핑몰 이미지 등 외부 URL
     imageIds: jsonb("image_ids").$type<string[]>().notNull().default([]),
@@ -168,7 +188,7 @@ export const timeline = pgTable(
       .references(() => homes.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(), // purchase | repair | construction | garden | task | note
     title: text("title").notNull(),
-    detail: text("detail"),
+    detail: encText("detail"),
     refId: text("ref_id"),
     date: date("date").notNull(),
     createdAt: createdAt(),
@@ -197,7 +217,7 @@ export const customTasks = pgTable("custom_tasks", {
     .notNull()
     .references(() => homes.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
-  note: text("note"),
+  note: encText("note"),
   dueDate: date("due_date").notNull(),
   createdAt: createdAt(),
 });
@@ -211,7 +231,7 @@ export const checkDone = pgTable(
       .references(() => homes.id, { onDelete: "cascade" }),
     itemKey: text("item_key").notNull(), // <season>-<year>:<item>
     ok: boolean("ok").notNull().default(true),
-    note: text("note"),
+    note: encText("note"),
     doneAt: timestamp("done_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [uniqueIndex("check_done_uniq").on(t.homeId, t.itemKey)],
@@ -226,7 +246,7 @@ export const plants = pgTable("plants", {
   name: text("name").notNull(),
   speciesKey: text("species_key"),
   location: text("location"),
-  memo: text("memo"),
+  memo: encText("memo"),
   imageId: text("image_id"),
   createdAt: createdAt(),
 });
@@ -240,7 +260,7 @@ export const gardenSpots = pgTable(
       .notNull()
       .references(() => homes.id, { onDelete: "cascade" }),
     name: text("name").notNull(), // 예: 앞마당, 단풍나무 앞
-    memo: text("memo"), // 찍는 자리 설명 (예: 현관 계단 두 번째 칸에서)
+    memo: encText("memo"), // 찍는 자리 설명 (예: 현관 계단 두 번째 칸에서)
     createdAt: createdAt(),
   },
   (t) => [index("garden_spots_home_idx").on(t.homeId)],
@@ -258,7 +278,7 @@ export const gardenPhotos = pgTable(
       .references(() => homes.id, { onDelete: "cascade" }),
     imageId: text("image_id").notNull(),
     takenOn: date("taken_on").notNull(),
-    memo: text("memo"),
+    memo: encText("memo"),
     createdAt: createdAt(),
   },
   (t) => [index("garden_photos_spot_idx").on(t.spotId, t.takenOn), index("garden_photos_home_idx").on(t.homeId)],
@@ -353,7 +373,7 @@ export const rentals = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     startDate: date("start_date").notNull(),
     endDate: date("end_date").notNull(),
-    message: text("message"),
+    message: encText("message"),
     // requested → accepted → active(건네받음) → returned(반납 사진) → completed(주인 확인)
     // declined | cancelled
     status: text("status").notNull().default("requested"),
@@ -382,7 +402,7 @@ export const rentalMessages = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    body: text("body").notNull(),
+    body: encText("body").notNull(),
     createdAt: createdAt(),
   },
   (t) => [index("rental_messages_idx").on(t.rentalId)],
@@ -391,13 +411,14 @@ export const rentalMessages = pgTable(
 // ── 기사님용 집 정보 카드 ────────────────────────────────
 export const shareCards = pgTable("share_cards", {
   id: id(),
-  token: text("token").notNull().unique(),
+  token: encText("token").notNull().unique(), // 찾을 때는 tokenHash로
+  tokenHash: text("token_hash").unique(),
   homeId: text("home_id")
     .notNull()
     .references(() => homes.id, { onDelete: "cascade" }),
   productIds: jsonb("product_ids").$type<string[]>().notNull().default([]),
   showAddress: boolean("show_address").notNull().default(false),
-  note: text("note"),
+  note: encText("note"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: createdAt(),
 });
@@ -411,7 +432,7 @@ export const notifications = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(),
-    title: text("title").notNull(),
+    title: encText("title").notNull(),
     href: text("href"),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: createdAt(),
@@ -437,8 +458,8 @@ export const complexes = pgTable("complexes", {
       { key: "residents", name: "입주민 관리비" },
       { key: "union", name: "조합 관리비" },
     ]),
-  feeGuide: text("fee_guide"), // 관리비 납부 안내 (무엇을 언제 얼마)
-  accounts: jsonb("accounts").$type<ComplexAccount[]>().notNull().default([]),
+  feeGuide: encText("fee_guide"), // 관리비 납부 안내 (무엇을 언제 얼마)
+  accounts: encJson<ComplexAccount[]>("accounts").notNull().$defaultFn(() => []),
   createdAt: createdAt(),
 });
 
@@ -451,12 +472,12 @@ export const complexUnits = pgTable(
       .notNull()
       .references(() => complexes.id, { onDelete: "cascade" }),
     lotNo: text("lot_no").notNull().default(""), // 필지 번호 (예: 33)
-    jibun: text("jibun").notNull().default(""), // 지번 (예: 499-15)
-    road: text("road").notNull().default(""), // 도로명 (예: 밀마루2길 6)
+    jibun: encText("jibun").notNull().default(""), // 지번 (예: 499-15)
+    road: encText("road").notNull().default(""), // 도로명 (예: 밀마루2길 6)
     alias: text("alias").notNull().default(""), // 별명 (예: 초록이네)
     occupied: boolean("occupied").notNull().default(true),
     contactKnown: boolean("contact_known").notNull().default(true),
-    memo: text("memo"),
+    memo: encText("memo"),
     createdAt: createdAt(),
   },
   (t) => [index("complex_units_idx").on(t.complexId)],
@@ -480,7 +501,7 @@ export const complexMembers = pgTable(
     title: text("title"), // 회장 · 총무 · 시설관리인 등
     resident: boolean("resident").notNull().default(true), // false = 미입주 필지 소유자
     status: text("status").notNull().default("pending"), // pending | approved
-    note: text("note"), // 가입 요청 때 남긴 말 (번지 등)
+    note: encText("note"), // 가입 요청 때 남긴 말 (번지 등)
     createdAt: createdAt(),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
   },
@@ -496,11 +517,12 @@ export const complexNotices = pgTable(
       .references(() => complexes.id, { onDelete: "cascade" }),
     authorId: text("author_id").references(() => users.id, { onDelete: "set null" }),
     title: text("title").notNull(),
-    body: text("body").notNull(),
+    body: encText("body").notNull(),
     audience: text("audience").notNull().default("all"), // all | residents
     pinned: boolean("pinned").notNull().default(false),
     forNewcomers: boolean("for_newcomers").notNull().default(false), // 새로 온 세대가 꼭 읽을 공지
-    shareToken: text("share_token").unique(), // 단톡방 공유 링크 (로그인 없이 이 공지만)
+    shareToken: encText("share_token").unique(), // 단톡방 공유 링크 (로그인 없이 이 공지만). 찾을 때는 shareTokenHash로
+    shareTokenHash: text("share_token_hash").unique(),
     sourceDate: date("source_date"), // 카톡에서 가져온 경우 원래 날짜
     createdAt: createdAt(),
   },
@@ -531,8 +553,8 @@ export const complexItems = pgTable(
       .references(() => complexes.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(), // wiki | vendor | equipment | doc | todo
     title: text("title").notNull(),
-    body: text("body").notNull().default(""),
-    fields: jsonb("fields").$type<Record<string, string>>().notNull().default({}),
+    body: encText("body").notNull().default(""),
+    fields: encJson<Record<string, string>>("fields").notNull().$defaultFn(() => ({})),
     status: text("status"), // todo: open|done · doc: have|missing|elsewhere|outdated · equipment: in|out
     dueDate: date("due_date"),
     imageIds: jsonb("image_ids").$type<string[]>().notNull().default([]),
@@ -555,7 +577,7 @@ export const complexAgendas = pgTable(
       .references(() => complexes.id, { onDelete: "cascade" }),
     authorId: text("author_id").references(() => users.id, { onDelete: "set null" }),
     title: text("title").notNull(),
-    body: text("body").notNull().default(""),
+    body: encText("body").notNull().default(""),
     stage: text("stage").notNull().default("proposed"), // proposed | quotes | voting | decided | doing | done | rejected
     fundKey: text("fund_key"), // 어느 돈에서 쓰는지
     payers: text("payers").notNull().default("households"), // households(입주 세대) | lots(전체 필지)
@@ -623,7 +645,7 @@ export const complexLedger = pgTable(
     kind: text("kind").notNull(), // in | out
     amount: integer("amount").notNull(),
     title: text("title").notNull(),
-    memo: text("memo"),
+    memo: encText("memo"),
     imageIds: jsonb("image_ids").$type<string[]>().notNull().default([]), // 영수증
     agendaId: text("agenda_id").references(() => complexAgendas.id, { onDelete: "set null" }),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -646,7 +668,7 @@ export const complexDues = pgTable(
     year: integer("year").notNull(),
     amount: integer("amount"),
     paidAt: date("paid_at"),
-    memo: text("memo"),
+    memo: encText("memo"),
   },
   (t) => [uniqueIndex("complex_dues_uniq").on(t.unitId, t.year)],
 );
@@ -660,9 +682,8 @@ export const complexImports = pgTable("complex_imports", {
   userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
   label: text("label").notNull().default(""),
   stats: jsonb("stats").$type<Record<string, string | number>>().notNull().default({}),
-  candidates: jsonb("candidates")
-    .$type<{ key: string; kind: string; title: string; body: string; date: string; amount?: number; due?: string; masked?: boolean; fields?: Record<string, string>; itemStatus?: string; status: "new" | "added" | "skipped" }[]>()
+  candidates: encJson<{ key: string; kind: string; title: string; body: string; date: string; amount?: number; due?: string; masked?: boolean; fields?: Record<string, string>; itemStatus?: string; status: "new" | "added" | "skipped" }[]>("candidates")
     .notNull()
-    .default([]),
+    .$defaultFn(() => []),
   createdAt: createdAt(),
 });

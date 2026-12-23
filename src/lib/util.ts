@@ -11,6 +11,12 @@ export function nowKST() {
   return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() };
 }
 
+/** 검색어가 칸들 중 하나에 들어 있는지. 잠근 칸은 SQL로 찾을 수 없어 읽어 온 뒤 거릅니다. */
+export function hasText(q: string, ...cols: (string | null | undefined)[]) {
+  const s = q.trim().toLowerCase();
+  return cols.some((c) => c?.toLowerCase().includes(s));
+}
+
 export function won(n: number | null | undefined) {
   if (n == null) return "";
   return n.toLocaleString("ko-KR") + "원";
@@ -45,10 +51,16 @@ export function distanceKm(a: { lat: number | null; lng: number | null }, b: { l
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
+/** 저장할 좌표를 약 1km 단위로 줄입니다. 날씨와 이웃 범위에는 충분하고, 집 위치는 드러나지 않습니다. */
+export function roughPos<T extends { lat: number; lng: number }>(p: T): { lat: number; lng: number } {
+  const r = (n: number) => Math.round(n * 100) / 100;
+  return { lat: r(p.lat), lng: r(p.lng) };
+}
+
 export function distLabel(km: number | null) {
   if (km == null) return "같은 동네";
-  if (km < 1) return `약 ${Math.max(100, Math.round((km * 1000) / 100) * 100)}m`;
-  return `약 ${km.toFixed(1)}km`;
+  if (km < 1) return "1km 안"; // 좌표를 약 1km 단위로만 저장해서 더 자세히는 알 수 없음
+  return `약 ${Math.round(km)}km`;
 }
 
 export function imgSrc(id: string | null | undefined) {
