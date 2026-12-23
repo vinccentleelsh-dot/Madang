@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
+import { errorText } from "@/lib/errorText";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
@@ -11,7 +13,36 @@ import { leaveComplex } from "./actions";
 import { CreateForm, JoinForm } from "./JoinForms";
 import { BookOpen, ChevronRight, Download, Hammer, Hourglass, MapPinned, Megaphone, Phone, Pin, Settings, ShieldCheck, Users, Vote, Wallet } from "lucide-react";
 
+/**
+ * 단지 첫 화면. 불러오다 오류가 나면 빈 화면 대신 무엇이 잘못됐는지 보여 줍니다.
+ * (실서비스 기록을 볼 수 없어, 사용자가 화면에 나온 문구를 알려 주면 원인을 찾을 수 있게)
+ */
 export default async function ComplexPage() {
+  try {
+    return await ComplexHome();
+  } catch (e) {
+    unstable_rethrow(e); // 로그인·온보딩으로 보내는 redirect는 그대로
+    console.error("[complex] 단지 화면 오류", e);
+    return <LoadError error={e} />;
+  }
+}
+
+function LoadError({ error }: { error: unknown }) {
+  return (
+    <>
+      <Header title="우리 단지" />
+      <main className="reveal space-y-4 p-4">
+        <div className="card space-y-2 p-5">
+          <p className="font-bold">단지 화면을 불러오지 못했어요</p>
+          <p className="text-[14px] text-mute">아래 문구를 캡처해서 알려 주시면 바로 고칠게요.</p>
+          <pre className="whitespace-pre-wrap break-all rounded-xl bg-black/5 p-3 text-[12px] leading-relaxed">{errorText(error)}</pre>
+        </div>
+      </main>
+    </>
+  );
+}
+
+async function ComplexHome() {
   const { user } = await requireHome();
   const m = await getMembership(user.id);
 
