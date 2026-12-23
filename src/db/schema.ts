@@ -11,6 +11,7 @@ import {
   index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { Building } from "../lib/register";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
   dataType() {
@@ -83,6 +84,7 @@ export const homes = pgTable(
     builtYear: integer("built_year"),
     areaM2: doublePrecision("area_m2"),
     heating: text("heating"),
+    building: jsonb("building").$type<Building>(), // 건축물대장에서 옮긴 값 (소유자 정보는 저장하지 않음)
     complexName: text("complex_name"), // 단지 이름 (단지 모드)
     complexCode: text("complex_code"), // 단지 초대 코드
     createdAt: createdAt(),

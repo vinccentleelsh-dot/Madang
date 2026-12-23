@@ -5,6 +5,7 @@ import { Header } from "@/components/ui";
 export const metadata: Metadata = { title: "개인정보처리방침 · 마당" };
 
 const EFFECTIVE = "2026년 12월 17일";
+const UPDATED = "2026년 12월 23일"; // 건축물대장 AI 읽기
 
 export default async function PrivacyPage() {
   await connection(); // 문의 이메일을 Vercel 환경 변수에서 요청 때 읽음
@@ -34,6 +35,10 @@ export default async function PrivacyPage() {
               <b>집 등록</b>: 집 주소, 주소로 계산한 위치(위도·경도), 동네 이름, 집 형태·구조·준공연도·면적·난방 방식
             </li>
             <li>
+              <b>건축물대장을 올릴 때(선택)</b>: 대장에서 읽은 건물 정보(면적·구조·지붕·층별 용도·사용승인일·변동사항 등). 올린 파일은
+              저장하지 않고, 소유자 이름·주민등록번호·주소는 추출하거나 저장하지 않습니다.
+            </li>
+            <li>
               <b>이용하면서 직접 남기는 정보</b>: 제품·자재 기록, 사진, 할 일, 정원 기록, 이웃 글·댓글, 공구 나눔 요청과 대화, 단지
               가입 정보(세대 위치, 역할)와 단지 공지·안건·장부에 남긴 내용
             </li>
@@ -44,7 +49,7 @@ export default async function PrivacyPage() {
           <p className="mt-2 text-[14px] text-mute">
             카카오톡 대화 가져오기는 대화 파일을 이용자의 브라우저 안에서만 읽습니다. 대화 원문은 서버로 보내거나 저장하지 않고,
             비밀번호·계좌·전화번호·이름을 가린 정리 결과 중 이용자가 고른 것만 저장합니다.
-            엑셀 표로 제품을 등록할 때도 파일은 브라우저 안에서만 읽고, 이용자가 고른 제품만 저장합니다.
+            엑셀 표로 제품을 등록할 때 파일은 브라우저 안에서 열고, 이용자가 고른 제품만 저장합니다. 서비스 양식과 모양이 다른 표를 AI로 읽을 때는 표의 내용이 Anthropic으로 전달되며, 서비스에는 표 원본을 저장하지 않습니다.
           </p>
         </Section>
 
@@ -89,11 +94,17 @@ export default async function PrivacyPage() {
               <Row who="Supabase Inc." what="데이터베이스 보관 (서울 리전)" />
               <Row who="카카오" what="카카오 로그인, 주소 검색, 주소 → 좌표 변환, 집 정보 링크를 카카오톡으로 보내기(버튼을 누를 때만)" />
               <Row who="Google LLC" what="구글 로그인" />
+              <Row who="Anthropic, PBC" what="이용자가 AI 읽기를 고른 파일의 내용 읽기 (건축물대장 사진·PDF, AI로 읽는 엑셀 표의 내용)" />
               <Row who="기상청, Open-Meteo" what="날씨 조회 (대략적인 위치만 전달)" />
             </tbody>
           </table>
           <p className="mt-2 text-[14px] text-mute">
             Vercel과 Supabase는 해외 법인으로, 서비스 운영에 필요한 범위에서 위 정보를 처리합니다.
+          </p>
+          <p className="mt-2 text-[14px] text-mute">
+            Anthropic은 미국 법인입니다. 이용자가 파일을 올려 읽기를 누를 때에만 그 내용이 암호화된 통신으로 미국에 전송되며, 내용을 읽는
+            데만 쓰입니다. 전송된 내용은 Anthropic의 정책에 따라 보통 30일 안에 삭제됩니다(법령이나 이용 정책 위반 확인에 필요하면 더 보관될 수
+            있습니다). 원하지 않으면 파일을 올리지 않고 직접 입력할 수 있습니다.
           </p>
         </Section>
 
@@ -130,7 +141,7 @@ export default async function PrivacyPage() {
 
         <Section title="9. 바뀌는 경우">
           <p>이 방침이 바뀌면 시행 7일 전부터 서비스 안에서 알립니다.</p>
-          <p className="mt-2 text-mute">시행일: {EFFECTIVE}</p>
+          <p className="mt-2 text-mute">시행일: {EFFECTIVE} · 고친 날: {UPDATED}</p>
         </Section>
       </main>
     </div>

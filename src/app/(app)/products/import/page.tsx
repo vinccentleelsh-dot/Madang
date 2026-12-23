@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { count, desc, eq, isNotNull, and, max } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { aiEnabled } from "@/lib/ai";
 import { requireHome } from "@/lib/auth";
 import { Header, Notice } from "@/components/ui";
 import { shortDate } from "@/lib/util";
@@ -30,7 +31,7 @@ export default async function ImportProductsPage({ searchParams }: { searchParam
       <Header title="엑셀로 한꺼번에 등록" back="/products" />
       <main className="reveal space-y-5 p-4">
         {undone && <Notice>등록한 제품을 모두 지웠어요. 표를 고쳐서 다시 올릴 수 있어요.</Notice>}
-        <ImportProducts existing={[...new Set(mine.map(sameKey))]} />
+        <ImportProducts existing={[...new Set(mine.map(sameKey))]} ai={aiEnabled()} />
         {past.length > 0 && (
           <section className="space-y-2">
             <h3 className="section-title">지난번에 등록한 묶음</h3>

@@ -7,7 +7,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { HEATING, TIMELINE_KINDS } from "@/lib/constants";
-import { optInt, optStr, str, todayKST } from "@/lib/util";
+import { optInt, optNum, optStr, str, todayKST } from "@/lib/util";
 
 export async function saveDetails(fd: FormData) {
   const { home } = await requireHome();
@@ -17,7 +17,7 @@ export async function saveDetails(fd: FormData) {
     .update(schema.homes)
     .set({
       builtYear: optInt(fd, "builtYear"),
-      areaM2: optInt(fd, "areaM2"),
+      areaM2: optNum(fd, "areaM2"),
       heating: HEATING.some((h) => h.value === heating) ? heating : null,
     })
     .where(eq(schema.homes.id, home.id));

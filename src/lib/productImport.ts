@@ -157,9 +157,9 @@ export function parseDate(s: string): string | null {
   return date.toISOString().slice(0, 10);
 }
 
-const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+export const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 const cut = (s: string, n: number) => squash(s).slice(0, n) || null;
-const bare = (s: string) => s.replace(/\s/g, "").toLowerCase();
+export const bare = (s: string) => s.replace(/\s/g, "").toLowerCase();
 
 /** '변기' + '플랫 비데일체형' → '변기 플랫 비데일체형'. 한쪽이 이미 들어 있으면 겹쳐 쓰지 않아요. */
 export function joinName(kind: string, name: string) {
@@ -169,11 +169,32 @@ export function joinName(kind: string, name: string) {
   return `${kind} ${name}`;
 }
 
-export function buildItems(plan: SheetPlan, unit: PriceUnit, sheetKey: string): ImportItem[] {
+/** 표에서 읽은 한 줄. 금액은 표에 적힌 숫자 그대로이고, 원으로 바꾸는 것은 finishItem이 합니다. */
+export type RawProduct = {
+  place?: string;
+  kind?: string;
+  name?: string;
+  brand?: string;
+  model?: string;
+  spec?: string;
+  /** 앱 분류 값이나, 표에 적힌 분류 이름 */
+  category?: string;
+  shop?: string;
+  qty?: string;
+  unitPrice?: number | null;
+  price?: number | null;
+  /** 그 칸에 단위가 따로 적힌 경우. 없으면 표 전체 단위를 따릅니다 */
+  unit?: PriceUnit;
+  purchasedAt?: string;
+  url?: string;
+  memo?: string;
+};
+
+/** 칸을 알아본 표에서 제품 줄만 뽑습니다. */
+export function rawProducts(plan: SheetPlan): RawProduct[] {
   const { map, rows, headerRow } = plan;
   const body = rows.slice(headerRow + 1);
   const at = (row: string[], f: ImportField) => (map[f] == null ? "" : (row[map[f]] ?? ""));
-  const times = PRICE_UNITS.find((u) => u.value === unit)!.times;
 
   // 공간을 첫 줄에만 적고 아래를 비워 둔 표는 위 값을 이어 씁니다.
   const named = body.filter((r) => at(r, "name") || at(r, "kind"));
@@ -181,52 +202,80 @@ export function buildItems(plan: SheetPlan, unit: PriceUnit, sheetKey: string): 
   const carry = placed > 0 && placed < named.length * 0.6;
   let lastPlace = "";
 
+  const out: RawProduct[] = [];
+  for (const row of body) {
+    const place = squash(at(row, "place"));
+    if (place) lastPlace = place;
+    const kind = squash(at(row, "kind"));
+    const name = squash(at(row, "name"));
+    if (!kind && !name) continue;
+    if ([kind, name, place].some((x) => TOTAL_ROW.test(x))) continue;
+    // 표 중간에 제목 줄이 다시 나오는 경우
+    if ((map.name == null || at(row, "name") === plan.headers[map.name]) && (map.kind == null || at(row, "kind") === plan.headers[map.kind])) continue;
+    out.push({
+      place: place || (carry ? lastPlace : ""),
+      kind,
+      name,
+      brand: at(row, "brand"),
+      model: at(row, "model"),
+      spec: at(row, "spec"),
+      category: at(row, "category") || plan.name,
+      shop: at(row, "shop"),
+      qty: at(row, "qty"),
+      unitPrice: toNumber(at(row, "unitPrice")),
+      price: toNumber(at(row, "price")),
+      purchasedAt: at(row, "purchasedAt"),
+      url: at(row, "url"),
+      memo: at(row, "memo"),
+    });
+  }
+  return out;
+}
+
+export function finishItem(raw: RawProduct, unit: PriceUnit, key: string): ImportItem {
+  const times = unit === "none" ? 0 : PRICE_UNITS.find((u) => u.value === (raw.unit ?? unit))!.times;
   const money = (n: number | null) => {
     if (n == null || !times) return null;
     const v = Math.round(n * times);
     return v > 0 && v <= MAX_PRICE ? v : null;
   };
+  const qty = toNumber(raw.qty ?? "");
+  const each = raw.unitPrice ?? null;
+  const total = raw.price || (each != null ? each * (qty || 1) : null);
+  // 단가가 반올림된 표도 있어서, 합계와 맞을 때만 메모에 남겨요
+  const exact = each != null && total != null && Math.abs(each * (qty || 1) - total) <= Math.abs(total) * 0.01;
+  const eachWon = exact ? money(each) : null;
+  const name = joinName(squash(raw.kind ?? ""), squash(raw.name ?? "")).slice(0, 200);
+  const url = raw.url?.trim() ?? "";
+  const memo = [raw.memo?.trim(), eachWon && qty != null && qty !== 1 ? `단가 ${eachWon.toLocaleString("ko-KR")}원` : ""].filter(Boolean).join("\n");
+  return {
+    key,
+    name,
+    place: cut(raw.place ?? "", 60),
+    category: categoryFromLabel(raw.category ?? "", name),
+    brand: cut(raw.brand ?? "", 100),
+    model: cut(raw.model ?? "", 100),
+    spec: cut(raw.spec ?? "", 200),
+    shop: cut(raw.shop ?? "", 100),
+    qty: cut(raw.qty ?? "", 50),
+    price: money(total),
+    purchasedAt: parseDate(raw.purchasedAt ?? ""),
+    url: /^https?:\/\/\S+$/.test(url) && url.length <= 2000 ? url : null,
+    memo: memo.slice(0, 2000) || null,
+  };
+}
 
-  const items: ImportItem[] = [];
-  body.forEach((row, i) => {
-    const place = squash(at(row, "place"));
-    if (place) lastPlace = place;
-    const kind = squash(at(row, "kind"));
-    const product = squash(at(row, "name"));
-    if (!kind && !product) return;
-    if ([kind, product, place].some((x) => TOTAL_ROW.test(x))) return;
-    // 표 중간에 제목 줄이 다시 나오는 경우
-    if ((map.name == null || at(row, "name") === plan.headers[map.name]) && (map.kind == null || at(row, "kind") === plan.headers[map.kind])) return;
+export function buildItems(plan: SheetPlan, unit: PriceUnit, sheetKey: string): ImportItem[] {
+  return rawProducts(plan).map((raw, i) => finishItem(raw, unit, `${sheetKey}:${i}`));
+}
 
-    const qty = toNumber(at(row, "qty"));
-    const each = toNumber(at(row, "unitPrice"));
-    const total = toNumber(at(row, "price")) || (each != null ? each * (qty || 1) : null);
-    // 단가가 반올림된 표도 있어서, 합계와 맞을 때만 메모에 남겨요
-    const exact = each != null && total != null && Math.abs(each * (qty || 1) - total) <= Math.abs(total) * 0.01;
-    const eachWon = exact ? money(each) : null;
-    const name = joinName(kind, product).slice(0, 200);
-    const url = at(row, "url");
-    const memo = [
-      at(row, "memo").trim(),
-      eachWon && qty != null && qty !== 1 ? `단가 ${eachWon.toLocaleString("ko-KR")}원` : "",
-    ].filter(Boolean).join("\n");
-    items.push({
-      key: `${sheetKey}:${i}`,
-      name,
-      place: cut(place || (carry ? lastPlace : ""), 60),
-      category: categoryFromLabel(map.category != null && at(row, "category") ? at(row, "category") : plan.name, name),
-      brand: cut(at(row, "brand"), 100),
-      model: cut(at(row, "model"), 100),
-      spec: cut(at(row, "spec"), 200),
-      shop: cut(at(row, "shop"), 100),
-      qty: cut(at(row, "qty"), 50),
-      price: money(total),
-      purchasedAt: parseDate(at(row, "purchasedAt")),
-      url: /^https?:\/\/\S+$/.test(url) && url.length <= 2000 ? url : null,
-      memo: memo.slice(0, 2000) || null,
-    });
-  });
-  return items;
+/** 규칙만으로 충분히 읽히는 표인지. 공간과 제품 칸을 알아봤고, 채워진 줄의 절반 넘게 제품으로 읽혀야 합니다. */
+export function readsWell(plans: SheetPlan[]): boolean {
+  const on = defaultSheets(plans).map((i) => plans[i]).filter((p) => p.recognized && p.map.place != null);
+  if (on.length === 0) return false;
+  const filled = on.reduce((n, p) => n + p.rows.slice(p.headerRow + 1).filter((r) => r.some(Boolean)).length, 0);
+  // 양식을 아직 채우지 않은 경우도 규칙대로 안내합니다.
+  return on.reduce((n, p) => n + rawProducts(p).length, 0) >= filled * 0.5;
 }
 
 /** 이미 기록한 제품인지 볼 때 쓰는 값 */
