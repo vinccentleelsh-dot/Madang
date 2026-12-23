@@ -3,6 +3,7 @@ import { and, eq, gt, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Home } from "./auth";
 import { cardMessage } from "./kakaoMessage";
+import { byToken } from "./linkToken";
 import { shortDate, siteBase } from "./util";
 
 /** 아직 열려 있는 내 집 카드와, 카카오톡으로 보낼 글·주소 */
@@ -11,7 +12,7 @@ export async function openCard(home: Home, token: string) {
   const [card] = await db
     .select()
     .from(schema.shareCards)
-    .where(and(eq(schema.shareCards.token, token), eq(schema.shareCards.homeId, home.id), gt(schema.shareCards.expiresAt, new Date())))
+    .where(and(byToken(schema.shareCards.tokenHash, schema.shareCards.token, token), eq(schema.shareCards.homeId, home.id), gt(schema.shareCards.expiresAt, new Date())))
     .limit(1);
   if (!card) return null;
   const products = card.productIds.length

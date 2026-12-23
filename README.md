@@ -32,6 +32,8 @@ npm run dev        # http://localhost:3000
 
 | 이름 | 필요 | 설명 |
 | --- | --- | --- |
+| `DATA_KEY` | 배포 시 | 주소·가격·메모·이메일·사진 등을 잠그는 열쇠. `/key`에서 만듦. 잃으면 되살릴 수 없음 (`src/lib/seal.ts`) |
+| `DATA_KEY_SAVED` | 선택 | `yes`면 `POST /api/lock-existing`으로 예전 평문 기록을 잠글 수 있음 |
 | `DATABASE_URL` | 배포 시 | PostgreSQL 연결 문자열 (Supabase, Neon 등) |
 | `KMA_SERVICE_KEY` | 선택 | 공공데이터포털 기상청 단기예보 서비스 키. 없으면 Open-Meteo 사용 |
 | `KAKAO_REST_KEY` | 선택 | 카카오 로컬 API. 주소 → 정확한 좌표(이웃 거리 계산). 없으면 지명 검색 대략값 |

@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
+import { tokenHash } from "@/lib/seal";
 import { requireHome } from "@/lib/auth";
 import { ITEM_FIELDS, ITEM_KINDS, type ItemKind, getMembership, notifyMembers, requireMember, requireOfficer, syncHomeComplex } from "@/lib/complex";
 import { CANDIDATE_KINDS, type Candidate } from "@/lib/kakaoImport";
@@ -219,7 +220,8 @@ export async function toggleNoticeShare(id: string) {
   const db = await getDb();
   const [n] = await db.select().from(schema.complexNotices).where(and(eq(schema.complexNotices.id, id), eq(schema.complexNotices.complexId, complex.id))).limit(1);
   if (!n) return;
-  await db.update(schema.complexNotices).set({ shareToken: n.shareToken ? null : randomBytes(12).toString("base64url") }).where(eq(schema.complexNotices.id, id));
+  const token = n.shareToken ? null : randomBytes(12).toString("base64url");
+  await db.update(schema.complexNotices).set({ shareToken: token, shareTokenHash: token && tokenHash(token) }).where(eq(schema.complexNotices.id, id));
   revalidatePath(`/complex/notices/${id}`);
 }
 

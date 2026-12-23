@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { byToken } from "@/lib/linkToken";
 import { shortDate } from "@/lib/util";
 import { Megaphone } from "lucide-react";
 
@@ -15,7 +16,7 @@ export default async function SharedNotice({ params }: { params: Promise<{ token
     .select({ n: schema.complexNotices, name: schema.complexes.name })
     .from(schema.complexNotices)
     .innerJoin(schema.complexes, eq(schema.complexes.id, schema.complexNotices.complexId))
-    .where(eq(schema.complexNotices.shareToken, token))
+    .where(byToken(schema.complexNotices.shareTokenHash, schema.complexNotices.shareToken, token))
     .limit(1);
   if (!row) notFound();
   const { n, name } = row;
