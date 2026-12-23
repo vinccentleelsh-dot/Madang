@@ -12,6 +12,7 @@ export default async function DeleteAccountPage() {
   const gone: [string, number | null][] = [
     ["내 집 정보와 집 기록 타임라인, 할 일·점검 기록", null],
     ["구매 제품·자재 기록", c.products],
+    ["집 도면", c.drawings],
     ["정원 사진 기록", c.gardenPhotos],
     ["이웃 게시판 글 (댓글·좋아요 포함)", c.posts],
     ["공구 나눔에 올린 공구와 대여 기록", c.tools],

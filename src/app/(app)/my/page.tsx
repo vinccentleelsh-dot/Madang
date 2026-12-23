@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc, eq, inArray, and, sql } from "drizzle-orm";
+import { count, desc, eq, inArray, isNotNull, and, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { HEATING, HOUSE_TYPES, STRUCTURES, TIMELINE_KINDS, labelOf } from "@/lib/constants";
@@ -8,7 +8,7 @@ import { cn, shortDate } from "@/lib/util";
 import { logout } from "@/app/(auth)/actions";
 import { LOGIN_ERRORS, PROVIDER_LABEL, enabledProviders, isProvider } from "@/lib/oauth";
 import { linkedProviders } from "@/lib/socialAuth";
-import { Building2, ChevronRight, FileText, Wrench } from "lucide-react";
+import { Building2, ChevronRight, DraftingCompass, FileText, Wrench } from "lucide-react";
 import { aiEnabled } from "@/lib/ai";
 import { REGISTER_FIELDS, fieldText } from "@/lib/register";
 
@@ -25,6 +25,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
     .orderBy(sql`${schema.products.purchasedAt} desc nulls last`)
     .limit(6);
   const recent = await db.select().from(schema.timeline).where(eq(schema.timeline.homeId, home.id)).orderBy(desc(schema.timeline.date), desc(schema.timeline.createdAt)).limit(5);
+  const [{ n: drawings }] = await db.select({ n: count() }).from(schema.drawings).where(and(eq(schema.drawings.homeId, home.id), isNotNull(schema.drawings.info)));
   // 비어 있는 칸은 null: 화면에 '적어 두기' 링크로 보여요
   const facts: [string, string | null][] = [
     ["주소", home.address],
@@ -106,6 +107,15 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
               <span className="text-[13px] opacity-80">보일러 모델 · A/S 연락처 · 페인트 색상을 링크 하나로</span>
             </span>
             <ChevronRight size={18} className="shrink-0 opacity-70" aria-hidden />
+          </Link>
+
+          <Link href="/my/drawings" className="card tap flex items-center gap-3.5 p-5">
+            <span className="icon-tile size-11"><DraftingCompass size={21} strokeWidth={1.8} aria-hidden /></span>
+            <span className="flex-1">
+              <span className="block font-bold">우리 집 도면</span>
+              <span className="text-[13px] text-mute">{drawings ? `${drawings}개 보관 중 · 내 암호로만 열려요` : "평면도, 배관도, 전기 도면을 암호로 잠가 보관해요"}</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
           </Link>
         </div>
 

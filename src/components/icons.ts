@@ -2,11 +2,13 @@
 import {
   Apple,
   BookOpen,
+  Blocks,
   Building2,
   Carrot,
   Cherry,
   ClipboardList,
   Coins,
+  DraftingCompass,
   Flame,
   Flower2,
   FolderOpen,
@@ -14,7 +16,10 @@ import {
   HandHelping,
   Hammer,
   House,
+  Layers,
+  LayoutGrid,
   LeafyGreen,
+  MapPinned,
   Phone,
   Pin,
   ShieldAlert,
@@ -58,6 +63,19 @@ export const AREA_ICON: Record<string, LucideIcon> = {
   interior: Sofa,
   roof: House,
   etc: ClipboardList,
+};
+
+/** 도면 종류 (src/lib/drawings.ts) */
+export const DRAWING_ICON: Record<string, LucideIcon> = {
+  set: Layers,
+  plan: LayoutGrid,
+  site: MapPinned,
+  elevation: House,
+  electric: Zap,
+  plumbing: Droplets,
+  structure: Blocks,
+  garden: Sprout,
+  etc: DraftingCompass,
 };
 
 /** 정원 식물 (src/content/plants.ts의 key) */

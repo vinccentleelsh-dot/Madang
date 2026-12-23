@@ -9,8 +9,10 @@ import {
   date,
   customType,
   index,
+  primaryKey,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { WrappedKey } from "../lib/drawingCrypto";
 import type { Building } from "../lib/register";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
@@ -263,6 +265,46 @@ export const gardenPhotos = pgTable(
   },
   (t) => [index("garden_photos_spot_idx").on(t.spotId, t.takenOn), index("garden_photos_home_idx").on(t.homeId)],
 );
+
+// ── 우리 집 도면 ─────────────────────────────────────────
+// DB가 통째로 유출돼도 읽을 수 없게, 파일·이름·메모를 사용자 브라우저에서 잠근 뒤에 받아요 (src/lib/drawingCrypto.ts).
+// 서버가 아는 것은 크기와 올린 날뿐이에요.
+
+/** 집마다 하나인 잠금: 도면 열쇠를 도면 암호와 복구 코드로 각각 감싼 것. 암호·코드 자체는 저장하지 않아요. */
+export const drawingVaults = pgTable("drawing_vaults", {
+  homeId: text("home_id")
+    .primaryKey()
+    .references(() => homes.id, { onDelete: "cascade" }),
+  byPassphrase: jsonb("by_passphrase").$type<WrappedKey>().notNull(),
+  byRecovery: jsonb("by_recovery").$type<WrappedKey>().notNull(),
+  createdAt: createdAt(),
+}).enableRLS();
+
+export const drawings = pgTable(
+  "drawings",
+  {
+    id: id(),
+    homeId: text("home_id")
+      .notNull()
+      .references(() => homes.id, { onDelete: "cascade" }),
+    size: integer("size").notNull(), // 잠그기 전 파일 크기
+    info: text("info"), // 잠근 이름·종류·메모·파일 이름 (base64). 다 올라오기 전에는 비어 있음
+    createdAt: createdAt(),
+  },
+  (t) => [index("drawings_home_idx").on(t.homeId)],
+).enableRLS();
+
+export const drawingParts = pgTable(
+  "drawing_parts",
+  {
+    drawingId: text("drawing_id")
+      .notNull()
+      .references(() => drawings.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    data: bytea("data").notNull(), // 잠근 조각
+  },
+  (t) => [primaryKey({ columns: [t.drawingId, t.n] })],
+).enableRLS();
 
 // ── 커뮤니티 ────────────────────────────────────────────
 export const posts = pgTable(
