@@ -201,7 +201,7 @@ export default async function ComplexPage() {
             <section className="card space-y-3 p-4">
               <h3 className="font-bold">운영진 메뉴</h3>
               <div className="grid grid-cols-2 gap-2 text-[14px]">
-                <Link href="/complex/import" className="btn-soft"><Download size={17} strokeWidth={1.9} aria-hidden />안내·대화 가져오기</Link>
+                <Link href="/complex/import" className="btn-soft"><Download size={17} strokeWidth={1.9} aria-hidden />엑셀·대화 가져오기</Link>
                 <Link href="/complex/notices/new" className="btn-soft"><Megaphone size={17} strokeWidth={1.9} aria-hidden />공지 쓰기</Link>
                 <Link href="/complex/members" className="btn-soft"><Users size={17} strokeWidth={1.9} aria-hidden />회원·역할</Link>
                 <Link href="/complex/settings" className="btn-soft"><Settings size={17} strokeWidth={1.9} aria-hidden />단지 설정</Link>

@@ -130,17 +130,24 @@ export function personNames(messages: ChatMsg[]): string[] {
   return [...names].sort((a, b) => b.length - a.length);
 }
 
-export function maskText(text: string, names: string[] = []): { text: string; masked: boolean } {
+/** 누가 봐도 안 되는 것(비밀번호, 주민등록번호, 계좌번호)만 가립니다. 업체 전화번호는 남겨야 할 때 씁니다. */
+export function maskSecrets(text: string): string {
   let t = text;
   // 비밀번호: '비밀번호 1234*', '비번은 499499#'
   t = t.replace(/(비밀\s?번호|비번|도어락|출입\s?번호)([^\n\d]{0,12})([\d*#]{3,})/g, `$1$2${DOT}`);
   t = t.replace(/(?<![\d-])\d{3,}[#*](?!\d)/g, DOT);
+  // 주민등록번호·외국인등록번호
+  t = t.replace(/(?<!\d)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\s?-\s?[1-8][\d*]{6}(?!\d)/g, "(주민번호 가림)");
+  // 계좌번호: 3333-36-8314735 등 (하이픈 2개 이상, 날짜와 전화번호 제외)
+  return t.replace(/(?<![\d-])\d{2,6}-\d{2,6}-\d{2,7}(-\d{1,3})?(?![\d-])/g, (m) =>
+    /^(19|20)\d{2}-\d{1,2}-\d{1,2}$|^0\d{1,2}-\d{3,4}-\d{4}$/.test(m) ? m : "(계좌번호 가림)",
+  );
+}
+
+export function maskText(text: string, names: string[] = []): { text: string; masked: boolean } {
+  let t = maskSecrets(text);
   // 전화번호
   t = t.replace(/(?<![\d-])0\d{1,2}[- .]?\d{3,4}[- .]?\d{4}(?![\d-])/g, "(전화번호 가림)");
-  // 계좌번호: 3333-36-8314735 등 (하이픈 2개 이상, 날짜 제외)
-  t = t.replace(/(?<![\d-])\d{2,6}-\d{2,6}-\d{2,7}(-\d{1,3})?(?![\d-])/g, (m) =>
-    /^(19|20)\d{2}-\d{1,2}-\d{1,2}$/.test(m) ? m : "(계좌번호 가림)",
-  );
   // 이메일
   t = t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "(이메일 가림)");
   // 사람 이름

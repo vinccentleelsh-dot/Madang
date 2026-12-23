@@ -3,11 +3,13 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { ITEM_FIELDS, ITEM_KINDS, type ItemKind, getMembership, notifyMembers, requireMember, requireOfficer, syncHomeComplex } from "@/lib/complex";
 import { CANDIDATE_KINDS, type Candidate } from "@/lib/kakaoImport";
+import { MAX_SHEET_ROWS, SHEET_KINDS, findUnit, type SheetKind } from "@/lib/complexSheet";
 import { ITEM_STATUSES, cleanFields } from "@/lib/guideFile";
 import { notify } from "@/lib/notify";
 import { optInt, optStr, str, todayKST } from "@/lib/util";
@@ -538,4 +540,147 @@ export async function deleteImport(importId: string) {
   const db = await getDb();
   await db.delete(schema.complexImports).where(and(eq(schema.complexImports.id, importId), eq(schema.complexImports.complexId, complex.id)));
   back("/complex/import");
+}
+
+// ── 엑셀로 한꺼번에 넣기 ────────────────────────────────────
+
+const sheetSchema = z.object({
+  label: z.string().trim().max(200).transform((v) => v.slice(0, 80)),
+  rows: z
+    .array(
+      z.object({
+        kind: z.enum(SHEET_KINDS.map((k) => k.value)),
+        title: z.string().trim().min(1).max(200),
+        body: z.string().max(8000),
+        date: z.iso.date().nullable(),
+        amount: z.number().int().min(0).max(2_000_000_000).nullable(),
+        status: z.string().max(20).nullable(),
+        fields: z.record(z.string().regex(/^[a-zA-Z]{1,20}$/), z.string().max(300)),
+      }),
+    )
+    .min(1)
+    .max(MAX_SHEET_ROWS),
+});
+
+/**
+ * 엑셀에서 고른 줄을 각 자리(세대·장부·업체…)에 넣습니다. 파일은 브라우저에서 읽고, 여기에는 고른 줄만 옵니다.
+ * 이미 있는 납부 기록은 덮어쓰지 않아요. 넣은 줄의 id를 남겨 두어 통째로 되돌릴 수 있습니다.
+ */
+export async function importComplexSheet(input: z.input<typeof sheetSchema>): Promise<{ id: string; skipped: number } | { error: string }> {
+  const { user, complex } = await requireOfficer();
+  const parsed = sheetSchema.safeParse(input);
+  if (!parsed.success) return { error: "넣지 못한 줄이 있어요. 이름과 날짜, 금액을 확인해 주세요." };
+  const { rows, label } = parsed.data;
+  const of = (...kinds: SheetKind[]) => rows.filter((r) => kinds.includes(r.kind));
+  if (of("ledger").some((r) => !r.date || !r.amount)) return { error: "날짜나 금액이 빈 수입·지출이 있어요." };
+
+  const complexId = complex.id;
+  const today = todayKST();
+  const now = Date.now();
+  // 목록이 표에 적힌 순서대로 보이도록 등록 시각을 1ms씩 어긋나게 넣습니다.
+  const at = (i: number) => new Date(now + i);
+  const saved: { key: string; kind: string; title: string; body: string; date: string; status: "added" }[] = [];
+  const done = (list: typeof rows, ids: { id: string }[]) =>
+    ids.forEach(({ id }, i) => saved.push({ key: id, kind: list[i].kind, title: list[i].title, body: "", date: list[i].date ?? today, status: "added" }));
+
+  const db = await getDb();
+  const id = await db.transaction(async (tx) => {
+    const units = of("unit");
+    if (units.length)
+      done(units, await tx.insert(schema.complexUnits).values(units.map((r, i) => ({
+        complexId, lotNo: (r.fields.lotNo ?? "").slice(0, 10), jibun: (r.fields.jibun ?? "").slice(0, 20), road: (r.fields.road ?? "").slice(0, 40), alias: (r.fields.alias ?? "").slice(0, 20),
+        occupied: r.status !== "empty", contactKnown: r.fields.contact !== "no", memo: r.body || null, createdAt: at(i),
+      }))).returning({ id: schema.complexUnits.id }));
+
+    const dues = of("due");
+    if (dues.length) {
+      const all = await tx.select().from(schema.complexUnits).where(eq(schema.complexUnits.complexId, complexId));
+      for (const r of dues) {
+        const u = findUnit(r.title, all);
+        const year = Number(r.fields.year);
+        if (!u || !(year >= 2000 && year <= 2100)) continue;
+        const paid = r.status === "paid";
+        const memo = [r.body, paid && !r.date ? "납부한 날은 표에 없어서 넣은 날로 적었어요" : ""].filter(Boolean).join("\n");
+        const ids = await tx
+          .insert(schema.complexDues)
+          .values({ complexId, unitId: u.id, year, amount: r.amount, paidAt: paid ? (r.date ?? today) : null, memo: memo || null })
+          .onConflictDoNothing()
+          .returning({ id: schema.complexDues.id });
+        done([r], ids);
+      }
+    }
+
+    const ledger = of("ledger");
+    if (ledger.length)
+      done(ledger, await tx.insert(schema.complexLedger).values(ledger.map((r, i) => ({
+        complexId, fundKey: complex.funds.find((f) => f.key === r.fields.fund)?.key ?? complex.funds[0]?.key ?? "residents", date: r.date!, kind: r.status === "in" ? "in" : "out",
+        amount: r.amount!, title: r.title, memo: r.body || null, createdBy: user.id, createdAt: at(i),
+      }))).returning({ id: schema.complexLedger.id }));
+
+    const items = of("vendor", "equipment", "doc", "wiki", "todo");
+    if (items.length)
+      done(items, await tx.insert(schema.complexItems).values(items.map((r, i) => {
+        const keys = ITEM_FIELDS[r.kind as ItemKind].map((f) => f.key);
+        return {
+          complexId, kind: r.kind, title: r.title.slice(0, 120), body: r.body, source: "import", createdBy: user.id, createdAt: at(i), updatedAt: at(-i),
+          fields: Object.fromEntries(Object.entries(r.fields).filter(([k, v]) => keys.includes(k) && v)),
+          status: r.status && ITEM_STATUSES.has(r.status) ? r.status : null, dueDate: r.kind === "todo" ? r.date : null,
+        };
+      })).returning({ id: schema.complexItems.id }));
+
+    const decisions = of("decision");
+    if (decisions.length)
+      done(decisions, await tx.insert(schema.complexAgendas).values(decisions.map((r, i) => {
+        const n = (v?: string) => (v && /^\d{1,4}$/.test(v) ? Number(v) : null);
+        return {
+          complexId, authorId: user.id, title: r.title.slice(0, 120), body: r.body, source: "import", createdAt: at(-i),
+          stage: ["decided", "done", "rejected"].includes(r.status ?? "") ? r.status! : "decided", decision: r.fields.decision || "결과 기록 없음", decidedAt: r.date,
+          votesYes: n(r.fields.yes), votesNo: n(r.fields.no), vendor: r.fields.vendor || null, budget: r.amount, finalAmount: r.status === "done" ? r.amount : null,
+        };
+      })).returning({ id: schema.complexAgendas.id }));
+
+    const notices = of("notice");
+    if (notices.length)
+      done(notices, await tx.insert(schema.complexNotices).values(notices.map((r, i) => ({
+        complexId, authorId: user.id, title: r.title.slice(0, 120), body: r.body, sourceDate: r.date, createdAt: at(-i),
+      }))).returning({ id: schema.complexNotices.id }));
+
+    if (!saved.length) return null;
+    const [imp] = await tx.insert(schema.complexImports).values({ complexId, userId: user.id, label, stats: { source: "sheet", items: saved.length }, candidates: saved }).returning({ id: schema.complexImports.id });
+    return imp.id;
+  });
+  if (!id) return { error: "새로 넣을 것이 없어요. 이미 기록한 납부 내역일 수 있어요." };
+  revalidatePath("/complex", "layout");
+  return { id, skipped: rows.length - saved.length };
+}
+
+/** 엑셀로 넣은 묶음을 통째로 뺍니다. 그사이 회원이 연결됐거나 납부 기록이 따로 생긴 세대는 남겨 둬요. */
+export async function undoComplexSheet(importId: string) {
+  const { complex } = await requireOfficer();
+  const db = await getDb();
+  const kept = await db.transaction(async (tx) => {
+    const [imp] = await tx.select().from(schema.complexImports).where(and(eq(schema.complexImports.id, importId), eq(schema.complexImports.complexId, complex.id))).limit(1);
+    if (!imp || imp.stats.source !== "sheet") return 0;
+    const ids = (...kinds: SheetKind[]) => imp.candidates.filter((c) => kinds.includes(c.kind as SheetKind)).map((c) => c.key);
+    const del = async (t: typeof schema.complexDues | typeof schema.complexLedger | typeof schema.complexItems | typeof schema.complexAgendas | typeof schema.complexNotices, list: string[]) => {
+      if (list.length) await tx.delete(t).where(and(eq(t.complexId, complex.id), inArray(t.id, list)));
+    };
+    await del(schema.complexDues, ids("due"));
+    await del(schema.complexLedger, ids("ledger"));
+    await del(schema.complexItems, ids("vendor", "equipment", "doc", "wiki", "todo"));
+    await del(schema.complexAgendas, ids("decision"));
+    await del(schema.complexNotices, ids("notice"));
+    const units = ids("unit");
+    let left = 0;
+    if (units.length) {
+      const linked = await tx.select({ id: schema.complexMembers.unitId }).from(schema.complexMembers).where(inArray(schema.complexMembers.unitId, units));
+      const owing = await tx.select({ id: schema.complexDues.unitId }).from(schema.complexDues).where(inArray(schema.complexDues.unitId, units));
+      const keep = [...new Set([...linked, ...owing].map((x) => x.id!))];
+      left = keep.length;
+      await tx.delete(schema.complexUnits).where(and(eq(schema.complexUnits.complexId, complex.id), inArray(schema.complexUnits.id, units), keep.length ? notInArray(schema.complexUnits.id, keep) : undefined));
+    }
+    await tx.delete(schema.complexImports).where(eq(schema.complexImports.id, importId));
+    return left;
+  });
+  back(`/complex/import?undone=1${kept ? `&kept=${kept}` : ""}`);
 }

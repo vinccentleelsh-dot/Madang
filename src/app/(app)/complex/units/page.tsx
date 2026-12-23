@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { asc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireMember, unitLabel } from "@/lib/complex";
@@ -80,6 +81,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
               <textarea name="lines" className="input min-h-40 font-mono text-[13px]" placeholder={"1, 499-1, 밀마루1길 1, 첫번째집, 입주\n4, 499-4, , , 미입주"} />
               <SubmitButton className="btn-soft w-full">등록</SubmitButton>
             </form>
+            <Link href="/complex/import/sheet" className="mt-3 block text-[14px] font-semibold text-moss-700">엑셀 파일로 넣기 ›</Link>
           </details>
         )}
       </main>

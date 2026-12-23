@@ -47,7 +47,7 @@ export default async function GuidePage() {
             <p className="font-bold">아직 단지 안내가 비어 있어요</p>
             {officer ? (
               <p className="text-[15px] text-mute">
-                운영진이 정리한 안내 파일이나 카톡 대화를 <Link href="/complex/import" className="font-semibold text-moss-700 underline">가져오기</Link>로 한 번에 넣을 수 있어요.
+                엑셀 표나 카톡 대화를 <Link href="/complex/import" className="font-semibold text-moss-700 underline">가져오기</Link>로 한 번에 넣을 수 있어요.
               </p>
             ) : (
               <p className="text-[15px] text-mute">운영진이 채우면 여기에서 볼 수 있어요.</p>

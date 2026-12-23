@@ -5,20 +5,32 @@ import { requireOfficer } from "@/lib/complex";
 import { Header, Notice } from "@/components/ui";
 import { shortDate } from "@/lib/util";
 import { ImportUploader } from "./ImportUploader";
+import { ChevronRight, FileSpreadsheet } from "lucide-react";
 
-export default async function ImportPage() {
+export default async function ImportPage({ searchParams }: { searchParams: Promise<{ undone?: string; kept?: string }> }) {
   const { complex } = await requireOfficer();
+  const { undone, kept } = await searchParams;
   const db = await getDb();
   const list = await db.select().from(schema.complexImports).where(eq(schema.complexImports.complexId, complex.id)).orderBy(desc(schema.complexImports.createdAt));
   return (
     <>
-      <Header title="안내·대화 가져오기" back="/complex" />
+      <Header title="엑셀·대화 가져오기" back="/complex" />
       <main className="reveal space-y-5 p-4">
-        <Notice>
-          정리해 둔 단지 안내 파일(.json)이나 카톡 대화(.txt)를 올리면 후보로 보여 드려요. 운영진이 확인한 것만 단지 안내에 들어가요.
-        </Notice>
+        {undone && (
+          <Notice>
+            엑셀로 넣은 내용을 뺐어요.{Number(kept) > 0 && ` 회원이 연결됐거나 납부 기록이 따로 있는 세대 ${Number(kept)}곳은 남겨 뒀어요.`}
+          </Notice>
+        )}
+        <Link href="/complex/import/sheet" className="card tap flex items-center gap-4 p-5">
+          <span className="icon-tile size-12"><FileSpreadsheet size={24} strokeWidth={1.7} aria-hidden /></span>
+          <span className="flex-1">
+            <span className="block font-bold">엑셀 표로 한꺼번에 넣기</span>
+            <span className="block text-[14px] text-mute">세대, 관리비 납부, 수입·지출, 업체, 장비, 서류, 회의 결과</span>
+          </span>
+          <ChevronRight size={20} className="text-faint" aria-hidden />
+        </Link>
         <section className="card space-y-2 p-4 text-[14px]">
-          <p className="font-bold">대화 파일 받는 법</p>
+          <p className="font-bold">카톡 대화에서 가져오기</p>
           <ol className="list-decimal space-y-1 pl-5">
             <li>카카오톡에서 단톡방을 열고 오른쪽 위 메뉴(줄 세 개)를 눌러요.</li>
             <li>오른쪽 아래 설정(톱니바퀴)에서 &lsquo;대화 내용 내보내기&rsquo;를 눌러요.</li>
@@ -40,7 +52,7 @@ export default async function ImportPage() {
                     <Link href={`/complex/import/${imp.id}`} className="flex items-center gap-2 px-4 py-3">
                       <span className="flex-1">
                         <span className="block font-semibold">{imp.label || "대화방"}</span>
-                        <span className="text-[13px] text-mute">{shortDate(imp.createdAt)} · 넣음 {added} · 남은 후보 {left}</span>
+                        <span className="text-[13px] text-mute">{shortDate(imp.createdAt)} · 넣음 {added}{imp.stats.source !== "sheet" && ` · 남은 후보 ${left}`}</span>
                       </span>
                       <span>›</span>
                     </Link>
