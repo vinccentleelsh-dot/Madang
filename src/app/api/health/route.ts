@@ -4,7 +4,8 @@ import { currentKid } from "@/lib/seal";
 import { getWeather } from "@/lib/weather";
 
 /** 배포 상태 확인용. 비밀값 없이 어느 단계에서 막혔는지만 알려 줍니다. */
-export async function GET() {
+export async function GET(req: Request) {
+  if (new URL(req.url).searchParams.has("deep")) return deepCheck();
   const mode = process.env.DATABASE_URL ? "postgres" : "pglite";
   try {
     const db = await getDb();
@@ -38,4 +39,60 @@ function dbRegion(): string | null {
     return null;
   }
   return /^aws-\d+-([a-z0-9-]+)\.pooler\.supabase\.com$/.exec(host)?.[1] ?? (host.endsWith(".supabase.co") ? "supabase-direct" : null);
+}
+
+/**
+ * /api/health?deep — 화면이 멈출 때 원인 찾기용. 표마다 2초 안에 읽히는지, 오래 붙잡힌 잠금이 있는지만 봅니다.
+ * 쿼리 내용·사용자 정보는 내보내지 않습니다.
+ */
+async function deepCheck() {
+  try {
+    const db = await getDb();
+    const tables = (await db.execute(sql`select tablename as t from pg_tables where schemaname = 'public' order by 1`)) as unknown as { t: string }[];
+    const probe = await Promise.all(
+      tables.map(async ({ t }) => {
+        const started = performance.now();
+        try {
+          await db.transaction(async (tx) => {
+            await tx.execute(sql`set local lock_timeout = '2s'`);
+            await tx.execute(sql`set local statement_timeout = '4s'`);
+            await tx.execute(sql.raw(`select 1 from "${t.replace(/"/g, "")}" limit 1`));
+          });
+          return { t, ms: Math.round(performance.now() - started) };
+        } catch (e) {
+          const err = e as { code?: string; cause?: { code?: string } };
+          return { t, ms: Math.round(performance.now() - started), error: err.cause?.code ?? err.code ?? "error" };
+        }
+      }),
+    );
+    const sessions = await db.execute(sql`
+      select state, wait_event_type as wait, count(*)::int as n,
+             max(extract(epoch from now() - xact_start))::int as "oldestXactSec"
+      from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()
+      group by 1, 2 order by 3 desc`);
+    const heavyLocks = await db.execute(sql`
+      select c.relname as "table", l.mode, a.state,
+             extract(epoch from now() - a.xact_start)::int as "xactSec",
+             extract(epoch from now() - a.state_change)::int as "stateSec"
+      from pg_locks l
+      join pg_class c on c.oid = l.relation
+      join pg_stat_activity a on a.pid = l.pid
+      where l.granted and l.mode in ('AccessExclusiveLock', 'ExclusiveLock', 'ShareRowExclusiveLock')
+        and c.relnamespace = 'public'::regnamespace and a.pid <> pg_backend_pid()
+      order by 4 desc nulls last limit 20`);
+    const blocked = await db.execute(sql`
+      select count(*)::int as n from pg_stat_activity
+      where datname = current_database() and cardinality(pg_blocking_pids(pid)) > 0`);
+    return Response.json({
+      ok: probe.every((p) => !p.error),
+      slow: probe.filter((p) => p.error || p.ms > 500),
+      tables: probe.length,
+      sessions,
+      heavyLocks,
+      blocked,
+    });
+  } catch (e) {
+    const err = e as { code?: string; cause?: { code?: string; message?: string }; message?: string };
+    return Response.json({ ok: false, code: err.cause?.code ?? err.code ?? null, message: String(err.cause?.message ?? err.message ?? "").slice(0, 200) }, { status: 500 });
+  }
 }
