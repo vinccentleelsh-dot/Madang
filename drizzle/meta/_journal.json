@@ -43,6 +43,13 @@
       "when": 1797977969814,
       "tag": "0005_product_import",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798019586193,
+      "tag": "0006_ai_uses",
+      "breakpoints": true
     }
   ]
 }
