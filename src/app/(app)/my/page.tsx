@@ -4,11 +4,13 @@ import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { HEATING, HOUSE_TYPES, STRUCTURES, TIMELINE_KINDS, labelOf } from "@/lib/constants";
 import { Badge, Header } from "@/components/ui";
-import { shortDate } from "@/lib/util";
+import { cn, shortDate } from "@/lib/util";
 import { logout } from "@/app/(auth)/actions";
 import { LOGIN_ERRORS, PROVIDER_LABEL, enabledProviders, isProvider } from "@/lib/oauth";
 import { linkedProviders } from "@/lib/socialAuth";
-import { Building2, ChevronRight, Wrench } from "lucide-react";
+import { Building2, ChevronRight, FileText, Wrench } from "lucide-react";
+import { aiEnabled } from "@/lib/ai";
+import { REGISTER_FIELDS, fieldText } from "@/lib/register";
 
 export default async function MyPage({ searchParams }: { searchParams: Promise<{ error?: string; linked?: string }> }) {
   const { user, home } = await requireHome();
@@ -33,6 +35,10 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
     ["난방", home.heating ? labelOf(HEATING, home.heating) : null],
   ];
 
+  // 위쪽 기본 정보에 이미 있는 연면적은 빼고 보여요
+  const building = home.building;
+  const register = building ? REGISTER_FIELDS.filter((f) => f.key !== "totalArea" && building[f.key] && building[f.key] !== "0") : [];
+
   return (
     <>
       <Header title="내 집" right={<Link href="/my/edit" className="text-[14px] font-semibold text-moss-700">고치기</Link>} />
@@ -54,6 +60,44 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             )}
             <p className="mt-3 text-[12px] text-mute">정확한 주소는 나만 봐요. 이웃에게는 &lsquo;{home.village}&rsquo;와 거리만 보여요.</p>
           </section>
+
+          {building ? (
+            <section>
+              <div className="mb-2 flex items-end justify-between">
+                <h3 className="section-title">건축물대장</h3>
+                <Link href="/my/register" className="text-[13px] font-semibold text-moss-700">고치기 ›</Link>
+              </div>
+              <div className="card p-4">
+                <dl className="space-y-1.5 text-[14px]">
+                  {register.map((f) => (
+                    <div key={f.key} className="flex gap-3">
+                      <dt className="w-24 shrink-0 text-mute">{f.label}</dt>
+                      <dd>{fieldText(f, building[f.key]!)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {building.floors && (
+                  <ul className={cn("space-y-1.5 text-[14px]", register.length > 0 && "mt-3 border-t border-line pt-3")}>
+                    {building.floors.map((x, i) => (
+                      <li key={i} className="flex gap-3">
+                        <span className="w-24 shrink-0 text-mute">{[x.building, x.floor].filter(Boolean).join(" ")}</span>
+                        <span>{[x.use, x.area && `${x.area}㎡`].filter(Boolean).join(" · ")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+          ) : (
+            <Link href="/my/register" className="card tap flex items-center gap-3.5 p-5">
+              <span className="icon-tile size-11"><FileText size={21} strokeWidth={1.8} aria-hidden /></span>
+              <span className="flex-1">
+                <span className="block font-bold">{aiEnabled() ? "건축물대장으로 채우기" : "건축물대장 정보 적기"}</span>
+                <span className="text-[13px] text-mute">{aiEnabled() ? "사진이나 PDF를 올리면 면적·구조·지붕을 읽어 와요" : "면적·구조·지붕을 적어 두면 견적 받을 때 편해요"}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+            </Link>
+          )}
 
           <Link href="/my/card" className="lacquer-card tap flex items-center gap-3.5 p-5">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-brass-soft shadow-[inset_0_1px_0_rgb(255_255_255/0.15),0_0_0_1px_rgb(255_255_255/0.08)]"><Wrench size={21} strokeWidth={1.8} aria-hidden /></span>

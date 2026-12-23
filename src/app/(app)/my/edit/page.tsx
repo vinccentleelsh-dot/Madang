@@ -18,7 +18,7 @@ export default async function EditHomePage() {
           </div>
           <div>
             <label className="label" htmlFor="areaM2">연면적(㎡)</label>
-            <input id="areaM2" name="areaM2" inputMode="numeric" className="input" defaultValue={home.areaM2 ?? ""} />
+            <input id="areaM2" name="areaM2" inputMode="decimal" className="input" defaultValue={home.areaM2 ?? ""} />
           </div>
         </div>
         <div>

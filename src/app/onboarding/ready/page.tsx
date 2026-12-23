@@ -5,6 +5,7 @@ import { requireHome } from "@/lib/auth";
 import { HOUSE_TYPES, STRUCTURES, labelOf } from "@/lib/constants";
 import { tasksForMonth } from "@/lib/tasks";
 import { nearbyHomes } from "@/lib/neighbors";
+import { aiEnabled } from "@/lib/ai";
 import { nowKST } from "@/lib/util";
 import { CalendarCheck, Check, Snowflake, UsersRound } from "lucide-react";
 
@@ -55,6 +56,7 @@ export default async function ReadyPage() {
       </ul>
       <div className="mt-auto space-y-3 pt-10">
         <Link href="/home" className="btn-primary w-full">홈으로</Link>
+        {aiEnabled() && <Link href="/my/register" className="btn-ghost w-full">건축물대장으로 집 정보 채우기</Link>}
         <Link href="/products/new" className="btn-ghost w-full">산 제품 하나 기록해 보기</Link>
       </div>
     </main>

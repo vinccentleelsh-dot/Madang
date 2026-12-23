@@ -68,6 +68,12 @@ export function optInt(fd: FormData, k: string) {
   return v === "" ? null : Number(v);
 }
 
+/** 소수점이 있는 숫자 (면적 등) */
+export function optNum(fd: FormData, k: string) {
+  const m = str(fd, k).replace(/,/g, "").match(/\d+(\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+
 /** 오늘부터 n일 뒤 날짜 (YYYY-MM-DD, 한국 시간) */
 export function daysFromToday(n: number) {
   return todayKST(new Date(Date.now() + n * 864e5));
