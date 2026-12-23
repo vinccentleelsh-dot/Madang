@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Header } from "@/components/ui";
+import { sealOn } from "@/lib/seal";
 
 export const metadata: Metadata = { title: "개인정보처리방침 · 마당" };
 
@@ -9,6 +10,7 @@ const UPDATED = "2026년 12월 23일"; // 건축물대장 AI 읽기, 도면 보�
 
 export default async function PrivacyPage() {
   await connection(); // 문의 이메일을 Vercel 환경 변수에서 요청 때 읽음
+  const locked = sealOn() && process.env.DATA_KEY_SAVED?.trim() === "yes"; // 예전 기록까지 잠근 뒤에만 잠근다고 적습니다
   const contact = process.env.CONTACT_EMAIL?.trim();
 
   return (
@@ -32,7 +34,7 @@ export default async function PrivacyPage() {
               <b>구글로 가입</b>: 구글 계정 고유 번호, 이름, 이메일
             </li>
             <li>
-              <b>집 등록</b>: 집 주소, 주소로 계산한 위치(위도·경도), 동네 이름, 집 형태·구조·준공연도·면적·난방 방식
+              <b>집 등록</b>: 집 주소, 주소로 계산한 대략적인 위치, 동네 이름, 집 형태·구조·준공연도·면적·난방 방식
             </li>
             <li>
               <b>건축물대장을 올릴 때(선택)</b>: 대장에서 읽은 건물 정보(면적·구조·지붕·층별 용도·사용승인일·변동사항 등). 올린 파일은
@@ -122,9 +124,12 @@ export default async function PrivacyPage() {
 
         <Section title="7. 안전하게 지키는 방법">
           <p>
-            비밀번호는 암호화해 저장하고, 모든 통신은 HTTPS로 암호화합니다. 로그인 쿠키는 브라우저 스크립트가 읽을 수 없게 설정하고,
-            데이터베이스 접근은 운영자로 제한합니다. 집 도면은 이용자의 브라우저에서 암호화해, 데이터베이스가 유출되어도
-            도면 암호나 복구 코드 없이는 열 수 없게 합니다.
+            비밀번호는 복원할 수 없게 암호화해 저장하고, 모든 통신은 HTTPS로 암호화합니다.{" "}
+            {locked &&
+              "집 주소, 이메일, 제품 가격과 메모, 사진, 단지 계좌처럼 본인이나 단지 안에서만 보는 정보는 데이터베이스 밖에 따로 둔 열쇠로 암호화해, 데이터베이스만 유출되면 읽을 수 없습니다. 위치 좌표는 약 1km 단위로만 저장합니다. "}
+            사진은 본인과 볼 권한이 있는 이웃·단지 회원만 열 수 있습니다. 로그인 쿠키는 브라우저 스크립트가 읽을 수 없게 설정하고,
+            데이터베이스 접근은 운영자로 제한합니다. 집 도면은 이용자의 브라우저에서 이용자가 정한 암호로 잠가, 서비스도 열 수
+            없습니다.
           </p>
         </Section>
 

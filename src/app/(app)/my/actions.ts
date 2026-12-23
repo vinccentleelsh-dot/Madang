@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { tokenHash } from "@/lib/seal";
 import { requireHome } from "@/lib/auth";
 import { HEATING, TIMELINE_KINDS } from "@/lib/constants";
 import { optInt, optNum, optStr, str, todayKST } from "@/lib/util";
@@ -59,6 +60,7 @@ export async function createCard(fd: FormData) {
   const token = randomBytes(16).toString("base64url");
   await db.insert(schema.shareCards).values({
     token,
+    tokenHash: tokenHash(token),
     homeId: home.id,
     productIds: own,
     showAddress: fd.get("showAddress") === "on",

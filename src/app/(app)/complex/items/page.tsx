@@ -4,7 +4,7 @@ import { getDb, schema } from "@/db";
 import { DOC_STATUS, GUIDE_SECTIONS, ITEM_KINDS, type ItemKind, missingInfo, requireMember, telHref } from "@/lib/complex";
 import { labelOf } from "@/lib/constants";
 import { Badge, Empty, Header } from "@/components/ui";
-import { cn, shortDate, todayKST } from "@/lib/util";
+import { cn, hasText, shortDate, todayKST } from "@/lib/util";
 import { Phone, Plus, SearchX } from "lucide-react";
 import { SearchField } from "@/components/SearchField";
 import { ITEM_KIND_ICON } from "@/components/icons";
@@ -16,17 +16,17 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
   const q = sp.q ?? "";
   const meta = ITEM_KINDS.find((k) => k.value === kind)!;
   const db = await getDb();
-  const list = await db
+  const rows = await db
     .select()
     .from(schema.complexItems)
     .where(and(
       eq(schema.complexItems.complexId, complex.id),
       eq(schema.complexItems.kind, kind),
-      q ? sql`(${schema.complexItems.title} ilike ${"%" + q + "%"} or ${schema.complexItems.body} ilike ${"%" + q + "%"} or ${schema.complexItems.fields}::text ilike ${"%" + q + "%"})` : undefined,
       kind === "todo" && !sp.all ? eq(schema.complexItems.status, "open") : undefined,
     ))
     .orderBy(kind === "todo" ? sql`${schema.complexItems.dueDate} asc nulls last` : desc(schema.complexItems.updatedAt))
-    .limit(300);
+    .limit(1000);
+  const list = (q ? rows.filter((it) => hasText(q, it.title, it.body, ...Object.values(it.fields))) : rows).slice(0, 300);
   const today = todayKST();
 
   return (

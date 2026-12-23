@@ -1,10 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { createSession, destroySession, getHome, hashPassword, verifyPassword } from "@/lib/auth";
+import { emailColumns, findUserByEmail } from "@/lib/userEmail";
 
 export type FormState = { error?: string } | undefined;
 
@@ -19,11 +19,11 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, password, nickname } = parsed.data;
   const db = await getDb();
-  const exists = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).limit(1);
-  if (exists.length) return { error: "이미 가입한 이메일이에요. 로그인해 주세요." };
+  const exists = await findUserByEmail(email);
+  if (exists) return { error: "이미 가입한 이메일이에요. 로그인해 주세요." };
   const [user] = await db
     .insert(schema.users)
-    .values({ email, nickname, passwordHash: await hashPassword(password) })
+    .values({ ...emailColumns(email), nickname, passwordHash: await hashPassword(password) })
     .returning();
   await createSession(user.id);
   redirect("/onboarding");
@@ -32,8 +32,7 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
-  const db = await getDb();
-  const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
+  const user = await findUserByEmail(email);
   if (user && !user.passwordHash) {
     return { error: "구글이나 카카오로 가입한 계정이에요. 위의 버튼으로 로그인해 주세요." };
   }

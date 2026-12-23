@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { PRODUCT_CATEGORIES, labelOf } from "@/lib/constants";
 import { Empty, Header, Thumb } from "@/components/ui";
-import { cn, imgSrc, shortDate, won } from "@/lib/util";
+import { cn, hasText, imgSrc, shortDate, won } from "@/lib/util";
 import { undoImport } from "./actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { CircleCheck, FileSpreadsheet, Package, Plus, SearchX } from "lucide-react";
@@ -21,24 +21,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const { q = "", cat = "", place = "", import: importId = "" } = await searchParams;
   const db = await getDb();
   const conds: (SQL | undefined)[] = [eq(schema.products.homeId, home.id)];
-  if (q) {
-    const like = `%${q}%`;
-    conds.push(
-      or(
-        ilike(schema.products.name, like),
-        ilike(schema.products.brand, like),
-        ilike(schema.products.model, like),
-        ilike(schema.products.spec, like),
-        ilike(schema.products.place, like),
-        ilike(schema.products.shop, like),
-        ilike(schema.products.memo, like),
-      ),
-    );
-  }
   if (cat) conds.push(eq(schema.products.category, cat));
   if (place) conds.push(eq(schema.products.place, place));
   if (importId) conds.push(eq(schema.products.importId, importId));
-  const list = await db.select().from(schema.products).where(and(...conds)).orderBy(sql`${schema.products.purchasedAt} desc nulls last`, desc(schema.products.createdAt));
+  const rows = await db.select().from(schema.products).where(and(...conds)).orderBy(sql`${schema.products.purchasedAt} desc nulls last`, desc(schema.products.createdAt));
+  const list = q ? rows.filter((p) => hasText(q, p.name, p.brand, p.model, p.spec, p.place, p.shop, p.memo)) : rows;
   const all = await db.select({ category: schema.products.category, place: schema.products.place }).from(schema.products).where(eq(schema.products.homeId, home.id));
   const cats = PRODUCT_CATEGORIES.filter((c) => all.some((a) => a.category === c.value));
   const inPlace = (p: string) => all.filter((a) => a.place === p).length;

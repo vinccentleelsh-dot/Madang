@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { and, eq, gt, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { HomeCard } from "@/components/HomeCard";
+import { byToken } from "@/lib/linkToken";
 import { shortDate } from "@/lib/util";
 
 export const metadata: Metadata = { title: "집 정보 카드 · 마당", robots: { index: false, follow: false } };
@@ -13,7 +14,7 @@ export default async function PublicCard({ params }: { params: Promise<{ token: 
   const [card] = await db
     .select()
     .from(schema.shareCards)
-    .where(and(eq(schema.shareCards.token, token), gt(schema.shareCards.expiresAt, new Date())))
+    .where(and(byToken(schema.shareCards.tokenHash, schema.shareCards.token, token), gt(schema.shareCards.expiresAt, new Date())))
     .limit(1);
   if (!card) notFound();
   const [home] = await db.select().from(schema.homes).where(eq(schema.homes.id, card.homeId)).limit(1);
