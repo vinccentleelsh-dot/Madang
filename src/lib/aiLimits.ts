@@ -1,6 +1,6 @@
 /** AI 읽기 종류별로 한 사람이 하루(최근 24시간)에 쓸 수 있는 횟수 */
 export const AI_LIMITS = {
-  sheet: 40, // 엑셀은 표를 나눠 읽어서 한 번 올릴 때 여러 번 불러요
+  sheet: 60, // 엑셀은 표를 40줄씩 나눠 읽어서 한 번 올릴 때 여러 번 불러요
   register: 10,
 } as const;
 export type AiKind = keyof typeof AI_LIMITS;
