@@ -71,6 +71,13 @@
       "when": 1798020457503,
       "tag": "0009_lock_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798021064808,
+      "tag": "0010_drawings",
+      "breakpoints": true
     }
   ]
 }

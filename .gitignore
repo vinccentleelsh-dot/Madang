@@ -40,6 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# pdf.js 실행 파일 (scripts/copy-pdfjs.mjs가 복사)
+/public/pdfjs/
+
 # local data (PGlite dev database)
 /data/
 !.env.example

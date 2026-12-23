@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getMembership } from "@/lib/complex";
 import { imagesToKeep, planComplexExit, type ComplexExit } from "@/lib/leaving";
@@ -10,8 +10,9 @@ export async function deletionSummary(userId: string) {
   const [home] = await db.select({ id: schema.homes.id }).from(schema.homes).where(eq(schema.homes.ownerId, userId)).limit(1);
   const n = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
   const homeId = home?.id ?? "";
-  const [products, gardenPhotos, posts, tools, images] = await Promise.all([
+  const [products, drawings, gardenPhotos, posts, tools, images] = await Promise.all([
     n(db.select({ n: count() }).from(schema.products).where(eq(schema.products.homeId, homeId))),
+    n(db.select({ n: count() }).from(schema.drawings).where(and(eq(schema.drawings.homeId, homeId), isNotNull(schema.drawings.info)))),
     n(db.select({ n: count() }).from(schema.gardenPhotos).where(eq(schema.gardenPhotos.homeId, homeId))),
     n(db.select({ n: count() }).from(schema.posts).where(eq(schema.posts.userId, userId))),
     n(db.select({ n: count() }).from(schema.tools).where(eq(schema.tools.ownerId, userId))),
@@ -20,7 +21,7 @@ export async function deletionSummary(userId: string) {
   const membership = await getMembership(userId);
   const { plan, successorName } = membership ? await complexPlan(userId, membership.complex.id) : { plan: { kind: "none" } as ComplexExit, successorName: null };
   return {
-    counts: { products, gardenPhotos, posts, tools, images },
+    counts: { products, drawings, gardenPhotos, posts, tools, images },
     complex: membership ? { name: membership.complex.name, status: membership.member.status, role: membership.member.role } : null,
     plan,
     successorName,
