@@ -8,19 +8,21 @@ import { CANDIDATE_KINDS } from "@/lib/kakaoImport";
 import { Empty, Header, Notice, RADIO_CHIP } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { shortDate, won } from "@/lib/util";
-import { applyImport, deleteImport } from "../../actions";
+import { applyImport, deleteImport, undoComplexSheet } from "../../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { CircleCheck } from "lucide-react";
+import { ChevronRight, CircleCheck } from "lucide-react";
+import { SHEET_KINDS, type SheetKind } from "@/lib/complexSheet";
 
 // 대체로 맞는 종류는 미리 체크, 잡음이 섞이기 쉬운 종류는 직접 고르게
 const DEFAULT_ON = new Set(["decision", "doc", "vendor", "equipment"]);
 
-export default async function ImportReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ kind?: string }> }) {
+export default async function ImportReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ kind?: string; skipped?: string }> }) {
   const { complex } = await requireOfficer();
   const { id } = await params;
   const db = await getDb();
   const [imp] = await db.select().from(schema.complexImports).where(and(eq(schema.complexImports.id, id), eq(schema.complexImports.complexId, complex.id))).limit(1);
   if (!imp) notFound();
+  if (imp.stats.source === "sheet") return <SheetResult imp={imp} skipped={Number((await searchParams).skipped) || 0} />;
   const counts = Object.fromEntries(CANDIDATE_KINDS.map((k) => [k.value, imp.candidates.filter((c) => c.kind === k.value && c.status === "new").length]));
   const sp = await searchParams;
   const kind = CANDIDATE_KINDS.find((k) => k.value === sp.kind) ?? CANDIDATE_KINDS.find((k) => counts[k.value] > 0) ?? CANDIDATE_KINDS[0];
@@ -82,6 +84,51 @@ export default async function ImportReviewPage({ params, searchParams }: { param
           </form>
         )}
         <form action={deleteImport.bind(null, id)} className="pt-4 text-right"><ConfirmButton message={"이 가져오기 기록을 지울까요?\n단지에 이미 넣은 공지·백과는 그대로 남아요."}>이 가져오기 기록 지우기 (넣은 것은 남아요)</ConfirmButton></form>
+      </main>
+    </>
+  );
+}
+
+const SHEET_HREF: Record<SheetKind, string> = {
+  unit: "/complex/units",
+  due: "/complex/ledger",
+  ledger: "/complex/ledger",
+  vendor: "/complex/guide#vendors",
+  equipment: "/complex/guide#equipment",
+  doc: "/complex/guide#docs",
+  decision: "/complex/agendas?tab=log",
+  notice: "/complex/notices",
+  wiki: "/complex/guide",
+  todo: "/complex/items?kind=todo",
+};
+
+/** 엑셀로 넣은 묶음: 무엇이 어디로 갔는지와 되돌리기 */
+function SheetResult({ imp, skipped }: { imp: typeof schema.complexImports.$inferSelect; skipped: number }) {
+  const groups = SHEET_KINDS.map((k) => ({ ...k, list: imp.candidates.filter((c) => c.kind === k.value) })).filter((g) => g.list.length > 0);
+  // 납부와 장부는 연도별로 보여서, 가장 최근 연도로 열어요
+  const ledgerYear = imp.candidates.filter((c) => c.kind === "ledger").map((c) => c.date.slice(0, 4)).sort().at(-1);
+  return (
+    <>
+      <Header title="엑셀로 넣은 것" back="/complex/import" />
+      <main className="reveal space-y-4 p-4">
+        <p className="text-[13px] text-mute">{imp.label} · {shortDate(imp.createdAt)} · 모두 {imp.candidates.length}개</p>
+        {skipped > 0 && <Notice>{skipped}개는 이미 납부 기록이 있거나 세대를 찾지 못해 넣지 않았어요.</Notice>}
+        <ul className="card divide-y divide-line">
+          {groups.map((g) => (
+            <li key={g.value}>
+              <Link href={g.value === "ledger" && ledgerYear ? `/complex/ledger?year=${ledgerYear}` : SHEET_HREF[g.value]} className="flex items-center gap-2 px-4 py-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{g.label} {g.list.length}개</span>
+                  <span className="block truncate text-[13px] text-mute">{g.list.slice(0, 5).map((c) => c.title).join(", ")}</span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <form action={undoComplexSheet.bind(null, imp.id)} className="pt-2 text-right">
+          <ConfirmButton pendingText="되돌리는 중…" message={`이 엑셀로 넣은 ${imp.candidates.length}개를 모두 뺄까요?\n넣은 뒤에 고친 내용도 함께 사라져요.`}>모두 되돌리기</ConfirmButton>
+        </form>
       </main>
     </>
   );
