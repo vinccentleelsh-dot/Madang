@@ -1,34 +1,62 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PRODUCT_CATEGORIES, labelOf } from "@/lib/constants";
 import {
   IMPORT_FIELDS,
   MAX_IMPORT,
   PRICE_UNITS,
-  buildItems,
   defaultSheets,
+  finishItem,
   planSheets,
+  rawProducts,
+  readsWell,
   sameKey,
   type ImportField,
   type ImportItem,
   type PriceUnit,
+  type RawProduct,
   type SheetPlan,
 } from "@/lib/productImport";
-import { SheetFileError, readSheetFile } from "@/lib/sheetFile";
+import { MAX_CHUNKS, checkAnswer, commonUnit, scanChunks, type ScanAnswer } from "@/lib/productScan";
+import type { AiResult } from "@/lib/ai";
+import { SheetFileError, readSheetFile, type SheetTable } from "@/lib/sheetFile";
 import { cn, won } from "@/lib/util";
 import { importProducts } from "../actions";
-import { ChevronDown, Download, PencilLine, Upload } from "lucide-react";
+import { ChevronDown, Download, PencilLine, ScanText, Upload } from "lucide-react";
 
 const NO_PLACE = "공간 안 적힘";
 type Edit = Partial<Pick<ImportItem, "name" | "place" | "category">>;
 
-/** 엑셀 파일은 이 화면(브라우저)에서만 읽어요. 서버에는 고른 제품만 보냅니다. */
-export function ImportProducts({ existing }: { existing: string[] }) {
+/** 시트 하나에서 찾은 제품. 칸 제목으로 읽었든 AI로 읽었든 모양이 같아요 */
+type Source = { name: string; unit: PriceUnit | null; products: RawProduct[] };
+
+const PARALLEL = 3;
+
+async function scanText(text: string): Promise<AiResult<ScanAnswer>> {
+  try {
+    const res = await fetch("/api/products/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+    return (await res.json()) as AiResult<ScanAnswer>;
+  } catch {
+    return { ok: false, reason: "error", message: "AI로 읽지 못했어요. 잠시 뒤 다시 해 주세요." };
+  }
+}
+
+/**
+ * 엑셀 파일은 이 화면(브라우저)에서 열어요. 우리 양식처럼 칸을 알아볼 수 있는 표는 그대로 읽고,
+ * 그렇지 않은 표는 이용자가 'AI로 읽기'를 누르면 글로 바꿔 AI에게 보냅니다(ai가 켜져 있을 때).
+ */
+export function ImportProducts({ existing, ai }: { existing: string[]; ai: boolean }) {
   const router = useRouter();
   const [fileName, setFileName] = useState("");
+  const [tables, setTables] = useState<SheetTable[]>([]);
   const [plans, setPlans] = useState<SheetPlan[]>([]);
+  const [scanned, setScanned] = useState<Source[] | null>(null); // AI로 읽은 결과
+  const [asking, setAsking] = useState(false); // AI에 보내기 전에 한 번 물어봐요
+  const [reading, setReading] = useState<{ done: number; total: number } | null>(null);
+  const [missed, setMissed] = useState("");
+  const fileNo = useRef(0); // 읽는 중에 다른 파일을 고르면 앞의 결과를 버려요
   const [on, setOn] = useState<number[]>([]);
   const [unit, setUnit] = useState<PriceUnit | null>(null); // null이면 표에 적힌 단위
   const [date, setDate] = useState("");
@@ -40,15 +68,16 @@ export function ImportProducts({ existing }: { existing: string[] }) {
   const [busy, setBusy] = useState(false);
 
   const known = useMemo(() => new Set(existing), [existing]);
-  const shownUnit = unit ?? plans[on[0]]?.unit ?? "won";
+  const sources = useMemo<Source[]>(() => scanned ?? plans.map((p) => ({ name: p.name, unit: p.unit, products: rawProducts(p) })), [scanned, plans]);
+  const shownUnit = unit ?? sources[on[0]]?.unit ?? "won";
 
   const items = useMemo(
     () =>
-      on.flatMap((i) => buildItems(plans[i], unit ?? plans[i].unit ?? "won", String(i))).map((it) => {
+      on.flatMap((i) => sources[i].products.map((p, n) => finishItem(p, unit ?? sources[i].unit ?? "won", `${i}:${n}`))).map((it) => {
         const e = edits[it.key];
         return { ...it, ...e, purchasedAt: it.purchasedAt ?? (date || null) };
       }),
-    [plans, on, unit, date, edits],
+    [sources, on, unit, date, edits],
   );
   const rows = items.map((it) => {
     const dup = known.has(sameKey(it));
@@ -60,26 +89,96 @@ export function ImportProducts({ existing }: { existing: string[] }) {
   const picked = rows.filter((r) => r.picked);
   const dups = rows.filter((r) => r.dup).length;
   const sample = items.find((it) => it.price);
-  const looksSmall = unit == null && plans[on[0]]?.unit == null && sample != null && Math.max(...items.map((it) => it.price ?? 0)) < 100_000;
+  const looksSmall = unit == null && sources[on[0]]?.unit == null && sample != null && Math.max(...items.map((it) => it.price ?? 0)) < 100_000;
 
-  async function pick(file: File | undefined) {
-    if (!file) return;
+  function startOver() {
     setErr("");
-    setPlans([]);
+    setMissed("");
+    setScanned(null);
+    setAsking(false);
+    setReading(null);
     setPicks({});
     setEdits({});
     setEditing(null);
     setUnit(null);
+  }
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    fileNo.current++;
+    startOver();
+    setTables([]);
+    setPlans([]);
     if (file.size > 10 * 1024 * 1024) return setErr("파일이 너무 커요 (10MB까지). 제품 목록만 따로 저장해서 올려 주세요.");
     try {
-      const found = planSheets(readSheetFile(file.name, new Uint8Array(await file.arrayBuffer())));
-      if (found.length === 0) return setErr("표에서 제품을 찾지 못했어요. 첫 줄에 '공간', '제품명' 같은 제목이 있는지 확인해 주세요.");
+      const read = readSheetFile(file.name, new Uint8Array(await file.arrayBuffer()));
+      const found = planSheets(read);
       setFileName(file.name);
-      setPlans(found);
-      setOn(defaultSheets(found));
+      if (ai && !readsWell(found) && read.some((t) => t.rows.some((row) => row.some(Boolean)))) {
+        showPlans(read, found);
+        return setAsking(true);
+      }
+      if (found.length === 0) return setErr("표에서 제품을 찾지 못했어요. 첫 줄에 '공간', '제품명' 같은 제목이 있는지 확인해 주세요.");
+      showPlans(read, found);
     } catch (e) {
       setErr(e instanceof SheetFileError ? e.message : "파일을 읽지 못했어요. 엑셀에서 .xlsx로 다시 저장해서 올려 주세요.");
     }
+  }
+
+  function showPlans(read: SheetTable[], found: SheetPlan[]) {
+    setTables(read);
+    setPlans(found);
+    setOn(defaultSheets(found));
+  }
+
+  /** 표를 조각내 AI로 읽습니다. 하나도 못 읽으면 칸 제목으로 읽은 결과를 보여 줘요. */
+  async function scan(read: SheetTable[], found: SheetPlan[]) {
+    const no = ++fileNo.current;
+    startOver();
+    const chunks = scanChunks(read);
+    const giveUp = (message: string) => {
+      setReading(null);
+      showPlans(read, found);
+      if (found.length) setMissed(`${message} 아래에서 칸을 직접 고를 수도 있어요.`);
+      else setErr(message);
+    };
+    if (chunks.length === 0) return giveUp("표에 내용이 없어요.");
+    if (chunks.length > MAX_CHUNKS) return giveUp("표가 커서 AI로 한 번에 읽을 수 없어요. 제품이 있는 시트만 따로 저장해서 올려 주세요.");
+    setReading({ done: 0, total: chunks.length });
+
+    const answers: (ScanAnswer | null)[] = chunks.map(() => null);
+    let next = 0;
+    let done = 0;
+    let stop = false; // 횟수를 다 썼으면 남은 조각은 보내지 않아요
+    let message = "";
+    const work = async () => {
+      while (next < chunks.length && !stop && no === fileNo.current) {
+        const i = next++;
+        let res = await scanText(chunks[i].text);
+        if (!res.ok && (res.reason === "unreadable" || res.reason === "error")) res = await scanText(chunks[i].text);
+        if (res.ok) answers[i] = res.data;
+        else {
+          message = res.message;
+          if (res.reason === "limit" || res.reason === "off") stop = true;
+        }
+        if (no === fileNo.current) setReading({ done: ++done, total: chunks.length });
+      }
+    };
+    await Promise.all(Array.from({ length: PARALLEL }, work));
+    if (no !== fileNo.current) return;
+
+    const result = read.map<Source>((t, sheet) => {
+      const mine = chunks.flatMap((c, i) => (c.sheet === sheet && answers[i] ? [{ c, a: answers[i] }] : []));
+      return { name: t.name, unit: commonUnit(mine.map((x) => x.a.unit)), products: mine.flatMap((x) => checkAnswer(x.a, x.c, t.rows)) };
+    });
+    if (result.every((x) => x.products.length === 0)) return giveUp(message || "AI가 표에서 제품을 찾지 못했어요. 제품이 있는 표인지 확인해 주세요.");
+    const lost = chunks.filter((_, i) => !answers[i]);
+    if (lost.length) setMissed(`${lost.map((c) => `${read[c.sheet].name} ${c.from}~${c.to}행`).join(", ")}은 읽지 못했어요. ${message}`);
+    setReading(null);
+    setTables(read);
+    setPlans(found);
+    setScanned(result);
+    setOn(result.flatMap((x, i) => (x.products.length ? [i] : [])));
   }
 
   function setColumn(sheet: number, field: ImportField, col: string) {
@@ -124,17 +223,67 @@ export function ImportProducts({ existing }: { existing: string[] }) {
     />
   );
 
-  if (plans.length === 0) {
+  if (reading) {
+    return (
+      <section className="card space-y-4 p-5" role="status">
+        <div className="flex items-center gap-3.5">
+          <span className="icon-tile size-11"><ScanText size={21} strokeWidth={1.8} aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">AI가 표를 읽고 있어요</p>
+            <p className="truncate text-[13px] text-mute">{fileName}</p>
+          </div>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-sand">
+          <div className="h-full rounded-full bg-moss-600 transition-[width] duration-500" style={{ width: `${Math.max(6, (reading.done / reading.total) * 100)}%` }} />
+        </div>
+        <p className="text-[13px] text-mute">{reading.total}묶음 가운데 {reading.done}묶음을 읽었어요. 다 읽을 때까지 이 화면을 열어 두세요.</p>
+      </section>
+    );
+  }
+
+  if (asking) {
+    return (
+      <section className="card space-y-4 p-5">
+        <div className="flex items-center gap-3.5">
+          <span className="icon-tile size-11"><ScanText size={21} strokeWidth={1.8} aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">우리 양식과 모양이 다른 표예요</p>
+            <p className="truncate text-[13px] text-mute">{fileName}</p>
+          </div>
+        </div>
+        <p className="text-[14px]">AI가 표를 읽고 제품을 찾아 드려요. 등록하기 전에 결과를 확인할 수 있어요.</p>
+        <p className="text-[13px] text-mute">표의 내용이 미국에 있는 AI 회사(Anthropic)로 전달돼요. 비밀번호나 계좌번호가 있으면 지우고 다시 올려 주세요.</p>
+        <button type="button" className="btn-primary w-full" onClick={() => scan(tables, plans)}><ScanText size={18} strokeWidth={1.9} aria-hidden />AI로 읽기</button>
+        <div className="flex gap-2">
+          <label className="btn-ghost flex-1 cursor-pointer">
+            다른 파일
+            {fileInput}
+          </label>
+          {plans.length > 0 && <button type="button" className="btn-ghost flex-1" onClick={() => setAsking(false)}>칸을 직접 고르기</button>}
+        </div>
+      </section>
+    );
+  }
+
+  if (plans.length === 0 && !scanned) {
     return (
       <div className="space-y-3">
         <section className="card space-y-2 p-4 text-[14px]">
           <p className="font-bold">집에 있는 제품을 표 하나로</p>
           <ol className="list-decimal space-y-1 pl-5">
-            <li>엑셀 첫 줄에 공간, 제품명, 모델번호, 구매처, 금액 같은 제목이 있으면 돼요.</li>
+            {ai ? (
+              <li>가지고 있는 엑셀 표를 그대로 올리세요. 칸 이름이나 순서가 달라도 AI가 읽어요.</li>
+            ) : (
+              <li>엑셀 첫 줄에 공간, 제품명, 모델번호, 구매처, 금액 같은 제목이 있으면 돼요.</li>
+            )}
             <li>아래에서 파일을 고르면 공간별로 나눠서 보여 드려요.</li>
             <li>넣을 것만 확인하고 등록해요. 잘못 넣어도 한 번에 되돌릴 수 있어요.</li>
           </ol>
-          <p className="text-[12px] text-mute">파일은 이 기기 안에서만 읽어요. 고른 제품만 내 기록에 저장돼요.</p>
+          <p className="text-[12px] text-mute">
+            {ai
+              ? "우리 양식으로 적은 표는 이 기기 안에서만 읽어요. 모양이 다른 표는 먼저 물어본 뒤에 AI로 읽어요."
+              : "파일은 이 기기 안에서만 읽어요. 고른 제품만 내 기록에 저장돼요."}
+          </p>
         </section>
         <label className="btn-primary w-full cursor-pointer">
           <Upload size={18} strokeWidth={1.9} aria-hidden />엑셀 파일 고르기
@@ -156,11 +305,19 @@ export function ImportProducts({ existing }: { existing: string[] }) {
           <label className="shrink-0 cursor-pointer text-[13px] font-semibold text-moss-700">다른 파일{fileInput}</label>
         </div>
 
-        {plans.length > 1 && (
+        {scanned && (
+          <p className="flex items-start gap-2 text-[13px] text-mute">
+            <ScanText size={16} strokeWidth={1.9} className="mt-0.5 shrink-0 text-moss-700" aria-hidden />
+            AI가 읽은 결과예요. 빠지거나 잘못 읽은 제품이 없는지 표와 견줘 보세요.
+          </p>
+        )}
+        {missed && <p className="text-[13px] text-warn" role="alert">{missed}</p>}
+
+        {sources.length > 1 && (
           <div>
             <p className="label">가져올 시트</p>
             <div className="flex flex-wrap gap-1.5">
-              {plans.map((p, i) => (
+              {sources.map((p, i) => (
                 <button
                   key={i}
                   type="button"
@@ -168,7 +325,7 @@ export function ImportProducts({ existing }: { existing: string[] }) {
                   className={on.includes(i) ? "chip-on" : "chip"}
                   onClick={() => setOn(on.includes(i) ? on.filter((x) => x !== i) : [...on, i].sort((a, b) => a - b))}
                 >
-                  {p.name} {buildItems(p, "none", "").length}
+                  {p.name} {p.products.length}
                 </button>
               ))}
             </div>
@@ -200,25 +357,36 @@ export function ImportProducts({ existing }: { existing: string[] }) {
           </span>
         </label>
 
-        <details open={plans.some((p, i) => on.includes(i) && !p.recognized) || undefined}>
-          <summary className="cursor-pointer text-[13px] font-semibold text-moss-700">표의 칸이 잘못 들어갔나요?</summary>
-          {on.map((i) => (
-            <div key={i} className="mt-3 space-y-2">
-              {plans.length > 1 && <p className="text-[13px] font-semibold">{plans[i].name}</p>}
-              <div className="grid grid-cols-2 gap-2">
-                {IMPORT_FIELDS.map((f) => (
-                  <label key={f.value} className="text-[12px] text-mute">
-                    {f.label}
-                    <select className="input mt-1 !px-3 !py-2 text-[14px]" value={plans[i].map[f.value] ?? ""} onChange={(e) => setColumn(i, f.value, e.target.value)}>
-                      <option value="">없음</option>
-                      {plans[i].headers.map((h, c) => (h ? <option key={c} value={c}>{h}</option> : null))}
-                    </select>
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
-        </details>
+        {scanned ? (
+          plans.length > 0 && (
+            <button type="button" className="text-[13px] font-semibold text-moss-700" onClick={() => { startOver(); showPlans(tables, plans); }}>AI 없이 칸을 직접 고르기</button>
+          )
+        ) : (
+          <>
+            <details open={plans.some((p, i) => on.includes(i) && !p.recognized) || undefined}>
+              <summary className="cursor-pointer text-[13px] font-semibold text-moss-700">표의 칸이 잘못 들어갔나요?</summary>
+              {on.map((i) => (
+                <div key={i} className="mt-3 space-y-2">
+                  {plans.length > 1 && <p className="text-[13px] font-semibold">{plans[i].name}</p>}
+                  <div className="grid grid-cols-2 gap-2">
+                    {IMPORT_FIELDS.map((f) => (
+                      <label key={f.value} className="text-[12px] text-mute">
+                        {f.label}
+                        <select className="input mt-1 !px-3 !py-2 text-[14px]" value={plans[i].map[f.value] ?? ""} onChange={(e) => setColumn(i, f.value, e.target.value)}>
+                          <option value="">없음</option>
+                          {plans[i].headers.map((h, c) => (h ? <option key={c} value={c}>{h}</option> : null))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </details>
+            {ai && (
+              <button type="button" className="btn-ghost w-full" onClick={() => scan(tables, plans)}><ScanText size={17} strokeWidth={1.9} aria-hidden />AI로 다시 읽기</button>
+            )}
+          </>
+        )}
       </section>
 
       {rows.length === 0 ? (
