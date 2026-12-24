@@ -22,7 +22,19 @@ const serviceKey = () => process.env.BUILDING_SERVICE_KEY || process.env.KMA_SER
 
 type Page = { items: Record<string, unknown>[]; total: number };
 
+/** 첫 연결이 가끔 끊겨서(실서비스에서 6번에 1~2번), 응답이 없을 때만 두 번 더 해 봅니다 */
 async function getPage(key: string, block: string, page: number): Promise<Page> {
+  for (let left = 2; ; left--) {
+    try {
+      return await requestPage(key, block, page);
+    } catch (e) {
+      if (!left || !(e instanceof RegisterError) || e.reason !== "down") throw e;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+}
+
+async function requestPage(key: string, block: string, page: number): Promise<Page> {
   const url = new URL(URL_);
   url.search = new URLSearchParams({
     serviceKey: key, _type: "json", numOfRows: String(ROWS), pageNo: String(page),

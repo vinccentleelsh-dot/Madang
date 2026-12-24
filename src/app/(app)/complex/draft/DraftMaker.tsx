@@ -47,6 +47,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
   const [place, setPlace] = useState<Place | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<DraftLot[] | null>(null);
+  const [touched, setTouched] = useState<Set<string>>(new Set()); // 쓰임을 직접 고른 땅
   const [naming, setNaming] = useState<Naming>("jibun");
   const [current, setCurrent] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -137,7 +138,8 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
       try {
         const reply = await checkBuildings(list.map((p) => p.pnu));
         const how = defaultNaming(list.map((p) => p.pnu));
-        setNotice(reply.ok ? null : `${reply.message} 지도에서 집이 있는 땅을 눌러 바꿔 주세요.`);
+        setNotice(reply.ok ? null : reply.message);
+        setTouched(new Set());
         setNaming(how);
         setDraft(makeDraft(list, reply.ok ? new Map(reply.buildings) : null, how));
         setCurrent(null);
@@ -148,6 +150,25 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
   }
 
   // ── 3. 고치기 ──
+  /** 건축물대장을 다시 읽습니다. 그 사이 직접 고친 번지·도로명·쓰임은 그대로 둬요 */
+  function recheck() {
+    if (!draft || !place) return;
+    setError(null);
+    start(async () => {
+      try {
+        const reply = await checkBuildings(draft.map((l) => l.pnu));
+        setNotice(reply.ok ? null : reply.message);
+        if (!reply.ok) return;
+        const found = new Map(makeDraft(draft.map((l) => place.shapes.get(l.pnu)!), new Map(reply.buildings), naming).map((l) => [l.pnu, l]));
+        setDraft((d) => d && d.map((l) => {
+          const f = found.get(l.pnu)!;
+          return { ...l, note: f.note, road: l.road || f.road, kind: touched.has(l.pnu) ? l.kind : f.kind };
+        }));
+      } catch {
+        setError("집이 있는 땅을 확인하지 못했어요. 잠시 뒤 다시 해 주세요.");
+      }
+    });
+  }
   const edit = (pnu: string, e: Partial<DraftLot>) => setDraft((d) => d && d.map((l) => (l.pnu === pnu ? { ...l, ...e } : l)));
   function rename(how: Naming) {
     // 직접 고친 번지는 그대로 둡니다
@@ -209,7 +230,13 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
     return (
       <div className="space-y-4">
         <StepTitle n={3} title="틀린 곳만 고쳐 주세요">땅을 누르면 번지와 쓰임을 고치고, 관리동이나 놀이터에는 이름을 붙일 수 있어요. 다 지었지만 아직 입주 전인 집은 &lsquo;빈 땅&rsquo;으로 바꿔 주세요.</StepTitle>
-        {notice && <Notice>{notice}</Notice>}
+        {notice && (
+          <div role="alert" className="card space-y-3 bg-amber-50 p-4 text-[14px] ring-1 ring-sun/30">
+            <p className="font-bold">집이 있는 땅은 아직 모르는 상태예요</p>
+            <p>{notice} 지금은 모두 빈 땅으로 보여요. 다시 찾거나, 지도에서 집이 있는 땅을 눌러 바꿔 주세요.</p>
+            <button type="button" className="btn-soft w-full" disabled={busy} onClick={recheck}>{busy ? "찾는 중…" : "다시 찾기"}</button>
+          </div>
+        )}
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[14px]" aria-live="polite">
           {KINDS.map((k) => (
             <span key={k.value} className="flex items-center gap-1.5"><svg viewBox="0 0 10 10" className="size-3.5" aria-hidden><rect width="10" height="10" rx="2" className={k.tone} /></svg>{k.label} <b>{n(k.value)}</b></span>
@@ -222,7 +249,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
             <p className="text-[14px] text-mute">지번 {cur.jibun}{cur.note && ` · 건축물대장에는 ${cur.note}`}</p>
             <div className="flex flex-wrap gap-2">
               {KINDS.map((k) => (
-                <button key={k.value} type="button" aria-pressed={cur.kind === k.value} className={cur.kind === k.value ? "chip-on" : "chip"} onClick={() => edit(cur.pnu, { kind: k.value })}>{k.label}</button>
+                <button key={k.value} type="button" aria-pressed={cur.kind === k.value} className={cur.kind === k.value ? "chip-on" : "chip"} onClick={() => { edit(cur.pnu, { kind: k.value }); setTouched((t) => new Set(t).add(cur.pnu)); }}>{k.label}</button>
               ))}
             </div>
             {cur.kind === "common" ? (
@@ -254,7 +281,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
         {errorLine}
         <div className="flex gap-2">
           <button type="button" className="btn-ghost" disabled={busy} onClick={() => setDraft(null)}>땅 다시 고르기</button>
-          <button type="button" className="btn-primary flex-1" disabled={busy || n("home") + n("empty") === 0} onClick={save}>{busy ? "저장하는 중…" : "이대로 저장"}</button>
+          <button type="button" className="btn-primary flex-1" disabled={busy || n("home") + n("empty") === 0 || Boolean(notice && !touched.size)} onClick={save}>{busy ? "저장하는 중…" : "이대로 저장"}</button>
         </div>
       </div>
     );
