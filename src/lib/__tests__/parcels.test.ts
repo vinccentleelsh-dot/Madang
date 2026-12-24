@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { boxOf, defaultNaming, guessComplex, jibunOf, labelAt, lotName, makeDraft, matchUnit, packMap, pnuFromPostcode, readBuildings, readParcels, shortRoad, toMeters, unpackRings, type Ring } from "../parcels";
+import { boxOf, defaultNaming, guessComplex, jibunOf, labelAt, lotName, makeDraft, matchUnit, packMap, pnuFromPostcode, readBuildings, readParcels, shortRoad, tilesFor, toMeters, unpackRings, type Ring } from "../parcels";
 
 // 지어낸 마을. 실제 단지 자료를 넣지 마세요.
 const DONG = "4183099999";
@@ -39,14 +39,34 @@ test("연속지적도 응답 읽기: 지목, 나뉜 땅, 잘못된 줄", () => {
   assert.deepEqual(readParcels(undefined), []);
 });
 
-test("미터로 바꾸고, 저장하면 실제 위치가 남지 않는다", () => {
+test("미터로 바꾸고, 저장할 때는 왼쪽 위를 0으로", () => {
   const m = toMeters([square(0, 0)], [127, 37]);
   const b = boxOf(m);
   assert.ok(Math.abs(b.w - 17.8) < 0.1 && Math.abs(b.h - 22.2) < 0.1, JSON.stringify(b));
-  const packed = packMap([{ name: "1", common: false, rings: toMeters([square(0.001, 0.001)], [127, 37]) }]);
+  const packed = packMap([{ name: "1", common: false, rings: toMeters([square(0.001, 0.001)], [127, 37]) }], [127, 37]);
+  assert.ok(Math.abs(packed.at.lng - 127.001) < 1e-9 && Math.abs(packed.at.lat - 37.001) < 1e-9);
   assert.deepEqual([packed.w, packed.h], [178, 222]);
   assert.ok(packed.lots[0].rings[0].every((n) => Number.isInteger(n) && n >= 0 && n <= 222));
   assert.deepEqual(unpackRings(packed.lots[0].rings)[0][0], [0, 0]);
+});
+
+test("배경 지도 타일은 땅과 같은 자리에 놓인다", () => {
+  // 서울시청 근처 z18 타일. 번호는 슬리피 맵 공식으로 따로 계산한 값
+  const [lng, lat, z] = [126.978, 37.5665, 18];
+  const col = Math.floor(((lng + 180) / 360) * 2 ** z);
+  const rad = (lat * Math.PI) / 180;
+  const row = Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * 2 ** z);
+  const tiles = tilesFor({ x: -1500, y: -1500, w: 3000, h: 3000 }, { lng, lat, perMeter: 10 }, z);
+  const mine = tiles.find((t) => t.row === row && t.col === col)!;
+  assert.ok(mine, "가운데 타일이 있어야 함");
+  // 0,0(그 위치)은 그 타일 안에 있고, 타일들은 보이는 네모를 빈틈없이 덮는다
+  assert.ok(mine.x <= 0 && mine.x + mine.w > 0 && mine.y <= 0 && mine.y + mine.h > 0);
+  assert.ok(Math.min(...tiles.map((t) => t.x)) <= -2400 && Math.max(...tiles.map((t) => t.x + t.w)) >= 2400);
+  assert.ok(Math.min(...tiles.map((t) => t.y)) <= -2400 && Math.max(...tiles.map((t) => t.y + t.h)) >= 2400);
+  assert.ok(tiles.length <= 49, String(tiles.length));
+  // z18 타일 한 변은 이 위도에서 약 121m
+  if (mine.z === 18) assert.ok(Math.abs(mine.w / 10 - 121.2) < 0.5 && Math.abs(mine.h / 10 - 121.2) < 0.7, `${mine.w} ${mine.h}`);
+  assert.equal(mine.z, 18);
 });
 
 test("번지 글자는 ㄴ자 땅에서도 땅 안에 놓인다", () => {

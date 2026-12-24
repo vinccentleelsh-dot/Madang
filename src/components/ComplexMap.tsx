@@ -1,11 +1,17 @@
+"use client";
+
 import Link from "next/link";
+import { BasePicker, BaseTiles, useBase } from "@/components/BaseTiles";
 import { labelAt, pad, pathOf, unpackRings, type ComplexMap as MapData } from "@/lib/parcels";
 import { cn } from "@/lib/util";
 
 type Unit = { id: string; lotNo: string; occupied: boolean };
 
 /** 저장한 단지 배치도. 땅을 누르면 그 번지로 찾아 줍니다. */
-export function ComplexMap({ map, units, mine, found }: { map: MapData; units: Unit[]; mine: string | null; found: Set<string> | null }) {
+export function ComplexMap({ map, units, mine, found, mapKey }: { map: MapData; units: Unit[]; mine: string | null; found: string[] | null; mapKey: string | null }) {
+  const at = mapKey && map.at ? { ...map.at, perMeter: 10 } : null;
+  const state = useBase(at ? "map" : "none");
+  const on = state.base !== "none";
   const byId = new Map(units.map((u) => [u.id, u]));
   const view = pad({ x: 0, y: 0, w: map.w, h: map.h }, Math.max(map.w, map.h) * 0.015);
   const lots = map.lots.map((l) => {
@@ -15,11 +21,13 @@ export function ComplexMap({ map, units, mine, found }: { map: MapData; units: U
   });
   return (
     <figure className="card space-y-2 p-3">
-      <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="max-h-[70vh] w-full" role="group" aria-label="단지 배치도">
+      {at && <BasePicker state={state} />}
+      <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="max-h-[70vh] w-full rounded-xl" role="group" aria-label="단지 배치도">
+        {at && <BaseTiles key={state.base} mapKey={mapKey!} base={state.base} box={view} at={at} onFail={state.fail} />}
         {lots.map(({ rings, unit, d, name }, i) => {
           const at = labelAt(rings, name || "0");
           const me = unit && unit.id === mine;
-          const dim = found && unit && !found.has(unit.id);
+          const dim = found && unit && !found.includes(unit.id);
           const shape = (
             <>
               <path
@@ -28,6 +36,7 @@ export function ComplexMap({ map, units, mine, found }: { map: MapData; units: U
                 className={cn(
                   "[stroke-width:1.2px] [vector-effect:non-scaling-stroke]",
                   !unit ? "fill-line stroke-white" : me ? "fill-brass stroke-white" : unit.occupied ? "fill-moss-600 stroke-white" : "fill-white stroke-moss-300",
+                  on && !me && "[fill-opacity:0.62]",
                   dim && "opacity-25",
                 )}
               />
@@ -46,7 +55,7 @@ export function ComplexMap({ map, units, mine, found }: { map: MapData; units: U
         <Key tone="fill-moss-600">입주</Key>
         <Key tone="fill-white stroke-moss-300">미입주</Key>
         <Key tone="fill-line">길·공용</Key>
-        <span className="ml-auto">땅 모양: 국토교통부 연속지적도</span>
+        <span className="ml-auto">{on ? "지도와 땅 모양: 국토교통부 브이월드" : "땅 모양: 국토교통부 연속지적도"}</span>
       </figcaption>
     </figure>
   );

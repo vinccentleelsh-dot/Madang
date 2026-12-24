@@ -14,8 +14,11 @@ export type Building = { road: string; home: boolean; purpose: string };
 /** name은 길·공용 땅에 붙이는 이름 (관리동, 놀이터) */
 export type DraftLot = { pnu: string; kind: LotKind; lotNo: string; jibun: string; road: string; name: string; note: string };
 
-/** 저장하는 배치도. 좌표는 왼쪽 위를 0으로 둔 10cm 단위 정수라 실제 위치(위도·경도)는 남지 않아요 */
-export type ComplexMap = { w: number; h: number; lots: { unitId: string | null; name: string; common: boolean; rings: number[][] }[] };
+/** 그림의 0,0이 있는 경도·위도와, 그림 한 칸이 몇 분의 1미터인지 */
+export type Anchor = { lng: number; lat: number; perMeter: number };
+
+/** 저장하는 배치도. 좌표는 왼쪽 위를 0으로 둔 10cm 단위 정수. at은 배경 지도를 맞출 왼쪽 위의 위치 */
+export type ComplexMap = { w: number; h: number; at?: { lng: number; lat: number }; lots: { unitId: string | null; name: string; common: boolean; rings: number[][] }[] };
 
 export const MAX_LOTS = 300;
 
@@ -76,10 +79,40 @@ export function readParcels(features: unknown): Parcel[] {
 
 export type Box = { x: number; y: number; w: number; h: number };
 
-/** 경도·위도를 origin을 0으로 둔 미터로 (y는 아래로). 단지 크기에서는 오차가 무시할 만해요 */
+// 경도·위도 1도의 길이(m). 단지 크기에서는 오차가 무시할 만해요
+const LAT_M = 110_950;
+const lngM = (lat: number) => 111_320 * Math.cos((lat * Math.PI) / 180);
+
+/** 경도·위도를 origin을 0으로 둔 미터로 (y는 아래로) */
 export function toMeters(rings: Ring[], [lng0, lat0]: [number, number]): Ring[] {
-  const kx = 111_320 * Math.cos((lat0 * Math.PI) / 180);
-  return rings.map((r) => r.map(([lng, lat]) => [(lng - lng0) * kx, (lat0 - lat) * 110_950]));
+  return rings.map((r) => r.map(([lng, lat]) => [(lng - lng0) * lngM(lat0), (lat0 - lat) * LAT_M]));
+}
+
+/** toMeters의 반대: origin에서 오른쪽 x, 아래로 y미터인 곳의 경도·위도 */
+export const fromMeters = (x: number, y: number, [lng0, lat0]: [number, number]): { lng: number; lat: number } => ({ lng: lng0 + x / lngM(lat0), lat: lat0 - y / LAT_M });
+
+export const MAX_ZOOM = 19;
+export type Tile = { z: number; row: number; col: number; x: number; y: number; w: number; h: number };
+
+/** 보이는 네모를 덮는 웹 메르카토르 타일과, 그림에서 놓일 자리. 화면이 세로로 길어도 비지 않게 넉넉히 덮어요 */
+export function tilesFor(box: Box, at: Anchor, maxZoom: number): Tile[] {
+  const half = Math.max(box.w, box.h) * 0.8;
+  const meters = (half * 2) / at.perMeter;
+  const world = 40_075_017 * Math.cos((at.lat * Math.PI) / 180);
+  // 타일 한 장이 덮는 네모의 1/4 안팎이 되게 (화면에서 200px 안팎)
+  const z = Math.max(6, Math.min(maxZoom, Math.round(Math.log2((world * 4.5) / meters))));
+  const n = 2 ** z;
+  const corner = (dx: number, dy: number) => fromMeters((box.x + box.w / 2 + dx * half) / at.perMeter, (box.y + box.h / 2 + dy * half) / at.perMeter, [at.lng, at.lat]);
+  const colOf = (lng: number) => ((lng + 180) / 360) * n;
+  const rowOf = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
+  const latOf = (row: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * row) / n))) * 180) / Math.PI;
+  const [a, b] = [corner(-1, -1), corner(1, 1)];
+  const xOf = (col: number) => ((col / n) * 360 - 180 - at.lng) * lngM(at.lat) * at.perMeter;
+  const yOf = (row: number) => (at.lat - latOf(row)) * LAT_M * at.perMeter;
+  const out: Tile[] = [];
+  for (let row = Math.floor(rowOf(a.lat)); row <= Math.floor(rowOf(b.lat)); row++)
+    for (let col = Math.floor(colOf(a.lng)); col <= Math.floor(colOf(b.lng)); col++) out.push({ z, row, col, x: xOf(col), y: yOf(row), w: xOf(col + 1) - xOf(col), h: yOf(row + 1) - yOf(row) });
+  return out;
 }
 
 export function boxOf(rings: Ring[]): Box {
@@ -124,13 +157,14 @@ export function labelAt(rings: Ring[], text: string): { x: number; y: number; si
   return { x: best.x, y: best.y, size: Math.min(fit * 0.8, box.h * 0.45) };
 }
 
-/** 저장할 배치도로: 고른 땅만, 왼쪽 위를 0으로 둔 10cm 단위 */
-export function packMap(lots: { name: string; common: boolean; rings: Ring[] }[]): { w: number; h: number; lots: { name: string; common: boolean; rings: number[][] }[] } {
+/** 저장할 배치도로: 고른 땅만, 왼쪽 위를 0으로 둔 10cm 단위. rings는 origin에서 잰 미터 */
+export function packMap(lots: { name: string; common: boolean; rings: Ring[] }[], origin: [number, number]): { w: number; h: number; at: { lng: number; lat: number }; lots: { name: string; common: boolean; rings: number[][] }[] } {
   const b = boxOf(lots.flatMap((l) => l.rings));
   const n = (v: number) => Math.round(v * 10);
   return {
     w: Math.max(1, n(b.w)),
     h: Math.max(1, n(b.h)),
+    at: fromMeters(b.x, b.y, origin),
     lots: lots.map((l) => ({ name: l.name, common: l.common, rings: l.rings.map((r) => r.flatMap(([x, y]) => [n(x - b.x), n(y - b.y)])) })),
   };
 }
