@@ -6,7 +6,7 @@ import { sealOn } from "@/lib/seal";
 export const metadata: Metadata = { title: "개인정보처리방침 · 마당" };
 
 const EFFECTIVE = "2026년 12월 17일";
-const UPDATED = "2026년 12월 23일"; // 건축물대장 AI 읽기, 도면 보관함
+const UPDATED = "2026년 12월 24일"; // 주소로 단지 배치도 만들기
 
 export default async function PrivacyPage() {
   await connection(); // 문의 이메일을 Vercel 환경 변수에서 요청 때 읽음
@@ -72,7 +72,7 @@ export default async function PrivacyPage() {
         <Section title="3. 이웃에게 보이는 정보">
           <p>
             이웃에게는 이름(닉네임), 동네 이름, 대략적인 거리, 이용자가 공개로 올린 글·사진, 그리고 &lsquo;이웃 제품 찾기에 보이기&rsquo;를 켜 둔 제품의 이름·모델·규격·구매처·사진만 보입니다. 제품의 가격·설치 위치·메모는 본인만 봅니다. 정확한 주소와 집 도면은 본인만 봅니다.
-            단지에 가입하면 같은 단지 회원에게 세대 위치와 단지 안에서 남긴 내용이 보입니다. 단지 자료와 영수증 사진은 운영진이
+            단지에 가입하면 같은 단지 회원에게 세대 위치(단지 배치도 포함)와 단지 안에서 남긴 내용이 보입니다. 단지 자료와 영수증 사진은 운영진이
             승인한 회원만 볼 수 있습니다. 운영진이 단지 자료를 엑셀로 올릴 때 파일은 브라우저 안에서만 읽고, 세대 목록의 이름과
             전화번호, 비밀번호 칸은 저장하지 않습니다. 기사님용 집 정보 카드는 이용자가
             링크를 만들어 보낸 경우에만, 7일 동안 링크를 가진 사람이 볼 수 있습니다.
@@ -101,6 +101,7 @@ export default async function PrivacyPage() {
               <Row who="카카오" what="카카오 로그인, 주소 검색, 주소 → 좌표 변환, 집 정보 링크를 카카오톡으로 보내기(버튼을 누를 때만)" />
               <Row who="Google LLC" what="구글 로그인" />
               <Row who="Anthropic, PBC" what="이용자가 AI 읽기를 고른 파일의 내용 읽기 (건축물대장 사진·PDF, AI로 읽는 엑셀 표의 내용)" />
+              <Row who="국토교통부 (브이월드, 건축물대장)" what="단지 운영진이 주소로 배치도를 만들 때, 고른 땅의 지번으로 땅 모양과 건물 정보 조회. 땅 모양은 이용자의 브라우저에서 브이월드에 바로 요청합니다" />
               <Row who="기상청, Open-Meteo" what="날씨 조회 (대략적인 위치만 전달)" />
             </tbody>
           </table>

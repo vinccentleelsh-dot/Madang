@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
+import { registerStatus } from "@/lib/buildingRegister";
 import { currentKid } from "@/lib/seal";
 import { getWeather } from "@/lib/weather";
 import { withTimeout } from "@/lib/trace";
@@ -8,6 +9,8 @@ import { withTimeout } from "@/lib/trace";
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   if (params.has("deep")) return deepCheck();
+  // /api/health?draft — '주소로 배치도 만들기'에 필요한 키가 있고 건축물대장이 답하는지
+  if (params.has("draft")) return Response.json({ mapKey: Boolean(process.env.VWORLD_KEY), register: await registerStatus() });
   if (params.has("parallel")) return parallelCheck();
   const mode = process.env.DATABASE_URL ? "postgres" : "pglite";
   try {

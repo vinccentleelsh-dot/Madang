@@ -13,6 +13,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { WrappedKey } from "../lib/drawingCrypto";
+import type { ComplexMap } from "../lib/parcels";
 import type { Building } from "../lib/register";
 import { seal, sealBytes, unseal, unsealBytes } from "../lib/seal";
 
@@ -526,10 +527,22 @@ export const complexUnits = pgTable(
     occupied: boolean("occupied").notNull().default(true),
     contactKnown: boolean("contact_known").notNull().default(true),
     memo: encText("memo"),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }), // 그 집에 사는 회원이 도로명·입주 여부를 확인한 때
     createdAt: createdAt(),
   },
   (t) => [index("complex_units_idx").on(t.complexId)],
 );
+
+// 배치도: 필지 모양만 (위도·경도 없음). 단지마다 하나
+export const complexMaps = pgTable("complex_maps", {
+  id: id(),
+  complexId: text("complex_id")
+    .notNull()
+    .unique()
+    .references(() => complexes.id, { onDelete: "cascade" }),
+  data: encJson<ComplexMap>("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}).enableRLS();
 
 export const complexMembers = pgTable(
   "complex_members",

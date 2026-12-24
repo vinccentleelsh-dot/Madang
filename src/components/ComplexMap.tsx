@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { labelAt, pad, pathOf, unpackRings, type ComplexMap as MapData } from "@/lib/parcels";
+import { cn } from "@/lib/util";
+
+type Unit = { id: string; lotNo: string; occupied: boolean };
+
+/** 저장한 단지 배치도. 땅을 누르면 그 번지로 찾아 줍니다. */
+export function ComplexMap({ map, units, mine, found }: { map: MapData; units: Unit[]; mine: string | null; found: Set<string> | null }) {
+  const byId = new Map(units.map((u) => [u.id, u]));
+  const view = pad({ x: 0, y: 0, w: map.w, h: map.h }, Math.max(map.w, map.h) * 0.015);
+  const lots = map.lots.map((l) => {
+    const rings = unpackRings(l.rings);
+    const unit = l.unitId ? byId.get(l.unitId) : undefined;
+    return { rings, unit, d: pathOf(rings), name: unit ? unit.lotNo || l.name : l.common ? l.name : "" };
+  });
+  return (
+    <figure className="card space-y-2 p-3">
+      <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="max-h-[70vh] w-full" role="group" aria-label="단지 배치도">
+        {lots.map(({ rings, unit, d, name }, i) => {
+          const at = labelAt(rings, name || "0");
+          const me = unit && unit.id === mine;
+          const dim = found && unit && !found.has(unit.id);
+          const shape = (
+            <>
+              <path
+                d={d}
+                fillRule="evenodd"
+                className={cn(
+                  "[stroke-width:1.2px] [vector-effect:non-scaling-stroke]",
+                  !unit ? "fill-line stroke-white" : me ? "fill-brass stroke-white" : unit.occupied ? "fill-moss-600 stroke-white" : "fill-white stroke-moss-300",
+                  dim && "opacity-25",
+                )}
+              />
+              {name && <text x={at.x} y={at.y} fontSize={at.size} textAnchor="middle" dominantBaseline="central" className={cn("font-semibold", me || unit?.occupied ? "fill-white" : "fill-mute", dim && "opacity-40")}>{name}</text>}
+            </>
+          );
+          return unit ? (
+            <Link key={i} href={`/complex/units?unit=${unit.id}`} scroll={false} aria-label={`${name}번지, ${me ? "우리 집" : unit.occupied ? "입주" : "미입주"}`}>{shape}</Link>
+          ) : (
+            <g key={i} aria-hidden>{shape}</g>
+          );
+        })}
+      </svg>
+      <figcaption className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-[12px] text-mute">
+        {mine && <Key tone="fill-brass">우리 집</Key>}
+        <Key tone="fill-moss-600">입주</Key>
+        <Key tone="fill-white stroke-moss-300">미입주</Key>
+        <Key tone="fill-line">길·공용</Key>
+        <span className="ml-auto">땅 모양: 국토교통부 연속지적도</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function Key({ tone, children }: { tone: string; children: React.ReactNode }) {
+  return <span className="flex items-center gap-1.5"><svg viewBox="0 0 10 10" className="size-3" aria-hidden><rect x=".5" y=".5" width="9" height="9" rx="2" className={tone} /></svg>{children}</span>;
+}
