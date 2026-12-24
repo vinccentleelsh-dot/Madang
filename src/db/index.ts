@@ -17,7 +17,18 @@ async function create(): Promise<DB> {
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const { migrate } = await import("drizzle-orm/postgres-js/migrator");
-    const client = postgres(url, { max: 5, prepare: false });
+    const client = postgres(url, {
+      max: 5,
+      // Supabase 트랜잭션 pooler(6543)는 prepared statement를 못 씁니다.
+      prepare: false,
+      // 한 연결에 조회를 여러 개 이어 보내면(파이프라이닝) pooler에서 응답이 멈춥니다.
+      // 실서비스에서 동시 조회 12개 중 1~4개만 끝나고 나머지는 멈춘 것을 확인(/api/health?parallel).
+      // 연결마다 한 번에 하나씩만 보내고, 나머지는 다른 연결을 쓰거나 차례를 기다립니다.
+      max_pipeline: 1,
+      // 쉬는 연결은 20초 뒤 닫아 pooler 자리를 오래 붙잡지 않고, 연결이 안 되면 10초에 포기합니다.
+      idle_timeout: 20,
+      connect_timeout: 10,
+    });
     const db = drizzle(client, { schema });
     try {
       // 새 서버가 뜰 때마다 DDL을 보내지 않도록, 이미 최신이면 마이그레이션을 건너뜁니다.
