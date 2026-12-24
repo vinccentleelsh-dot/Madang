@@ -533,7 +533,7 @@ export const complexUnits = pgTable(
   (t) => [index("complex_units_idx").on(t.complexId)],
 );
 
-// 배치도: 필지 모양만 (위도·경도 없음). 단지마다 하나
+// 배치도: 필지 모양과 배경 지도를 맞출 위치. 단지마다 하나
 export const complexMaps = pgTable("complex_maps", {
   id: id(),
   complexId: text("complex_id")

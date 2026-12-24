@@ -55,7 +55,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
             <p className="text-[12px] text-mute">같은 단지 회원에게 보여요. 번지나 지번이 틀렸으면 운영진에게 알려 주세요.</p>
           </form>
         )}
-        {map && <ComplexMap map={map.data} units={units.map(({ u }) => u)} mine={member.unitId} found={filtered ? new Set(list.map(({ u }) => u.id)) : null} />}
+        {map && <ComplexMap map={map.data} units={units.map(({ u }) => ({ id: u.id, lotNo: u.lotNo, occupied: u.occupied }))} mine={member.unitId} found={filtered ? list.map(({ u }) => u.id) : null} mapKey={process.env.VWORLD_KEY ?? null} />}
         <form><SearchField defaultValue={q} placeholder="번지·지번·도로명·○○네 아무거나 (택배 주소 확인)" /></form>
         <p className="text-[12px] text-mute">번지, 지번, 도로명, 별명 가운데 어느 걸 넣어도 같은 집이 나와요.{filtered && <> <a href="?" className="font-semibold text-moss-700 underline">전체 보기</a></>}</p>
         {units.length === 0 ? (

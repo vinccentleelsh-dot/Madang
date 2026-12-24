@@ -37,7 +37,7 @@ npm run dev        # http://localhost:3000
 | `DATA_KEY_SAVED` | 선택 | `yes`면 `POST /api/lock-existing`으로 예전 평문 기록을 잠글 수 있음 |
 | `DATABASE_URL` | 배포 시 | PostgreSQL 연결 문자열 (Supabase, Neon 등) |
 | `KMA_SERVICE_KEY` | 선택 | 공공데이터포털 기상청 단기예보 서비스 키. 없으면 Open-Meteo 사용 |
-| `VWORLD_KEY` | 선택 | 브이월드 인증키(서비스 URL 등록). 있으면 '주소로 배치도 만들기'가 켜짐. 브라우저에서 쓰는 키라 운영진 화면에 드러남 (`src/lib/vworld.ts`) |
+| `VWORLD_KEY` | 선택 | 브이월드 인증키(서비스 URL 등록). 있으면 '주소로 배치도 만들기'가 켜짐. 활용 API는 2D데이터와 WMTS/TMS. 브라우저에서 쓰는 키라 단지 회원 화면에 드러남 (`src/lib/vworld.ts`) |
 | `BUILDING_SERVICE_KEY` | 선택 | 공공데이터포털 건축물대장 키. 없으면 `KMA_SERVICE_KEY`를 씀. 같은 계정에서 활용신청 필요. 연결 확인은 `/api/health?draft` |
 | `KAKAO_REST_KEY` | 선택 | 카카오 로컬 API. 주소 → 정확한 좌표(이웃 거리 계산). 없으면 지명 검색 대략값 |
 | `APP_URL` | 배포 시 | 기사님 카드 공유 링크에 쓰는 서비스 주소 |

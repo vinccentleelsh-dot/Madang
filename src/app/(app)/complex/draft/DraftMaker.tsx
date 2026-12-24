@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Search } from "lucide-react";
+import { BasePicker, useBase } from "@/components/BaseTiles";
 import { ParcelMap, type MapLot } from "@/components/ParcelMap";
 import { Badge, Notice } from "@/components/ui";
 import {
@@ -53,6 +54,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
   const [searching, setSearching] = useState(false);
   const [busy, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
+  const base = useBase("map");
 
   // ── 1. 주소 ──
   function openSearch() {
@@ -155,10 +157,10 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
 
   function save() {
     if (!draft || !place) return;
-    const packed = packMap(draft.map((l) => ({ name: l.lotNo, common: l.kind === "common", rings: place.shapes.get(l.pnu)!.m })));
+    const packed = packMap(draft.map((l) => ({ name: l.lotNo, common: l.kind === "common", rings: place.shapes.get(l.pnu)!.m })), place.origin);
     setError(null);
     start(async () => {
-      const r = await saveDraft({ w: packed.w, h: packed.h, lots: draft.map(({ kind, lotNo, jibun, road, name }, i) => ({ kind, lotNo, jibun, road, name, rings: packed.lots[i].rings })) });
+      const r = await saveDraft({ w: packed.w, h: packed.h, at: packed.at, lots: draft.map(({ kind, lotNo, jibun, road, name }, i) => ({ kind, lotNo, jibun, road, name, rings: packed.lots[i].rings })) });
       if (r?.error) setError(r.error);
     });
   }
@@ -193,9 +195,10 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
     [draft, place, current],
   );
 
+  const mapProps = place && { mapKey, base, at: { lng: place.origin[0], lat: place.origin[1], perMeter: 1 } };
   const errorLine = error && <p role="alert" className="text-[14px] text-warn">{error}</p>;
 
-  if (draft && place) {
+  if (draft && place && mapProps) {
     const n = (k: LotKind) => draft.filter((l) => l.kind === k).length;
     const cur = draft.find((l) => l.pnu === current);
     const known = draft.flatMap((l) => {
@@ -212,7 +215,8 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
             <span key={k.value} className="flex items-center gap-1.5"><svg viewBox="0 0 10 10" className="size-3.5" aria-hidden><rect width="10" height="10" rx="2" className={k.tone} /></svg>{k.label} <b>{n(k.value)}</b></span>
           ))}
         </div>
-        <ParcelMap key="review" lots={draftLots} view={pad(boxOf(draft.flatMap((l) => place.shapes.get(l.pnu)!.m)), 6)} onPick={(id) => setCurrent(id === current ? null : id)} />
+        <BasePicker state={base} />
+        <ParcelMap key="review" {...mapProps} lots={draftLots} view={pad(boxOf(draft.flatMap((l) => place.shapes.get(l.pnu)!.m)), 6)} onPick={(id) => setCurrent(id === current ? null : id)} />
         {cur ? (
           <section className="card space-y-3 p-4">
             <p className="text-[14px] text-mute">지번 {cur.jibun}{cur.note && ` · 건축물대장에는 ${cur.note}`}</p>
@@ -256,12 +260,13 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
     );
   }
 
-  if (place)
+  if (place && mapProps)
     return (
       <div className="space-y-4">
         <StepTitle n={2} title="우리 단지 땅을 골라 주세요">진하게 칠한 땅이 고른 땅이에요. 빠진 땅은 눌러서 더하고, 우리 단지가 아닌 땅은 다시 눌러 빼 주세요. 단지 안 길과 공원도 함께 고르면 그림이 알아보기 쉬워요.</StepTitle>
         {/* 고를 때마다 보던 자리가 바뀌지 않게, 처음 불러왔을 때와 넓혔을 때만 새로 맞춥니다 */}
-        <ParcelMap key={`${place.start}:${place.around}`} lots={pickLots} view={pickView} onPick={toggle} />
+        <BasePicker state={base} />
+        <ParcelMap {...mapProps} key={`${place.start}:${place.around}`} lots={pickLots} view={pickView} onPick={toggle} />
         <div className="flex items-center justify-between gap-2">
           <p className="text-[14px]" aria-live="polite">고른 땅 <b>{picked.size}</b>곳{picked.size >= MAX_LOTS && <Badge className="ml-2 bg-amber-100 text-amber-800">{MAX_LOTS}곳까지</Badge>}</p>
           {place.around < MAX_AROUND_M && <button type="button" className="chip" disabled={busy} onClick={widen}>둘레 더 보기</button>}
@@ -282,7 +287,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
       <button type="button" className="btn-primary w-full" disabled={busy} onClick={openSearch}><Search size={18} strokeWidth={1.9} aria-hidden />{busy ? "땅을 불러오는 중…" : "주소 찾기"}</button>
       {errorLine}
       <div ref={box} className={cn("h-[420px] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)]", !searching && "hidden")} />
-      <Notice>땅 모양과 번지는 국토교통부 브이월드, 집 정보는 건축물대장에서 가져와요. 소유자 이름은 가져오지 않아요. 저장한 배치도는 승인된 단지 회원만 봐요.</Notice>
+      <Notice>지도와 땅 모양, 번지는 국토교통부 브이월드, 집 정보는 건축물대장에서 가져와요. 소유자 이름은 가져오지 않아요. 저장한 배치도는 승인된 단지 회원만 봐요.</Notice>
     </div>
   );
 }

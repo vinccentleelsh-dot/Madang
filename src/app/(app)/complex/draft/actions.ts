@@ -34,6 +34,7 @@ const coord = z.number().int().min(0).max(100_000);
 const mapSchema = z.object({
   w: coord,
   h: coord,
+  at: z.object({ lng: z.number().min(124).max(132), lat: z.number().min(33).max(39) }),
   lots: z
     .array(
       z.object({
@@ -54,7 +55,7 @@ export async function saveDraft(input: z.input<typeof mapSchema>): Promise<{ err
   const { complex } = await requireOfficer();
   const parsed = mapSchema.safeParse(input);
   if (!parsed.success) return { error: "저장하지 못했어요. 땅을 조금 덜 고르거나 번지를 짧게 고쳐 주세요." };
-  const { w, h, lots } = parsed.data;
+  const { w, h, at, lots } = parsed.data;
   const db = await getDb();
   const result = await db.transaction(async (tx) => {
     // 두 번 눌러도 세대가 겹쳐 들어가지 않게 단지 줄을 잡아 둡니다
@@ -84,7 +85,7 @@ export async function saveDraft(input: z.input<typeof mapSchema>): Promise<{ err
       placed.push({ unitId, name: lot.kind === "common" ? lot.name : lot.lotNo, common: lot.kind === "common", rings: lot.rings });
     }
     if (added.length) await tx.insert(schema.complexUnits).values(added);
-    const data = { w, h, lots: placed };
+    const data = { w, h, at, lots: placed };
     await tx
       .insert(schema.complexMaps)
       .values({ complexId: complex.id, data })
