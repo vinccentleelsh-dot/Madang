@@ -14,7 +14,6 @@ export default async function DraftPage({ searchParams }: { searchParams: Promis
   const isNew = (await searchParams).new === "1";
   const mapKey = process.env.VWORLD_KEY;
   const db = await getDb();
-  // 조회를 한꺼번에 보내지 않고 하나씩 기다립니다 (pooler에서 동시 조회가 멈추는 일이 있음)
   const units = await db
     .select({ lotNo: schema.complexUnits.lotNo, jibun: schema.complexUnits.jibun, occupied: schema.complexUnits.occupied })
     .from(schema.complexUnits)

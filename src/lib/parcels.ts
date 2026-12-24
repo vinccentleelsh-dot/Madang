@@ -32,7 +32,7 @@ export function pnuFromPostcode(d: Record<string, string | undefined>): string |
   return b ? b[1] + (b[2] === "1" ? "2" : "1") + b[3] : null;
 }
 
-/** 2611010100 1 0499 0015 → "499-15", 산이면 "산 12-3" */
+/** 2611010100 1 0120 0015 → "120-15", 산이면 "산 12-3" */
 export function jibunOf(pnu: string): string {
   const bon = Number(pnu.slice(11, 15));
   const bu = Number(pnu.slice(15, 19));
@@ -64,7 +64,7 @@ export function readParcels(features: unknown): Parcel[] {
       old.rings.push(...rings);
       continue;
     }
-    // jibun은 '499-15대'나 '808 대'처럼 끝에 지목 글자가 붙어 옵니다
+    // jibun은 '120-15대'나 '808 대'처럼 끝에 지목 글자가 붙어 옵니다
     const jimok = /[가-힣]$/.exec(String(f.properties?.jibun ?? "").trim())?.[0] ?? "";
     const dong = String(f.properties?.addr ?? "").trim().split(/\s+/).filter((w) => /[동리가읍면]$/.test(w)).pop() ?? "";
     out.set(pnu, { pnu, jibun: jibunOf(pnu), jimok, dong, rings });
@@ -187,7 +187,7 @@ const COMMON_JIMOK = /[도공천구유제수철]/;
 
 export type Naming = "bubun" | "jibun";
 
-/** 본번이 모두 같으면 단지에서는 보통 뒷번호(499-15 → 15번지)로 불러요 */
+/** 본번이 모두 같으면 단지에서는 보통 뒷번호(120-15 → 15번지)로 불러요 */
 export const defaultNaming = (pnus: string[]): Naming => (pnus.length > 1 && new Set(pnus.map(blockOf)).size === 1 ? "bubun" : "jibun");
 
 export function lotName(pnu: string, naming: Naming): string {

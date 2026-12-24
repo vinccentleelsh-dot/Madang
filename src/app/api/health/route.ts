@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { registerStatus } from "@/lib/buildingRegister";
 import { currentKid } from "@/lib/seal";
 import { getWeather } from "@/lib/weather";
+import { withTimeout } from "@/lib/trace";
 
 /** 배포 상태 확인용. 비밀값 없이 어느 단계에서 막혔는지만 알려 줍니다. */
 export async function GET(req: Request) {
@@ -10,6 +11,7 @@ export async function GET(req: Request) {
   if (params.has("deep")) return deepCheck();
   // /api/health?draft — '주소로 배치도 만들기'에 필요한 키가 있고 건축물대장이 답하는지
   if (params.has("draft")) return Response.json({ mapKey: Boolean(process.env.VWORLD_KEY), register: await registerStatus() });
+  if (params.has("parallel")) return parallelCheck();
   const mode = process.env.DATABASE_URL ? "postgres" : "pglite";
   try {
     const db = await getDb();
@@ -98,5 +100,32 @@ async function deepCheck() {
   } catch (e) {
     const err = e as { code?: string; cause?: { code?: string; message?: string }; message?: string };
     return Response.json({ ok: false, code: err.cause?.code ?? err.code ?? null, message: String(err.cause?.message ?? err.message ?? "").slice(0, 200) }, { status: 500 });
+  }
+}
+
+/**
+ * /api/health?parallel — 트랜잭션 없는 조회 12개를 한꺼번에 보내 모두 끝나는지 봅니다 (각 5초 제한).
+ * 한 연결에 여러 조회를 이어 보내는(파이프라이닝) 경우 pooler에서 멈추는지 확인하는 용도.
+ */
+async function parallelCheck() {
+  const db = await getDb();
+  const started = performance.now();
+  const results = await Promise.all(
+    Array.from({ length: 12 }, (_, i) =>
+      withTimeout(db.execute(sql`select pg_sleep(0.02), ${i}::int as i`), 5_000, `q${i}`).then(
+        () => Math.round(performance.now() - started),
+        () => -1,
+      ),
+    ),
+  );
+  return Response.json({ ok: results.every((ms) => ms >= 0), done: results.filter((ms) => ms >= 0).length, of: results.length, ms: results, port: dbPort() });
+}
+
+/** pooler 포트만 (6543 트랜잭션 모드, 5432 세션 모드) */
+function dbPort(): string | null {
+  try {
+    return new URL(process.env.DATABASE_URL ?? "").port || "5432";
+  } catch {
+    return null;
   }
 }
