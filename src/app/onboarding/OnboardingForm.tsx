@@ -14,7 +14,7 @@ declare global {
   interface Window {
     daum?: {
       Postcode: new (o: { oncomplete: (d: Record<string, string>) => void; width?: string; height?: string }) => {
-        embed: (el: HTMLElement) => void;
+        embed: (el: HTMLElement, o?: { q?: string }) => void;
       };
     };
   }

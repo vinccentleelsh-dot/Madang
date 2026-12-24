@@ -1,11 +1,15 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
+import { registerStatus } from "@/lib/buildingRegister";
 import { currentKid } from "@/lib/seal";
 import { getWeather } from "@/lib/weather";
 
 /** 배포 상태 확인용. 비밀값 없이 어느 단계에서 막혔는지만 알려 줍니다. */
 export async function GET(req: Request) {
-  if (new URL(req.url).searchParams.has("deep")) return deepCheck();
+  const params = new URL(req.url).searchParams;
+  if (params.has("deep")) return deepCheck();
+  // /api/health?draft — '주소로 배치도 만들기'에 필요한 키가 있고 건축물대장이 답하는지
+  if (params.has("draft")) return Response.json({ mapKey: Boolean(process.env.VWORLD_KEY), register: await registerStatus() });
   const mode = process.env.DATABASE_URL ? "postgres" : "pglite";
   try {
     const db = await getDb();

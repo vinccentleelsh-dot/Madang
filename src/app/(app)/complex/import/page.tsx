@@ -5,7 +5,7 @@ import { requireOfficer } from "@/lib/complex";
 import { Header, Notice } from "@/components/ui";
 import { shortDate } from "@/lib/util";
 import { ImportUploader } from "./ImportUploader";
-import { ChevronRight, FileSpreadsheet } from "lucide-react";
+import { ChevronRight, FileSpreadsheet, MapPinned } from "lucide-react";
 
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ undone?: string; kept?: string }> }) {
   const { complex } = await requireOfficer();
@@ -20,6 +20,16 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <Notice>
             엑셀로 넣은 내용을 뺐어요.{Number(kept) > 0 && ` 회원이 연결됐거나 납부 기록이 따로 있는 세대 ${Number(kept)}곳은 남겨 뒀어요.`}
           </Notice>
+        )}
+        {process.env.VWORLD_KEY && (
+          <Link href="/complex/draft" className="card tap flex items-center gap-4 p-5">
+            <span className="icon-tile size-12"><MapPinned size={24} strokeWidth={1.7} aria-hidden /></span>
+            <span className="flex-1">
+              <span className="block font-bold">주소로 배치도 만들기</span>
+              <span className="block text-[14px] text-mute">번지, 도로명, 집이 있는 땅을 공공 정보로 채워요</span>
+            </span>
+            <ChevronRight size={20} className="text-faint" aria-hidden />
+          </Link>
         )}
         <Link href="/complex/import/sheet" className="card tap flex items-center gap-4 p-5">
           <span className="icon-tile size-12"><FileSpreadsheet size={24} strokeWidth={1.7} aria-hidden /></span>

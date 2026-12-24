@@ -37,7 +37,8 @@ export async function createComplex(_: { error?: string } | undefined, fd: FormD
     complexId: c.id, userId: user.id, homeId: home.id, role: "leader", title: optStr(fd, "title"), status: "approved", approvedAt: new Date(),
   });
   await syncHomeComplex([home.id], c);
-  back("/complex");
+  // 지도 키가 있으면 바로 배치도 만들기로 이어 줍니다 (초대 코드는 그 화면 위에)
+  back(process.env.VWORLD_KEY ? "/complex/draft?new=1" : "/complex");
 }
 
 export async function joinComplex(_: { error?: string } | undefined, fd: FormData) {
@@ -179,6 +180,18 @@ export async function updateUnit(unitId: string, fd: FormData) {
       memo: optStr(fd, "memo"),
     })
     .where(and(eq(schema.complexUnits.id, unitId), eq(schema.complexUnits.complexId, complex.id)));
+  back("/complex/units");
+}
+
+/** 우리 집 확인: 그 세대에 연결된 회원이 도로명·별명·입주 여부를 직접 맞춥니다 */
+export async function confirmMyUnit(fd: FormData) {
+  const { complex, member } = await requireMember();
+  if (!member.unitId) return;
+  const db = await getDb();
+  await db
+    .update(schema.complexUnits)
+    .set({ road: str(fd, "road").slice(0, 40), alias: str(fd, "alias").slice(0, 20), occupied: fd.get("occupied") === "on", confirmedAt: new Date() })
+    .where(and(eq(schema.complexUnits.id, member.unitId), eq(schema.complexUnits.complexId, complex.id)));
   back("/complex/units");
 }
 
