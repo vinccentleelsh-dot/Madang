@@ -7,8 +7,8 @@ import { cn } from "@/lib/util";
 
 type Unit = { id: string; lotNo: string; occupied: boolean };
 
-/** 저장한 단지 배치도. 땅을 누르면 그 번지로 찾아 줍니다. */
-export function ComplexMap({ map, units, mine, found, mapKey }: { map: MapData; units: Unit[]; mine: string | null; found: string[] | null; mapKey: string | null }) {
+/** 저장한 단지 배치도. 땅을 누르면 그 번지로 찾아 줍니다. home은 단지 첫 화면용: 낮게 그리고, 누르면 세대 화면 맨 위로 갑니다. */
+export function ComplexMap({ map, units, mine, found, mapKey, home = false }: { map: MapData; units: Unit[]; mine: string | null; found: string[] | null; mapKey: string | null; home?: boolean }) {
   const at = mapKey && map.at ? { ...map.at, perMeter: 10 } : null;
   const state = useBase(at ? "map" : "none");
   const on = state.base !== "none";
@@ -22,7 +22,7 @@ export function ComplexMap({ map, units, mine, found, mapKey }: { map: MapData; 
   return (
     <figure className="card space-y-2 p-3">
       {at && <BasePicker state={state} />}
-      <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="max-h-[70vh] w-full rounded-xl" role="group" aria-label="단지 배치도">
+      <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={cn("w-full rounded-xl", home ? "max-h-[52vh]" : "max-h-[70vh]")} role="group" aria-label="단지 배치도">
         {at && <BaseTiles key={state.base} mapKey={mapKey!} base={state.base} box={view} at={at} onFail={state.fail} />}
         {lots.map(({ rings, unit, d, name }, i) => {
           const at = labelAt(rings, name || "0");
@@ -44,7 +44,7 @@ export function ComplexMap({ map, units, mine, found, mapKey }: { map: MapData; 
             </>
           );
           return unit ? (
-            <Link key={i} href={`/complex/units?unit=${unit.id}`} scroll={false} aria-label={`${name}번지, ${me ? "우리 집" : unit.occupied ? "입주" : "미입주"}`}>{shape}</Link>
+            <Link key={i} href={`/complex/units?unit=${unit.id}`} scroll={home} aria-label={`${name}번지, ${me ? "우리 집" : unit.occupied ? "입주" : "미입주"}`}>{shape}</Link>
           ) : (
             <g key={i} aria-hidden>{shape}</g>
           );
