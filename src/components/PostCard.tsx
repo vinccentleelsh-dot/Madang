@@ -11,7 +11,7 @@ export function PostCard({ r }: { r: FeedPost }) {
   return (
     <Link href={`/neighbors/posts/${post.id}`} className="card tap flex gap-3 p-4">
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-semibold text-moss-600">
+        <p className="text-[12px] font-semibold text-mute">
           {tag}
           {post.topic && ` · ${labelOf(TOPICS, post.topic)}`}
         </p>

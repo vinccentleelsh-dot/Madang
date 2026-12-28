@@ -22,7 +22,7 @@ export default async function TimelinePage() {
           <p className="font-bold">수리·공사·메모 남기기</p>
           <div className="flex flex-wrap gap-1.5">
             {(["repair", "construction", "garden", "note"] as const).map((k, i) => (
-              <label key={k} className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white">
+              <label key={k} className="chip cursor-pointer has-[:checked]:solid has-[:checked]:text-white">
                 <input type="radio" name="kind" value={k} defaultChecked={i === 0} className="hidden" />
                 {TIMELINE_KINDS[k].label}
               </label>
@@ -39,10 +39,10 @@ export default async function TimelinePage() {
         {[...byYear.entries()].map(([y, items]) => (
           <section key={y}>
             <h2 className="mb-2 font-bold text-mute">{y}년</h2>
-            <ol className="relative space-y-3 border-l-2 border-moss-100 pl-4">
+            <ol className="relative space-y-3 border-l-2 border-line pl-4">
               {items.map((t) => (
                 <li key={t.id} className="relative">
-                  <span className="absolute -left-[23px] top-1.5 size-3 rounded-full border-2 border-white bg-moss-500" />
+                  <span className="absolute -left-[23px] top-1.5 size-3 rounded-full border-2 border-white bg-ink" />
                   <div className="flex items-center gap-2">
                     <Badge className={TIMELINE_KINDS[t.kind]?.color}>{TIMELINE_KINDS[t.kind]?.label ?? t.kind}</Badge>
                     <span className="text-[12px] text-mute">{shortDate(t.date)}</span>

@@ -155,7 +155,7 @@ function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing
           </div>
           <label className="block"><span className="label">메모</span><textarea name="memo" rows={3} className="input" defaultValue={info.memo ?? ""} key={info.memo} maxLength={1000} placeholder="실제와 다른 점 (예: 주방 콘센트는 도면보다 30cm 왼쪽)" /></label>
           <SubmitButton>저장</SubmitButton>
-          {saved && <p role="status" className="text-[13px] font-semibold text-moss-700">저장했어요.</p>}
+          {saved && <p role="status" className="text-[13px] font-semibold text-ink">저장했어요.</p>}
         </form>
         <form action={deleteDrawing.bind(null, drawing.id)} className="mt-4 border-t border-line pt-3">
           <ConfirmButton className="text-[13px] font-semibold text-warn" message={"이 도면을 지울까요?\n보관한 파일도 함께 사라지고 되돌릴 수 없어요."}>도면 지우기</ConfirmButton>

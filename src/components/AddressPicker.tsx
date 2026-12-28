@@ -46,7 +46,7 @@ export function AddressPicker({ onPick, q, label, className = "btn-primary w-ful
       ) : (
         <button type="button" className={className} onClick={search} disabled={disabled}><Search size={18} strokeWidth={1.9} aria-hidden />{label}</button>
       )}
-      <div ref={box} className={cn("h-[420px] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)]", !open && "hidden")} />
+      <div ref={box} className={cn("h-[420px] overflow-hidden rounded-2xl bg-white shadow-[0_0_0_1px_var(--color-line)]", !open && "hidden")} />
     </div>
   );
 }

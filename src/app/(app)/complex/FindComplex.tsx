@@ -66,7 +66,7 @@ function FoundCard({ c }: { c: Found["list"][number] }) {
       <div className="flex items-center gap-3">
         <span className="icon-tile size-11"><Building2 size={21} strokeWidth={1.8} aria-hidden /></span>
         <div>
-          <p className="font-display text-[18px] font-semibold">{c.name}</p>
+          <p className="font-display text-[18px] font-extrabold">{c.name}</p>
           <p className="text-[13px] text-mute">{c.match === "exact" ? "이 주소가 있는 단지예요" : "가까이 있는 단지예요. 우리 단지가 맞는지 이름을 확인해 주세요"}</p>
         </div>
       </div>

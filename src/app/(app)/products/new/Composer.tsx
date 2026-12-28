@@ -69,7 +69,7 @@ export function Composer({ initialMode = "link" }: { initialMode?: Mode }) {
           ["barcode", "바코드"],
           ["quick", "빠른 입력"],
         ] as [Mode, string][]).map(([m, l]) => (
-          <button key={m} onClick={() => setMode(m)} className={cn("flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold transition-[background-color,color,box-shadow] duration-200", mode === m ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-mute")}>{(() => { const Icon = MODE_ICON[m]; return <Icon size={16} strokeWidth={1.9} aria-hidden />; })()}{l}</button>
+          <button key={m} onClick={() => setMode(m)} className={cn("flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold transition-[background-color,color,box-shadow] duration-200", mode === m ? "bg-white text-ink shadow-[0_0_0_1px_var(--color-line)]" : "text-mute")}>{(() => { const Icon = MODE_ICON[m]; return <Icon size={16} strokeWidth={1.9} aria-hidden />; })()}{l}</button>
         ))}
       </div>
 

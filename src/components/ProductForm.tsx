@@ -39,7 +39,7 @@ export function ProductForm({ init = {}, action, filledNote, submitLabel = "저�
         <div className="card flex gap-3 p-3">
           <Thumb src={init.imageUrl} />
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-moss-600">{filledNote}</p>
+            <p className="text-[12px] font-semibold text-mute">{filledNote}</p>
             <p className="line-clamp-2 font-semibold">{init.name || "제품명을 적어 주세요"}</p>
             <p className="text-[13px] text-mute">{[init.price && init.price.toLocaleString() + "원", init.shop].filter(Boolean).join(" · ")}</p>
           </div>
@@ -85,7 +85,7 @@ export function ProductForm({ init = {}, action, filledNote, submitLabel = "저�
       </div>
 
       {!more ? (
-        <button type="button" className="text-[14px] font-semibold text-moss-700" onClick={() => setMore(true)}>
+        <button type="button" className="text-[14px] font-semibold text-ink" onClick={() => setMore(true)}>
           + 가격·구매처·메모 더 적기
         </button>
       ) : (

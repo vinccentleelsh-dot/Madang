@@ -4,7 +4,6 @@ import { getDb, schema } from "@/db";
 import { requireMember } from "@/lib/complex";
 import { Badge, Empty, Header } from "@/components/ui";
 import { cn, hasText, shortDate } from "@/lib/util";
-import { Megaphone } from "lucide-react";
 import { SearchField } from "@/components/SearchField";
 
 export default async function NoticesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
@@ -32,7 +31,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
         <form><SearchField defaultValue={q} placeholder="공지 검색 (예: 예초기, 비밀번호, 총회)" /></form>
         {list.length === 0 ? (
           <Empty
-            icon={Megaphone}
+            art="mega"
             title={q ? "찾는 공지가 없어요" : "아직 공지가 없어요"}
             action={!q && officer ? { href: "/complex/notices/new", label: "첫 공지 쓰기" } : undefined}
           >

@@ -38,7 +38,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Header title="세대·주소 찾기" back="/complex" />
+      <Header title="집 찾기" back="/complex" />
       <main className={cn("reveal space-y-4 p-4", map && "page-wide pc:grid pc:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] pc:grid-rows-[auto_1fr] pc:gap-x-8 pc:gap-y-4 pc:space-y-0")}>
         <div className="space-y-4 empty:hidden">
         {added != null && (
@@ -63,9 +63,9 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
         {/* PC에서는 오른쪽 칸: 배치도를 보면서 찾아요 */}
         <div className={cn("space-y-4", map && "pc:col-start-2 pc:row-span-2 pc:row-start-1")}>
         <form><SearchField defaultValue={q} placeholder="번지·지번·도로명·○○네 아무거나 (택배 주소 확인)" /></form>
-        <p className="text-[12px] text-mute">번지, 지번, 도로명, 별명 가운데 어느 걸 넣어도 같은 집이 나와요.{filtered && <> <a href="?" className="font-semibold text-moss-700 underline">전체 보기</a></>}</p>
+        <p className="text-[12px] text-mute">번지, 지번, 도로명, 별명 가운데 어느 걸 넣어도 같은 집이 나와요.{filtered && <> <a href="?" className="font-semibold text-ink underline">전체 보기</a></>}</p>
         {units.length === 0 ? (
-          <Empty icon={MapPinned} title="아직 등록한 필지가 없어요">{officer ? "주소로 배치도를 만들거나, 표를 붙여 넣어 한 번에 등록하세요." : "운영진이 필지를 등록하면 보여요."}</Empty>
+          <Empty art="map" title="아직 등록한 필지가 없어요">{officer ? "주소로 배치도를 만들거나, 표를 붙여 넣어 한 번에 등록하세요." : "운영진이 필지를 등록하면 보여요."}</Empty>
         ) : list.length === 0 ? (
           <Empty icon={SearchX} title="맞는 집이 없어요">단지 밖 주소일 수 있어요.</Empty>
         ) : (
@@ -95,7 +95,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                     {officer && !u.contactKnown && <Badge className="bg-amber-100 text-amber-800">연락처 없음</Badge>}
                     {officer && u.confirmedAt && <Badge>주민 확인</Badge>}
                     {members > 0 && <Badge>앱 가입</Badge>}
-                    {officer && <a href={`?edit=${u.id}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className="text-[13px] text-moss-700 underline">고치기</a>}
+                    {officer && <a href={`?edit=${u.id}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className="text-[13px] text-ink underline">고치기</a>}
                   </div>
                 )}
                 {edit === u.id && officer && <form action={deleteUnit.bind(null, u.id)} className="mt-2 text-right"><ConfirmButton className="text-[12px] text-mute underline" message="이 필지를 지울까요? 되돌릴 수 없어요.">이 필지 지우기</ConfirmButton></form>}
@@ -117,7 +117,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
               <textarea name="lines" className="input min-h-40 font-mono text-[13px]" placeholder={"1, 120-1, 솔내길 1, 첫번째집, 입주\n4, 120-4, , , 미입주"} />
               <SubmitButton className="btn-soft w-full">등록</SubmitButton>
             </form>
-            <Link href="/complex/import/sheet" className="mt-3 block text-[14px] font-semibold text-moss-700">엑셀 파일로 넣기 ›</Link>
+            <Link href="/complex/import/sheet" className="mt-3 block text-[14px] font-semibold text-ink">엑셀 파일로 넣기 ›</Link>
           </details>
         </div>
         )}

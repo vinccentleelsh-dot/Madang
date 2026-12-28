@@ -44,7 +44,7 @@ export function RequestForm({ toolId, busy, today }: { toolId: string; busy: { s
               key={d.iso}
               disabled={d.taken}
               onClick={() => pick(d.iso)}
-              className={`flex w-12 shrink-0 flex-col items-center rounded-xl border py-2 text-[13px] disabled:opacity-30 ${inRange ? "border-moss-600 bg-moss-600 text-white" : "border-line bg-white"}`}
+              className={`flex w-12 shrink-0 flex-col items-center rounded-xl border py-2 text-[13px] disabled:opacity-30 ${inRange ? "border-ink bg-ink text-white" : "border-line bg-white"}`}
             >
               <span className={d.dow === "일" || d.dow === "토" ? "font-semibold" : ""}>{d.dow}</span>
               <span className="text-[16px] font-bold">{d.date}</span>
@@ -52,7 +52,7 @@ export function RequestForm({ toolId, busy, today }: { toolId: string; busy: { s
           );
         })}
       </div>
-      <p className="text-[14px] text-moss-700">{label} · 기본 2박 3일, 1회 연장</p>
+      <p className="text-[14px] text-ink">{label} · 기본 2박 3일, 1회 연장</p>
       <input type="hidden" name="start" value={start} />
       <input type="hidden" name="end" value={end || start} />
       <input name="message" className="input" placeholder="한 줄 메시지 (예: 데크 청소에 반나절 쓸게요)" />

@@ -43,7 +43,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
           <input type="hidden" name="kind" value={kind} />
           <SearchField defaultValue={q} placeholder={`${meta.label} 검색`} />
         </form>
-        {kind === "todo" && <Link href={sp.all ? "/complex/items?kind=todo" : "/complex/items?kind=todo&all=1"} className="text-[13px] text-moss-700 underline">{sp.all ? "남은 것만 보기" : "끝난 것도 보기"}</Link>}
+        {kind === "todo" && <Link href={sp.all ? "/complex/items?kind=todo" : "/complex/items?kind=todo&all=1"} className="text-[13px] text-ink underline">{sp.all ? "남은 것만 보기" : "끝난 것도 보기"}</Link>}
         {list.length === 0 ? (
           q ? (
             <Empty icon={SearchX} title="찾는 내용이 없어요">다른 단어로 찾아보세요.</Empty>
@@ -62,7 +62,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
                     {kind === "doc" && it.status && <Badge className={it.status === "missing" ? "bg-amber-100 text-amber-800" : it.status === "outdated" ? "bg-orange-100 text-orange-800" : undefined}>{labelOf(DOC_STATUS, it.status)}</Badge>}
                     {kind === "wiki" && it.fields.section && <Badge>{labelOf(GUIDE_SECTIONS, it.fields.section)}</Badge>}
                     {officer && missingInfo(it) && <Badge className="bg-amber-100 text-amber-800">{missingInfo(it)}</Badge>}
-                    {kind === "vendor" && telHref(it.fields.contact) && <span className="inline-flex items-center gap-1 text-[14px] text-moss-700"><Phone size={14} strokeWidth={1.9} aria-hidden />{it.fields.contact}</span>}
+                    {kind === "vendor" && telHref(it.fields.contact) && <span className="inline-flex items-center gap-1 text-[14px] text-ink"><Phone size={14} strokeWidth={1.9} aria-hidden />{it.fields.contact}</span>}
                     {kind === "equipment" && <Badge className={it.status === "out" ? "bg-amber-100 text-amber-800" : undefined}>{it.status === "out" ? "사용 중" : "있음"}</Badge>}
                     {kind === "todo" && it.dueDate && <span className={cn("text-[12px]", it.dueDate < today && it.status !== "done" ? "font-bold text-warn" : "text-mute")}>{shortDate(it.dueDate)}</span>}
                   </div>

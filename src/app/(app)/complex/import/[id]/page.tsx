@@ -73,7 +73,7 @@ export default async function ImportReviewPage({ params, searchParams }: { param
                   </span>
                 </label>
                 <details className="pl-8">
-                  <summary className="cursor-pointer text-[13px] text-moss-700">내용 보기</summary>
+                  <summary className="cursor-pointer text-[13px] text-ink">내용 보기</summary>
                   <p className="mt-1 whitespace-pre-wrap text-[14px] text-mute">{c.body}</p>
                 </details>
               </div>

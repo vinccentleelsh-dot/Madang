@@ -4,12 +4,13 @@ import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { REVIEW_TAGS, THANKS } from "@/lib/constants";
+import { TOOL_ART } from "@/components/art";
 import { Header, Notice, PC_COL, PC_SPLIT, Thumb } from "@/components/ui";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { SubmitButton } from "@/components/SubmitButton";
 import { cn, imgSrc, shortDate } from "@/lib/util";
 import { cancelRental, confirmReturn, extendRental, giveBack, handover, report, respondRental, review, sendMessage } from "../../tools/actions";
-import { MessageCircle, Star, Toolbox } from "lucide-react";
+import { MessageCircle, Star } from "lucide-react";
 
 const STEPS = ["requested", "accepted", "active", "returned", "completed"];
 const STEP_LABEL = ["요청", "수락", "건네받음", "반납", "완료"];
@@ -42,7 +43,7 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
       <main className={chatOpen ? PC_SPLIT : "space-y-4 p-4"}>
         <div className={cn(PC_COL, "space-y-4")}>
         <Link href={`/neighbors/tools/${tool.id}`} className="card flex items-center gap-3 p-3">
-          <Thumb src={imgSrc(tool.imageId)} fallback={Toolbox} />
+          <Thumb src={imgSrc(tool.imageId)} art={TOOL_ART[tool.kind] ?? TOOL_ART.etc} />
           <div>
             <p className="font-bold">{tool.name}</p>
             <p className="text-[13px] text-mute">{isOwner ? `${other}님에게 빌려줌` : `${other}님에게 빌림`} · {shortDate(r.startDate)}~{shortDate(r.endDate)}{r.extended && " (연장)"}</p>
@@ -53,8 +54,8 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
           <ol className="flex gap-1">
             {STEP_LABEL.map((l, i) => (
               <li key={l} className="flex-1 text-center text-[11px]">
-                <div className={cn("mb-1 h-1.5 rounded-full transition-colors duration-500", i <= step ? "bg-moss-600" : "bg-line")} />
-                <span className={i <= step ? "font-semibold text-moss-700" : "text-mute"}>{l}</span>
+                <div className={cn("mb-1 h-1.5 rounded-full transition-colors duration-500", i <= step ? "bg-ink" : "bg-line")} />
+                <span className={i <= step ? "font-semibold text-ink" : "text-mute"}>{l}</span>
               </li>
             ))}
           </ol>
@@ -137,7 +138,7 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
             <p className="font-bold">반납 완료. 한 줄 후기 (눌러서 고르기)</p>
             <div className="flex flex-wrap gap-1.5">
               {REVIEW_TAGS.map((t) => (
-                <label key={t} className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white">
+                <label key={t} className="chip cursor-pointer has-[:checked]:solid has-[:checked]:text-white">
                   <input type="checkbox" name="tags" value={t} className="hidden" />
                   {t}
                 </label>
@@ -172,7 +173,7 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
             <div className="space-y-1.5">
               {msgs.map((m) => (
                 <div key={m.id} className={cn("flex", m.userId === user.id ? "justify-end" : "justify-start")}>
-                  <p className={cn("max-w-[80%] rounded-2xl px-3 py-2 text-[15px]", m.userId === user.id ? "bg-moss-600 text-white" : "bg-white border border-line")}>{m.body}</p>
+                  <p className={cn("max-w-[80%] rounded-2xl px-3 py-2 text-[15px]", m.userId === user.id ? "bg-ink text-white" : "bg-white border border-line")}>{m.body}</p>
                 </div>
               ))}
             </div>

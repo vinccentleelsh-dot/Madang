@@ -32,8 +32,8 @@ export function ResidentChoice() {
     <>
       <p className="label !mb-0">지금 단지에</p>
       <div className="flex gap-2 text-[14px]">
-        <label className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white"><input type="radio" name="resident" value="yes" defaultChecked className="sr-only" />살고 있어요</label>
-        <label className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white"><input type="radio" name="resident" value="no" className="sr-only" />아직 입주 전 (필지 소유)</label>
+        <label className="chip cursor-pointer has-[:checked]:solid has-[:checked]:text-white"><input type="radio" name="resident" value="yes" defaultChecked className="sr-only" />살고 있어요</label>
+        <label className="chip cursor-pointer has-[:checked]:solid has-[:checked]:text-white"><input type="radio" name="resident" value="no" className="sr-only" />아직 입주 전 (필지 소유)</label>
       </div>
     </>
   );

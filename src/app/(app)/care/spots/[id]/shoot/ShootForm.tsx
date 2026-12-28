@@ -145,7 +145,7 @@ export function ShootForm({ spotId, refs, defaultRefId, today }: { spotId: strin
                 type="button"
                 key={r.id}
                 onClick={() => setRefId(r.id)}
-                className={cn("shrink-0 overflow-hidden rounded-xl border-2", r.id === refId ? "border-moss-600" : "border-transparent opacity-70")}
+                className={cn("shrink-0 overflow-hidden rounded-xl border-2", r.id === refId ? "border-ink" : "border-transparent opacity-70")}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/api/images/${r.imageId}`} alt="" className="h-16 w-20 object-cover" />
@@ -222,7 +222,7 @@ export function ShootForm({ spotId, refs, defaultRefId, today }: { spotId: strin
       {ref && mode !== "start" && (
         <label className="flex items-center gap-3 text-[13px] text-mute">
           <span className="shrink-0">지난 사진 겹치기</span>
-          <input type="range" min={0} max={0.8} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} className="flex-1 accent-moss-600" />
+          <input type="range" min={0} max={0.8} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} className="flex-1 accent-ink" />
         </label>
       )}
 

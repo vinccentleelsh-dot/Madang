@@ -3,10 +3,11 @@ import { requireHome } from "@/lib/auth";
 import { getFeed } from "@/lib/feed";
 import { visibleTools } from "@/lib/toolsQuery";
 import { BOARDS, NEIGHBOR_RADIUS_KM, TOOL_KINDS, labelOf } from "@/lib/constants";
+import { Art, TOOL_ART } from "@/components/art";
 import { Empty, Header, Notice, Thumb } from "@/components/ui";
 import { PostCard } from "@/components/PostCard";
 import { cn, distLabel, imgSrc } from "@/lib/util";
-import { ClipboardList, MessageCircle, Toolbox } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { SearchField } from "@/components/SearchField";
 
 export default async function NeighborsPage({ searchParams }: { searchParams: Promise<{ tab?: string; board?: string; q?: string; kind?: string }> }) {
@@ -24,8 +25,8 @@ export default async function NeighborsPage({ searchParams }: { searchParams: Pr
         }
       />
       <div className="mx-4 mt-1 grid grid-cols-2 gap-1 rounded-2xl bg-sand p-1 text-center text-[14px] font-semibold pc:max-w-[360px]">
-        <Link href="/neighbors" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab !== "tools" ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-mute")}>이웃 글</Link>
-        <Link href="/neighbors?tab=tools" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab === "tools" ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-mute")}>공구 나눔</Link>
+        <Link href="/neighbors" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab !== "tools" ? "bg-white text-ink shadow-[0_0_0_1px_var(--color-line)]" : "text-mute")}>이웃 글</Link>
+        <Link href="/neighbors?tab=tools" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab === "tools" ? "bg-white text-ink shadow-[0_0_0_1px_var(--color-line)]" : "text-mute")}>공구 나눔</Link>
       </div>
       <main className="reveal page-wide space-y-4 p-4">{tab === "tools" ? <Tools kind={kind} home={home} /> : <Posts board={board} q={q} home={home} />}</main>
     </>
@@ -50,7 +51,7 @@ async function Posts({ board, q, home }: { board: string; q: string; home: Await
         동네 글은 {home.lat != null ? `${NEIGHBOR_RADIUS_KM}km 안` : `${home.sigungu}`} 이웃끼리만, 질문·자랑은 모든 단독주택 이웃이 봐요.
       </p>
       {feed.length === 0 ? (
-        <Empty icon={MessageCircle} title="아직 글이 없어요" action={{ href: "/neighbors/posts/new", label: "첫 글 쓰기" }}>
+        <Empty art="chat" title="아직 글이 없어요" action={{ href: "/neighbors/posts/new", label: "첫 글 쓰기" }}>
           궁금한 것, 우리 집 자랑, 동네 소식을 남겨 보세요. 근처 이웃이 가입하면 바로 보여요.
         </Empty>
       ) : (
@@ -66,17 +67,18 @@ async function Tools({ kind, home }: { kind: string; home: Awaited<ReturnType<ty
   const others = tools.filter((t) => !t.mine);
   return (
     <>
-      <div className="lacquer-card p-5">
-        <p className="text-[13px] opacity-80">이웃 창고 · 집에서 약 {NEIGHBOR_RADIUS_KM}km</p>
-        <p className="mt-1 text-[18px] font-bold">빌릴 수 있는 장비 {others.filter((t) => !t.busy).length}개</p>
-        <p className="mt-1 text-[13px] opacity-80">무료 나눔, 사례는 자율이에요.</p>
-        <div className="mt-3 flex gap-2">
-          <Link href="/neighbors/tools/new" className="btn-ghost !min-h-0 !py-2 text-[14px] !text-moss-700">+ 빌려주기 등록</Link>
-          <Link href="/neighbors/posts/new?board=wanted" className="btn !min-h-0 !py-2 text-[14px] bg-white/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.15),0_0_0_1px_rgb(255_255_255/0.15)]">찾아요 글쓰기</Link>
+      <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-[#fff3d1] p-5 pc:p-8">
+        <p className="text-[14px] font-semibold text-ink/65">집에서 약 {NEIGHBOR_RADIUS_KM}km 안</p>
+        <p className="font-display mt-1 text-[22px] font-extrabold pc:text-[28px]">빌릴 수 있는 장비 {others.filter((t) => !t.busy).length}개</p>
+        <p className="mt-1 text-[14px] text-ink/65">무료 나눔, 사례는 자율이에요.</p>
+        <div className="relative mt-4 flex gap-2">
+          <Link href="/neighbors/tools/new" className="btn-primary !min-h-0 !py-2.5 text-[14px]">빌려주기 등록</Link>
+          <Link href="/neighbors/posts/new?board=wanted" className="btn !min-h-0 bg-white !py-2.5 text-[14px]">찾아요 글쓰기</Link>
         </div>
+        <Art name="drill" size={120} className="absolute -right-3 top-2 max-pc:size-24 pc:right-10 pc:top-7" />
       </div>
       <Link href="/neighbors/rentals" className="card flex items-center justify-between p-4 text-[15px]">
-        <span className="flex items-center gap-2"><ClipboardList size={18} strokeWidth={1.8} className="text-moss-600" aria-hidden />내 대여 (빌린 것·빌려준 것)</span>
+        <span className="flex items-center gap-2"><ClipboardList size={18} strokeWidth={1.8} className="text-mute" aria-hidden />내 대여 (빌린 것·빌려준 것)</span>
         <span className="text-mute">›</span>
       </Link>
       {wanted.length > 0 && (
@@ -97,7 +99,7 @@ async function Tools({ kind, home }: { kind: string; home: Awaited<ReturnType<ty
         ))}
       </div>
       {tools.length === 0 ? (
-        <Empty icon={Toolbox} title="아직 근처에 올라온 장비가 없어요" action={{ href: "/neighbors/tools/new", label: "내 장비 올리기" }}>
+        <Empty art="toolbox" title="아직 근처에 올라온 장비가 없어요" action={{ href: "/neighbors/tools/new", label: "내 장비 올리기" }}>
           사다리, 고압세척기, 예초기처럼 1년에 몇 번 쓰는 장비를 먼저 올려 보세요. 제품 기록에서 &lsquo;빌려줄 수 있음&rsquo;만 켜도 돼요.
         </Empty>
       ) : (
@@ -105,12 +107,12 @@ async function Tools({ kind, home }: { kind: string; home: Awaited<ReturnType<ty
           {tools.map((t) => (
             <li key={t.tool.id}>
               <Link href={`/neighbors/tools/${t.tool.id}`} className="card block overflow-hidden">
-                <Thumb src={imgSrc(t.tool.imageId)} className="aspect-[4/3] w-full rounded-none" fallback={Toolbox} />
+                <Thumb src={imgSrc(t.tool.imageId)} className="aspect-[4/3] w-full rounded-none" art={TOOL_ART[t.tool.kind] ?? TOOL_ART.etc} />
                 <div className="p-3">
                   <p className="truncate font-semibold">{t.tool.name}</p>
                   <p className="truncate text-[12px] text-mute">{t.mine ? "내 장비" : `${distLabel(t.km)} · ${t.village}`}</p>
                   <p className="mt-1 text-[12px]">
-                    {t.busy ? <span className="text-sun">대여 중</span> : <span className="text-moss-700">빌릴 수 있음</span>}
+                    {t.busy ? <span className="text-sun">대여 중</span> : <span className="text-ink">빌릴 수 있음</span>}
                     <span className="text-mute"> · {labelOf(TOOL_KINDS, t.tool.kind)}</span>
                   </p>
                 </div>

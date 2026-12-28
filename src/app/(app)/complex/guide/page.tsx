@@ -32,7 +32,7 @@ export default async function GuidePage() {
   return (
     <>
       <Header title="단지 안내" back="/complex" />
-      <nav className="sticky top-14 z-10 flex gap-2 overflow-x-auto bg-paper/85 px-4 py-2.5 backdrop-blur-xl pc:top-[72px] pc:flex-wrap">
+      <nav className="sticky top-14 z-10 flex gap-2 overflow-x-auto bg-white/90 px-4 py-2.5 backdrop-blur-xl pc:top-[72px] pc:flex-wrap">
         {GUIDE_SECTIONS.filter((s) => s.value !== "etc" || wiki.some((w) => sectionOf(w) === "etc")).map((s) => (
           <a key={s.value} href={`#${s.value}`} className="chip whitespace-nowrap">{s.label}</a>
         ))}
@@ -47,7 +47,7 @@ export default async function GuidePage() {
             <p className="font-bold">아직 단지 안내가 비어 있어요</p>
             {officer ? (
               <p className="text-[15px] text-mute">
-                엑셀 표나 카톡 대화를 <Link href="/complex/import" className="font-semibold text-moss-700 underline">가져오기</Link>로 한 번에 넣을 수 있어요.
+                엑셀 표나 카톡 대화를 <Link href="/complex/import" className="font-semibold text-ink underline">가져오기</Link>로 한 번에 넣을 수 있어요.
               </p>
             ) : (
               <p className="text-[15px] text-mute">운영진이 채우면 여기에서 볼 수 있어요.</p>
@@ -79,31 +79,31 @@ export default async function GuidePage() {
           if (list.length === 0 && !officer && s.value !== "fee") return null;
           return (
             <section key={s.value} id={s.value} className="scroll-mt-28 pc:scroll-mt-44 space-y-2">
-              <h2 className="flex items-center gap-2 text-[20px] font-display font-semibold">{(() => { const Icon = GUIDE_SECTION_ICON[s.value]; return <Icon size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />; })()}{s.label}</h2>
+              <h2 className="flex items-center gap-2 text-[20px] font-display font-extrabold">{(() => { const Icon = GUIDE_SECTION_ICON[s.value]; return <Icon size={20} strokeWidth={1.8} className="text-mute" aria-hidden />; })()}{s.label}</h2>
               {s.value === "fee" && complex.feeGuide && <p className="card whitespace-pre-wrap p-4">{complex.feeGuide}</p>}
               {list.map((w) => (
                 <article key={w.id} className="card p-4">
                   <div className="flex items-start gap-2">
                     <h3 className="flex-1 font-bold">{w.title}</h3>
-                    {officer && <Link href={`/complex/items/${w.id}/edit`} className="shrink-0 text-[13px] text-moss-700">고치기</Link>}
+                    {officer && <Link href={`/complex/items/${w.id}/edit`} className="shrink-0 text-[13px] text-ink">고치기</Link>}
                   </div>
                   {w.body && <Lines text={w.body} />}
                 </article>
               ))}
               {s.value === "fee" && (
-                <Link href="/complex/ledger#guide" className="card tap flex items-center justify-between p-4 font-semibold text-moss-700">
+                <Link href="/complex/ledger#guide" className="card tap flex items-center justify-between p-4 font-semibold text-ink">
                   <span>통장 번호·내 납부 확인</span><ChevronRight size={18} aria-hidden />
                 </Link>
               )}
               {officer && (
-                <Link href={`/complex/items/new?kind=wiki&section=${s.value}`} className="block text-[14px] font-semibold text-moss-700">+ {s.label} 안내 추가</Link>
+                <Link href={`/complex/items/new?kind=wiki&section=${s.value}`} className="block text-[14px] font-semibold text-ink">+ {s.label} 안내 추가</Link>
               )}
             </section>
           );
         })}
 
         <section id="equipment" className="scroll-mt-28 pc:scroll-mt-44 space-y-2">
-          <h2 className="flex items-center gap-2 text-[20px] font-display font-semibold"><Hammer size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />공용 장비</h2>
+          <h2 className="flex items-center gap-2 text-[20px] font-display font-extrabold"><Hammer size={20} strokeWidth={1.8} className="text-mute" aria-hidden />공용 장비</h2>
           {equipment.length === 0 && <p className="text-[15px] text-mute">아직 등록된 장비가 없어요.</p>}
           {equipment.map((e) => (
             <Link key={e.id} href={`/complex/items/${e.id}`} className="card tap block p-4">
@@ -115,11 +115,11 @@ export default async function GuidePage() {
               {e.fields.caution && <p className="flex items-start gap-1.5 text-[15px] text-warn"><TriangleAlert size={16} strokeWidth={1.9} className="mt-1 shrink-0" aria-hidden />{e.fields.caution}</p>}
             </Link>
           ))}
-          {officer && <Link href="/complex/items/new?kind=equipment" className="block text-[14px] font-semibold text-moss-700">+ 장비 추가</Link>}
+          {officer && <Link href="/complex/items/new?kind=equipment" className="block text-[14px] font-semibold text-ink">+ 장비 추가</Link>}
         </section>
 
         <section id="vendors" className="scroll-mt-28 pc:scroll-mt-44 space-y-2">
-          <h2 className="flex items-center gap-2 text-[20px] font-display font-semibold"><Phone size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />업체 연락처</h2>
+          <h2 className="flex items-center gap-2 text-[20px] font-display font-extrabold"><Phone size={20} strokeWidth={1.8} className="text-mute" aria-hidden />업체 연락처</h2>
           {vendors.length === 0 && <p className="text-[15px] text-mute">아직 등록된 업체가 없어요.</p>}
           {vendors.map((v) => {
             const tel = telHref(v.fields.contact);
@@ -138,11 +138,11 @@ export default async function GuidePage() {
               </div>
             );
           })}
-          {officer && <Link href="/complex/items/new?kind=vendor" className="block text-[14px] font-semibold text-moss-700">+ 업체 추가</Link>}
+          {officer && <Link href="/complex/items/new?kind=vendor" className="block text-[14px] font-semibold text-ink">+ 업체 추가</Link>}
         </section>
 
         <section id="docs" className="scroll-mt-28 pc:scroll-mt-44 space-y-2">
-          <h2 className="flex items-center gap-2 text-[20px] font-display font-semibold"><FolderOpen size={20} strokeWidth={1.8} className="text-moss-600" aria-hidden />서류·도면</h2>
+          <h2 className="flex items-center gap-2 text-[20px] font-display font-extrabold"><FolderOpen size={20} strokeWidth={1.8} className="text-mute" aria-hidden />서류·도면</h2>
           {docs.length === 0 && <p className="text-[15px] text-mute">아직 등록된 서류가 없어요.</p>}
           <ul className="card divide-y divide-line">
             {docs.map((d) => (
@@ -161,12 +161,12 @@ export default async function GuidePage() {
               </li>
             ))}
           </ul>
-          {officer && <Link href="/complex/items/new?kind=doc" className="block text-[14px] font-semibold text-moss-700">+ 서류 추가</Link>}
+          {officer && <Link href="/complex/items/new?kind=doc" className="block text-[14px] font-semibold text-ink">+ 서류 추가</Link>}
         </section>
         </div>
 
         <Link href="/complex/agendas?tab=log" className="card tap flex items-center justify-between p-4 font-semibold">
-          <span className="flex items-center gap-2"><Vote size={18} strokeWidth={1.8} className="text-moss-600" aria-hidden />지금까지 정한 일과 쓴 돈</span><ChevronRight size={18} className="text-faint" aria-hidden />
+          <span className="flex items-center gap-2"><Vote size={18} strokeWidth={1.8} className="text-mute" aria-hidden />지금까지 정한 일과 쓴 돈</span><ChevronRight size={18} className="text-faint" aria-hidden />
         </Link>
       </main>
     </>
@@ -180,7 +180,7 @@ function Lines({ text }: { text: string }) {
   return (
     <ul className="mt-1 space-y-1">
       {lines.map((l, i) => (
-        <li key={i} className="flex gap-2"><span className="text-moss-600">•</span><span>{l}</span></li>
+        <li key={i} className="flex gap-2"><span className="text-mute">•</span><span>{l}</span></li>
       ))}
     </ul>
   );

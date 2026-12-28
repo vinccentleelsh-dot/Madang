@@ -34,7 +34,7 @@ export default async function ShootPage({ params }: { params: Promise<{ id: stri
     <>
       <Header title={`${spot.name} 사진 올리기`} back={`/care/spots/${spot.id}`} />
       <main className="reveal space-y-4 p-4">
-        {spot.memo && <p className="flex items-center gap-1.5 rounded-2xl bg-moss-50 px-4 py-3 text-[13px] text-moss-800"><MapPin size={14} strokeWidth={1.8} aria-hidden />찍는 자리: {spot.memo}</p>}
+        {spot.memo && <p className="flex items-center gap-1.5 rounded-2xl bg-sand px-4 py-3 text-[13px] text-ink"><MapPin size={14} strokeWidth={1.8} aria-hidden />찍는 자리: {spot.memo}</p>}
         <ShootForm spotId={spot.id} refs={refs} defaultRefId={def?.id ?? null} today={today} />
       </main>
     </>

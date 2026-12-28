@@ -5,11 +5,11 @@ import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { nearbyHomes } from "@/lib/neighbors";
 import { TOOL_KINDS, labelOf } from "@/lib/constants";
+import { TOOL_ART } from "@/components/art";
 import { Header, Notice, PC_COL, PC_SPLIT, Thumb } from "@/components/ui";
 import { cn, distLabel, imgSrc, shortDate, todayKST } from "@/lib/util";
 import { RequestForm } from "./RequestForm";
 import { setToolActive } from "../actions";
-import { Toolbox } from "lucide-react";
 
 const STATUS: Record<string, string> = { requested: "요청", accepted: "수락됨", active: "대여 중", returned: "반납 확인 대기", completed: "완료", declined: "거절", cancelled: "취소" };
 
@@ -48,11 +48,11 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
     <>
       <Header title="공구 나눔" back="/neighbors?tab=tools" />
       <main className={PC_SPLIT}>
-        <Thumb src={imgSrc(tool.imageId)} className="mb-4 aspect-[4/3] w-full rounded-2xl pc:sticky pc:top-24 pc:mb-0" fallback={Toolbox} />
+        <Thumb src={imgSrc(tool.imageId)} className="mb-4 aspect-[4/3] w-full rounded-2xl pc:sticky pc:top-24 pc:mb-0" art={TOOL_ART[tool.kind] ?? TOOL_ART.etc} />
         <div className={cn(PC_COL, "space-y-4")}>
         <div>
-          <p className="text-[13px] font-semibold text-moss-600">{labelOf(TOOL_KINDS, tool.kind)} · 무료 나눔{tool.scope === "complex" && " · 우리 단지"}</p>
-          <h2 className="text-[22px] font-display font-semibold">{tool.name}</h2>
+          <p className="text-[13px] font-semibold text-mute">{labelOf(TOOL_KINDS, tool.kind)} · 무료 나눔{tool.scope === "complex" && " · 우리 단지"}</p>
+          <h2 className="text-[22px] font-display font-extrabold">{tool.name}</h2>
           <p className="text-[14px] text-mute">{mine ? "내 장비" : `${row.nickname} · ${distLabel(near?.km ?? null)} · ${near?.village}`}</p>
           <p className="mt-1 text-[13px] text-mute">빌려준 횟수 {done.length}회 · 반납 지연 {late}회{!mine && ` · ${row.nickname}님 전체 나눔 ${ownerCount}회`}</p>
         </div>
@@ -82,7 +82,7 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
               {rentals.map(({ r, nickname }) => (
                 <Link key={r.id} href={`/neighbors/rentals/${r.id}`} className="card flex items-center justify-between p-3">
                   <span>{nickname} · {shortDate(r.startDate)}~{shortDate(r.endDate)}</span>
-                  <span className="text-[13px] font-semibold text-moss-700">{STATUS[r.status]}</span>
+                  <span className="text-[13px] font-semibold text-ink">{STATUS[r.status]}</span>
                 </Link>
               ))}
             </section>

@@ -168,7 +168,7 @@ export function SheetImport({ known, units, funds, thisYear }: { known: string[]
       <section className="card space-y-4 p-4">
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 truncate font-bold">{fileName}</p>
-          <label className="shrink-0 cursor-pointer text-[13px] font-semibold text-moss-700">다른 파일{fileInput}</label>
+          <label className="shrink-0 cursor-pointer text-[13px] font-semibold text-ink">다른 파일{fileInput}</label>
         </div>
         <p className="text-[13px] text-mute">시트 {sheets.length}개를 읽었어요. 종류가 다르면 시트마다 바꿀 수 있어요.</p>
         {needsYear && (
@@ -201,7 +201,7 @@ export function SheetImport({ known, units, funds, thisYear }: { known: string[]
         />
       ))}
 
-      <div className="sticky bottom-24 z-10 space-y-2 pc:bottom-6">
+      <div className="sticky bottom-20 z-10 space-y-2 pc:bottom-6">
         {err && <p className="card px-4 py-3 text-[14px] text-warn" role="alert">{err}</p>}
         {picked.length > MAX_SHEET_ROWS && <p className="card px-4 py-3 text-[14px] text-warn">한 번에 {MAX_SHEET_ROWS}개까지 넣을 수 있어요. 시트를 나눠서 넣어 주세요.</p>}
         <button type="button" className="btn-primary w-full" disabled={busy || picked.length === 0 || picked.length > MAX_SHEET_ROWS} onClick={send}>
@@ -242,7 +242,7 @@ function SheetCard({ sheet, rows, funds, open, isPicked, onChange, onPick, editi
       <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
         <input
           type="checkbox"
-          className="size-5 shrink-0 accent-moss-600"
+          className="size-5 shrink-0 accent-ink"
           aria-label={`${plan.name} 시트 넣기`}
           checked={on}
           onClick={(e) => e.stopPropagation()}
@@ -285,7 +285,7 @@ function SheetCard({ sheet, rows, funds, open, isPicked, onChange, onPick, editi
         </div>
 
         <details open={!plan.recognized || (on && rows.length === 0) || undefined}>
-          <summary className="cursor-pointer text-[13px] font-semibold text-moss-700">표의 칸이 잘못 들어갔나요?</summary>
+          <summary className="cursor-pointer text-[13px] font-semibold text-ink">표의 칸이 잘못 들어갔나요?</summary>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {KIND_FIELDS[plan.kind].map((f) => (
               <label key={f.key} className="text-[12px] text-mute">
@@ -320,7 +320,7 @@ function SheetCard({ sheet, rows, funds, open, isPicked, onChange, onPick, editi
           <label className="flex cursor-pointer items-center gap-3 border-t border-line px-4 py-3 text-[14px] font-semibold">
             <input
               type="checkbox"
-              className="size-5 shrink-0 accent-moss-600"
+              className="size-5 shrink-0 accent-ink"
               checked={usable.length > 0 && n === usable.length}
               disabled={usable.length === 0}
               ref={(el) => { if (el) el.indeterminate = n > 0 && n < usable.length; }}
@@ -333,13 +333,13 @@ function SheetCard({ sheet, rows, funds, open, isPicked, onChange, onPick, editi
               <li key={r.key} className="px-4 py-3">
                 <div className="flex items-start gap-3">
                   <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
-                    <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-moss-600" checked={isPicked(r)} disabled={Boolean(r.problem)} onChange={(e) => onPick([r], e.target.checked)} />
+                    <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-ink" checked={isPicked(r)} disabled={Boolean(r.problem)} onChange={(e) => onPick([r], e.target.checked)} />
                     <span className={cn("min-w-0 flex-1", !isPicked(r) && "opacity-60")}>
                       <span className="block break-words text-[15px] font-semibold">{r.title || "이름 없음"}</span>
                       <span className="block break-words text-[13px] text-mute">{detail(r)}</span>
                       {r.body && <span className="line-clamp-2 whitespace-pre-wrap break-words text-[13px] text-mute">{r.body}</span>}
                       {r.problem && <span className="text-[13px] font-semibold text-warn">{r.problem}</span>}
-                      {!r.problem && r.hold && <span className="text-[13px] font-semibold text-moss-700">{r.hold}</span>}
+                      {!r.problem && r.hold && <span className="text-[13px] font-semibold text-ink">{r.hold}</span>}
                     </span>
                   </label>
                   <button type="button" className="-m-2 shrink-0 p-2 text-faint" aria-label={`${r.title || "이 줄"} 고치기`} aria-expanded={editing === r.key} onClick={() => onEditing(editing === r.key ? null : r.key)}>
@@ -351,7 +351,7 @@ function SheetCard({ sheet, rows, funds, open, isPicked, onChange, onPick, editi
             ))}
           </ul>
           {!all && sorted.length > shown.length && (
-            <button type="button" className="w-full border-t border-line px-4 py-3 text-[14px] font-semibold text-moss-700" onClick={() => setAll(true)}>나머지 {sorted.length - shown.length}개 더 보기</button>
+            <button type="button" className="w-full border-t border-line px-4 py-3 text-[14px] font-semibold text-ink" onClick={() => setAll(true)}>나머지 {sorted.length - shown.length}개 더 보기</button>
           )}
         </>
       )}

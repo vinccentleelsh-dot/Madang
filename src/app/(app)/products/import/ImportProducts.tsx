@@ -234,7 +234,7 @@ export function ImportProducts({ existing, ai }: { existing: string[]; ai: boole
           </div>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-sand">
-          <div className="h-full rounded-full bg-moss-600 transition-[width] duration-500" style={{ width: `${Math.max(6, (reading.done / reading.total) * 100)}%` }} />
+          <div className="h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${Math.max(6, (reading.done / reading.total) * 100)}%` }} />
         </div>
         <p className="text-[13px] text-mute">{reading.total}묶음 가운데 {reading.done}묶음을 읽었어요. 다 읽을 때까지 이 화면을 열어 두세요.</p>
       </section>
@@ -302,12 +302,12 @@ export function ImportProducts({ existing, ai }: { existing: string[]; ai: boole
       <section className="card space-y-4 p-4">
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 truncate font-bold">{fileName}</p>
-          <label className="shrink-0 cursor-pointer text-[13px] font-semibold text-moss-700">다른 파일{fileInput}</label>
+          <label className="shrink-0 cursor-pointer text-[13px] font-semibold text-ink">다른 파일{fileInput}</label>
         </div>
 
         {scanned && (
           <p className="flex items-start gap-2 text-[13px] text-mute">
-            <ScanText size={16} strokeWidth={1.9} className="mt-0.5 shrink-0 text-moss-700" aria-hidden />
+            <ScanText size={16} strokeWidth={1.9} className="mt-0.5 shrink-0 text-ink" aria-hidden />
             AI가 읽은 결과예요. 빠지거나 잘못 읽은 제품이 없는지 표와 견줘 보세요.
           </p>
         )}
@@ -350,7 +350,7 @@ export function ImportProducts({ existing, ai }: { existing: string[]; ai: boole
         </div>
 
         <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-moss-600" />
+          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-ink" />
           <span>
             <span className="block text-[14px] font-semibold">이웃 제품 찾기에도 보이기</span>
             <span className="text-[12px] text-mute">꺼 두면 나만 봐요. CCTV나 잠금장치가 있으면 꺼 두는 게 좋아요.</span>
@@ -359,12 +359,12 @@ export function ImportProducts({ existing, ai }: { existing: string[]; ai: boole
 
         {scanned ? (
           plans.length > 0 && (
-            <button type="button" className="text-[13px] font-semibold text-moss-700" onClick={() => { startOver(); showPlans(tables, plans); }}>AI 없이 칸을 직접 고르기</button>
+            <button type="button" className="text-[13px] font-semibold text-ink" onClick={() => { startOver(); showPlans(tables, plans); }}>AI 없이 칸을 직접 고르기</button>
           )
         ) : (
           <>
             <details open={plans.some((p, i) => on.includes(i) && !p.recognized) || undefined}>
-              <summary className="cursor-pointer text-[13px] font-semibold text-moss-700">표의 칸이 잘못 들어갔나요?</summary>
+              <summary className="cursor-pointer text-[13px] font-semibold text-ink">표의 칸이 잘못 들어갔나요?</summary>
               {on.map((i) => (
                 <div key={i} className="mt-3 space-y-2">
                   {plans.length > 1 && <p className="text-[13px] font-semibold">{plans[i].name}</p>}
@@ -406,7 +406,7 @@ export function ImportProducts({ existing, ai }: { existing: string[]; ai: boole
             <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
               <input
                 type="checkbox"
-                className="size-5 shrink-0 accent-moss-600"
+                className="size-5 shrink-0 accent-ink"
                 aria-label={`${place} 모두 고르기`}
                 checked={n === list.length}
                 ref={(el) => { if (el) el.indeterminate = n > 0 && n < list.length; }}
@@ -422,13 +422,13 @@ export function ImportProducts({ existing, ai }: { existing: string[]; ai: boole
                 <li key={it.key} className="px-4 py-3">
                   <div className="flex items-start gap-3">
                     <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
-                      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-moss-600" checked={isOn} onChange={(e) => setPicks({ ...picks, [it.key]: e.target.checked })} />
+                      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-ink" checked={isOn} onChange={(e) => setPicks({ ...picks, [it.key]: e.target.checked })} />
                       <span className={cn("min-w-0 flex-1", !isOn && "opacity-50")}>
                         <span className="block break-words text-[15px] font-semibold">{it.name}</span>
                         <span className="block break-words text-[12px] text-mute">
                           {[labelOf(PRODUCT_CATEGORIES, it.category), it.model, it.spec, it.shop, it.qty && `수량 ${it.qty}`, won(it.price)].filter(Boolean).join(" · ")}
                         </span>
-                        {dup && <span className="text-[12px] font-semibold text-moss-700">이미 기록했어요</span>}
+                        {dup && <span className="text-[12px] font-semibold text-ink">이미 기록했어요</span>}
                       </span>
                     </label>
                     <button type="button" className="-m-2 shrink-0 p-2 text-faint" aria-label={`${it.name} 고치기`} aria-expanded={editing === it.key} onClick={() => setEditing(editing === it.key ? null : it.key)}>
@@ -444,7 +444,7 @@ export function ImportProducts({ existing, ai }: { existing: string[]; ai: boole
       })}
 
       {rows.length > 0 && (
-        <div className="sticky bottom-24 z-10 pc:bottom-6 space-y-2">
+        <div className="sticky bottom-20 z-10 pc:bottom-6 space-y-2">
           {err && <p className="card px-4 py-3 text-[14px] text-warn" role="alert">{err}</p>}
           {picked.length > MAX_IMPORT && <p className="card px-4 py-3 text-[14px] text-warn">한 번에 {MAX_IMPORT}개까지 등록할 수 있어요. 나눠서 올려 주세요.</p>}
           <button type="button" className="btn-primary w-full" disabled={busy || picked.length === 0 || picked.length > MAX_IMPORT} onClick={send}>

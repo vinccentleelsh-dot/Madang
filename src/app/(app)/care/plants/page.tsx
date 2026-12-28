@@ -43,7 +43,7 @@ export default async function PlantsPage() {
                 {sp && (
                   <ul className="mt-3 flex flex-wrap gap-1.5">
                     {[...sp.care].sort((a, b) => a[0] - b[0]).map(([m, k, d]) => (
-                      <li key={`${m}${k}${d}`} className="rounded-lg bg-moss-50 px-2 py-1 text-[12px] text-moss-800" title={d}>
+                      <li key={`${m}${k}${d}`} className="rounded-lg bg-sand px-2 py-1 text-[12px] text-ink" title={d}>
                         {m}월 {CARE_LABEL[k]}
                       </li>
                     ))}

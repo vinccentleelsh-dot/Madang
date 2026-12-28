@@ -65,7 +65,7 @@ export const REVIEW_TAGS = ["약속 시간 잘 지켜요", "상태가 좋았어�
 export const THANKS = ["커피 한 잔", "텃밭 채소", "직접 구운 빵", "마음만"];
 
 export const TIMELINE_KINDS: Record<string, { label: string; color: string }> = {
-  purchase: { label: "구매", color: "bg-moss-100 text-moss-700" },
+  purchase: { label: "구매", color: "bg-sand text-ink" },
   repair: { label: "수리", color: "bg-amber-100 text-amber-800" },
   construction: { label: "공사", color: "bg-orange-100 text-orange-800" },
   garden: { label: "정원", color: "bg-lime-100 text-lime-800" },

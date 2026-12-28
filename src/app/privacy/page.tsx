@@ -143,7 +143,7 @@ export default async function PrivacyPage() {
           <p>
             서비스 운영자 · 문의:{" "}
             {contact ? (
-              <a href={`mailto:${contact}`} className="font-semibold text-moss-700 underline">
+              <a href={`mailto:${contact}`} className="font-semibold text-ink underline">
                 {contact}
               </a>
             ) : (

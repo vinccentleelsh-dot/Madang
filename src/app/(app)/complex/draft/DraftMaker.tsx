@@ -36,9 +36,9 @@ type Shape = Parcel & { m: Ring[]; box: Box; d: string };
 type Place = { start: string; origin: [number, number]; around: number; shapes: Map<string, Shape> };
 
 const KINDS: { value: LotKind; label: string; tone: string; text: string }[] = [
-  { value: "home", label: "집", tone: "fill-moss-600 stroke-white", text: "fill-white" },
-  { value: "empty", label: "빈 땅", tone: "fill-white stroke-moss-300", text: "fill-mute" },
-  { value: "common", label: "길·공용", tone: "fill-line stroke-faint", text: "fill-faint" },
+  { value: "home", label: "집", tone: "fill-ink stroke-white", text: "fill-white" },
+  { value: "empty", label: "빈 땅", tone: "fill-white stroke-faint", text: "fill-mute" },
+  { value: "common", label: "길·공용", tone: "fill-line stroke-faint", text: "fill-mute" },
 ];
 const kindOf = (k: LotKind) => KINDS.find((x) => x.value === k)!;
 const STEP_M = 150;
@@ -195,7 +195,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
         const on = picked.has(s.pnu);
         return {
           id: s.pnu, d: s.d, label: s.jibun, at: labelAt(s.m, s.jibun), pressed: on, aria: `지번 ${s.jibun}${s.pnu === place?.start ? ", 찾은 주소" : ""}`,
-          tone: on ? "fill-moss-600 stroke-white" : "fill-white stroke-faint", text: on ? "fill-white" : "fill-faint",
+          tone: on ? "fill-ink stroke-white" : "fill-white stroke-faint", text: on ? "fill-white" : "fill-faint",
         };
       }),
     [place, picked],
@@ -213,7 +213,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
         const label = l.kind === "common" ? l.name : l.lotNo;
         return {
           id: l.pnu, d: s.d, label, at: labelAt(s.m, label || "0"), pressed: l.pnu === current, aria: l.kind === "common" ? `지번 ${l.jibun}, ${label || k.label}` : `${label}번지, ${k.label}`,
-          tone: cn(k.tone, l.pnu === current && "!stroke-brass [stroke-width:4px]"), text: k.text,
+          tone: cn(k.tone, l.pnu === current && "!stroke-point [stroke-width:4px]"), text: k.text,
         };
       }),
     [draft, place, current],
@@ -316,7 +316,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
       <StepTitle n={1} title="단지 안의 집 주소 하나만 알려 주세요">국토교통부 지도와 건축물대장으로 번지, 도로명, 집이 있는 땅을 채워 배치도 초안을 그려요. 저장하기 전에 고칠 수 있어요.</StepTitle>
       <button type="button" className="btn-primary w-full" disabled={busy} onClick={openSearch}><Search size={18} strokeWidth={1.9} aria-hidden />{busy ? "땅을 불러오는 중…" : "주소 찾기"}</button>
       {errorLine}
-      <div ref={box} className={cn("h-[420px] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)]", !searching && "hidden")} />
+      <div ref={box} className={cn("h-[420px] overflow-hidden rounded-2xl bg-white shadow-[0_0_0_1px_var(--color-line)]", !searching && "hidden")} />
       <Notice>지도와 땅 모양, 번지는 국토교통부 브이월드, 집 정보는 건축물대장에서 가져와요. 소유자 이름은 가져오지 않아요. 저장한 배치도는 승인된 단지 회원만 봐요.</Notice>
     </div>
   );
@@ -331,7 +331,7 @@ function StepTitle({ n, title, children }: { n: number; title: string; children:
   return (
     <div ref={top} className="scroll-mt-20">
       <p className="eyebrow">{n} / 3</p>
-      <h2 className="mt-1 font-display text-[22px] font-semibold leading-snug">{title}</h2>
+      <h2 className="mt-1 font-display text-[22px] font-extrabold leading-snug">{title}</h2>
       <p className="mt-1.5 text-[14px] leading-relaxed text-mute">{children}</p>
     </div>
   );

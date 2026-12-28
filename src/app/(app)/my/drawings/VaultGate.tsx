@@ -59,7 +59,7 @@ function Card({ icon: Icon, title, children }: { icon: typeof KeyRound; title: s
       <div className="card space-y-4 p-5">
         <div className="flex items-center gap-3.5">
           <span className="icon-tile size-11"><Icon size={21} strokeWidth={1.8} aria-hidden /></span>
-          <h2 className="font-display text-[18px] font-semibold">{title}</h2>
+          <h2 className="font-display text-[18px] font-extrabold">{title}</h2>
         </div>
         {children}
       </div>
@@ -130,7 +130,7 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
       <p className="select-all break-words rounded-2xl bg-sand px-4 py-4 text-center font-mono text-[17px] font-semibold leading-relaxed tracking-wide" data-testid="recovery-code">{code}</p>
       <CopyButton text={code} label="코드 복사" className="btn-ghost w-full" />
       <label className="flex items-start gap-2 text-[14px]">
-        <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="mt-1 size-4 accent-moss-600" />
+        <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="mt-1 size-4 accent-ink" />
         코드를 적어 뒀어요. 암호와 이 코드를 모두 잃으면 도면을 되살릴 수 없어요.
       </label>
       <button type="button" className="btn-primary w-full" disabled={!sure} onClick={onDone}>도면 보관함 열기</button>
@@ -222,7 +222,7 @@ export function VaultSettings({ homeId, vault }: { homeId: string; vault: Vault 
             return err;
           }}
         />
-        {done && <p role="status" className="text-[13px] font-semibold text-moss-700">암호를 바꿨어요. 복구 코드는 전에 적어 둔 것을 그대로 쓰면 돼요.</p>}
+        {done && <p role="status" className="text-[13px] font-semibold text-ink">암호를 바꿨어요. 복구 코드는 전에 적어 둔 것을 그대로 쓰면 돼요.</p>}
       </div>
     </details>
   );

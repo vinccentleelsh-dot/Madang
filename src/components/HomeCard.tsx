@@ -10,8 +10,8 @@ export function HomeCard({ home, products, showAddress, note }: { home: Home; pr
   return (
     <div className="space-y-4">
       <div className="card p-4">
-        <p className="text-[12px] font-semibold text-moss-600">수리·점검 오시는 분께</p>
-        <h2 className="text-[20px] font-display font-semibold">{home.name}</h2>
+        <p className="text-[12px] font-semibold text-mute">수리·점검 오시는 분께</p>
+        <h2 className="text-[20px] font-display font-extrabold">{home.name}</h2>
         <p className="text-[14px] text-mute">
           {[labelOf(HOUSE_TYPES, home.houseType), home.structure !== "unknown" && labelOf(STRUCTURES, home.structure), home.builtYear && `${home.builtYear}년 준공`, home.areaM2 && `연면적 ${home.areaM2}㎡`, home.heating && labelOf(HEATING, home.heating), home.building?.floorsUp && `지상 ${home.building.floorsUp}층`, home.building?.roof && `지붕 ${home.building.roof}`, home.building?.septic && `오수정화시설 ${home.building.septic}`]
             .filter(Boolean)

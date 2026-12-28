@@ -29,7 +29,7 @@ export default async function MyComplexesPage() {
                       {m.complex.status !== "open" ? "운영자 확인을 기다려요" : m.member.status !== "approved" ? "가입 승인을 기다려요" : (m.member.title ?? labelOf(ROLES, m.member.role))}
                     </p>
                     {usable.length > 1 && isUsable(m) && m.complex.code !== home.complexCode && (
-                      <form action={setHomeComplex.bind(null, m.complex.id)}><button className="mt-1 text-[13px] font-semibold text-moss-700">우리 집이 있는 단지로 정하기</button></form>
+                      <form action={setHomeComplex.bind(null, m.complex.id)}><button className="mt-1 text-[13px] font-semibold text-ink">우리 집이 있는 단지로 정하기</button></form>
                     )}
                   </div>
                   {usable.length > 1 && m.complex.code === home.complexCode && <Badge>우리 집</Badge>}
@@ -48,7 +48,7 @@ export default async function MyComplexesPage() {
         <h2 className="section-title">단지 추가</h2>
         <FindComplex homeAddress={home.address} />
         <details className="space-y-3">
-          <summary className="cursor-pointer px-1 text-[14px] font-semibold text-moss-700">초대 코드를 받았어요</summary>
+          <summary className="cursor-pointer px-1 text-[14px] font-semibold text-ink">초대 코드를 받았어요</summary>
           <JoinForm />
         </details>
         </div>
