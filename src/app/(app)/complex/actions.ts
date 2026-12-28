@@ -9,7 +9,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { tokenHash } from "@/lib/seal";
 import { requireHome } from "@/lib/auth";
-import { ITEM_FIELDS, ITEM_KINDS, type ItemKind, getMemberships, linkHome, notifyMembers, requireMember, requireOfficer, unlinkHome } from "@/lib/complex";
+import { ITEM_FIELDS, ITEM_KINDS, type ItemKind, getMemberships, linkHome, notifyMembers, openComplex, requireMember, requireOfficer, unlinkHome } from "@/lib/complex";
 import { COMPLEX_COOKIE, COMPLEX_COOKIE_AGE, MAX_COMPLEXES, MAX_REQUESTS, complexLink, isUsable, safeComplexPath } from "@/lib/complexChoice";
 import { CANDIDATE_KINDS, type Candidate } from "@/lib/kakaoImport";
 import { MAX_SHEET_ROWS, SHEET_KINDS, findUnit, type SheetKind } from "@/lib/complexSheet";
@@ -17,7 +17,7 @@ import { ITEM_STATUSES, cleanFields } from "@/lib/guideFile";
 import { placeColumns, type Match, type Place } from "@/lib/complexFind";
 import { complexesAt } from "@/lib/complexSearch";
 import { notify } from "@/lib/notify";
-import { isOperator, operatorIds } from "@/lib/operator";
+import { isOperator, needsApproval, operatorIds } from "@/lib/operator";
 import { optInt, optStr, str, todayKST } from "@/lib/util";
 
 const back = (p: string) => {
@@ -54,18 +54,22 @@ function readPlace(fd: FormData) {
   return p.success ? placeColumns(p.data) : null;
 }
 
-export type Found = { list: { id: string; name: string; match: Match; joined: boolean }[]; waiting: boolean };
+export type Found = { list: { id: string; name: string; match: Match; joined: boolean }[]; waiting: boolean; approval: boolean };
 
 /** 주소로 단지 찾기. 아직 회원이 아닌 사람이 보므로 단지 이름만 알려 줍니다. */
 export async function findComplexes(input: Place): Promise<Found> {
   const { user } = await requireHome();
   const place = placeSchema.parse(input);
-  const [open, requested, mine] = await Promise.all([complexesAt(place), complexesAt(place, "requested"), getMemberships(user.id)]);
+  const approval = needsApproval();
+  const requested = (await complexesAt(place, "requested")).filter((c) => c.match === "exact");
+  // 승인제를 끄기 전에 들어온 신청은 바로 열어, 같은 주소로 또 등록하지 않고 가입할 수 있게 합니다
+  if (!approval) for (const c of requested) await openComplex(c.id);
+  const [open, mine] = await Promise.all([complexesAt(place), getMemberships(user.id)]);
   const my = new Set(mine.map((m) => m.complex.id));
-  return { list: open.map((c) => ({ ...c, joined: my.has(c.id) })), waiting: requested.some((c) => c.match === "exact" && !my.has(c.id)) };
+  return { list: open.map((c) => ({ ...c, joined: my.has(c.id) })), waiting: approval && requested.some((c) => !my.has(c.id)), approval };
 }
 
-/** 새 단지 신청. 마당 운영자가 확인해야 열립니다. 운영자 본인이 만들면 바로 열립니다. */
+/** 새 단지 등록. 바로 열립니다. 승인제를 켜면(needsApproval) 마당 운영자가 확인해야 열리고, 운영자 본인이 만든 단지만 바로 열립니다. */
 export async function createComplex(_: { error?: string } | undefined, fd: FormData) {
   const { user, home } = await requireHome();
   const name = str(fd, "name").slice(0, 40);
@@ -74,7 +78,9 @@ export async function createComplex(_: { error?: string } | undefined, fd: FormD
   if (!place) return { error: "단지 주소를 먼저 찾아 주세요" };
   const mine = await getMemberships(user.id);
   if (mine.length >= MAX_COMPLEXES) return { error: `단지는 ${MAX_COMPLEXES}곳까지 들어갈 수 있어요` };
-  const open = isOperator(user.id);
+  // 뒤로 가기로 같은 등록을 두 번 보낸 경우
+  if (mine.some((m) => m.complex.createdBy === user.id && m.complex.name === name && m.complex.address === place.address)) return { error: "이미 등록한 단지예요. 단지 화면에서 볼 수 있어요" };
+  const open = !needsApproval() || isOperator(user.id);
   if (!open && mine.filter((m) => m.complex.status === "requested").length >= MAX_REQUESTS) return { error: "확인을 기다리는 신청이 많아요. 확인이 끝난 뒤 다시 신청해 주세요" };
   const db = await getDb();
   const code = randomBytes(4).toString("hex").toUpperCase();

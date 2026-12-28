@@ -12,7 +12,7 @@ import { Building2, ChevronRight, DraftingCompass, FileText, ShieldCheck, Wrench
 import { aiEnabled } from "@/lib/ai";
 import { currentOf, getMemberships } from "@/lib/complex";
 import { isUsable } from "@/lib/complexChoice";
-import { isOperator } from "@/lib/operator";
+import { isOperator, needsApproval } from "@/lib/operator";
 import { REGISTER_FIELDS, fieldText } from "@/lib/register";
 
 export default async function MyPage({ searchParams }: { searchParams: Promise<{ error?: string; linked?: string }> }) {
@@ -177,12 +177,12 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             <span className="icon-tile size-11"><Building2 size={21} strokeWidth={1.8} aria-hidden /></span>
             <span className="flex-1">
               <span className="block font-bold">{here ? here.complex.name : "우리 단지"}{complexes.length > 1 && ` 외 ${complexes.length - 1}곳`}</span>
-              <span className="text-[13px] text-mute">{here ? (isUsable(here) ? "공지 · 안건 · 관리비 장부 · 단지 백과" : "확인을 기다리고 있어요") : "단지에 살면 초대 코드로 들어가거나 새 단지를 신청해요"}</span>
+              <span className="text-[13px] text-mute">{here ? (isUsable(here) ? "공지 · 안건 · 관리비 장부 · 단지 백과" : "확인을 기다리고 있어요") : "단지에 살면 초대 코드로 들어가거나 주소로 찾아 등록해요"}</span>
             </span>
             <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
           </Link>
 
-          {isOperator(user.id) && (
+          {needsApproval() && isOperator(user.id) && (
             <Link href="/operator" className="card tap flex items-center gap-3.5 p-5">
               <span className="icon-tile size-11"><ShieldCheck size={21} strokeWidth={1.8} aria-hidden /></span>
               <span className="flex-1">

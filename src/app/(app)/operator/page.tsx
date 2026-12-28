@@ -4,7 +4,7 @@ import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { placeOf } from "@/lib/complexFind";
 import { complexesAt } from "@/lib/complexSearch";
-import { isOperator, operatorIds } from "@/lib/operator";
+import { isOperator, needsApproval, operatorIds } from "@/lib/operator";
 import { shortDate } from "@/lib/util";
 import { CopyButton } from "@/components/CopyButton";
 import { Empty, Header } from "@/components/ui";
@@ -15,6 +15,16 @@ import { approveComplex, rejectComplex } from "./actions";
 /** 마당 서비스 운영자 화면. 운영자가 정해지기 전에는 자기 번호만 보여 줍니다. */
 export default async function OperatorPage() {
   const user = await requireUser();
+  if (!needsApproval()) {
+    return (
+      <>
+        <Header title="마당 운영자" back="/my" />
+        <main className="reveal space-y-4 p-4">
+          <Empty icon={Building2} title="지금은 승인할 일이 없어요">새 단지는 등록하면 바로 열려요. 운영자 번호도 등록하지 않아도 돼요.</Empty>
+        </main>
+      </>
+    );
+  }
   if (!operatorIds().length) {
     return (
       <>

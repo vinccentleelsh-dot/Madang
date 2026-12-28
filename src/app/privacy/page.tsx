@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Header } from "@/components/ui";
+import { needsApproval } from "@/lib/operator";
 import { sealOn } from "@/lib/seal";
 
 export const metadata: Metadata = { title: "개인정보처리방침 · 마당" };
 
 const EFFECTIVE = "2026년 12월 17일";
-const UPDATED = "2026년 12월 28일"; // 새 단지 신청을 운영자가 확인
+const UPDATED = "2026년 12월 29일"; // 새 단지는 운영자 승인 없이 바로 열림
 
 export default async function PrivacyPage() {
   await connection(); // 문의 이메일을 Vercel 환경 변수에서 요청 때 읽음
@@ -72,7 +73,9 @@ export default async function PrivacyPage() {
         <Section title="3. 이웃에게 보이는 정보">
           <p>
             이웃에게는 이름(닉네임), 동네 이름, 대략적인 거리, 이용자가 공개로 올린 글·사진, 그리고 &lsquo;이웃 제품 찾기에 보이기&rsquo;를 켜 둔 제품의 이름·모델·규격·구매처·사진만 보입니다. 제품의 가격·설치 위치·메모는 본인만 봅니다. 정확한 주소와 집 도면은 본인만 봅니다.
-            새 단지를 신청하면 마당 운영자가 단지 이름과 위치, 세대 수, 신청한 분의 별명과 단지에서 맡은 역할을 보고 확인합니다.
+            {needsApproval()
+              ? "새 단지를 신청하면 마당 운영자가 단지 이름과 위치, 세대 수, 신청한 분의 별명과 단지에서 맡은 역할을 보고 확인합니다. "
+              : "새 단지를 등록하면 바로 열리고, 등록한 분이 단지 대표가 됩니다. "}
             주소로 단지를 찾는 이용자에게는 그 주소에 있는 단지의 이름만 보입니다.
             단지에 가입하면 같은 단지 회원에게 세대 위치(단지 배치도 포함)와 단지 안에서 남긴 내용이 보입니다. 단지 자료와 영수증 사진은 운영진이
             승인한 회원만 볼 수 있습니다. 운영진이 단지 자료를 엑셀로 올릴 때 파일은 브라우저 안에서만 읽고, 세대 목록의 이름과

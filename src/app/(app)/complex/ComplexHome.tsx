@@ -2,7 +2,7 @@ import Link from "next/link";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
-import { ROLES, currentOf, getMemberships, isOfficer, unitLabel } from "@/lib/complex";
+import { ROLES, currentOf, getMemberships, isOfficer, openComplex, unitLabel } from "@/lib/complex";
 import { isUsable } from "@/lib/complexChoice";
 import { labelOf } from "@/lib/constants";
 import { Badge, Header, Notice } from "@/components/ui";
@@ -11,6 +11,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { cn, daysFromToday, nowKST, shortDate, todayKST, won } from "@/lib/util";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { complexesAt } from "@/lib/complexSearch";
+import { needsApproval } from "@/lib/operator";
 import { leaveComplex } from "./actions";
 import { ComplexTabs } from "./ComplexTabs";
 import { FindComplex } from "./FindComplex";
@@ -24,7 +25,13 @@ import { passThrough, type Trace } from "@/lib/trace";
  */
 export async function ComplexHome(trace: Trace = passThrough) {
   const { user, home } = await trace("requireHome", requireHome());
-  const all = await trace("getMemberships", getMemberships(user.id));
+  let all = await trace("getMemberships", getMemberships(user.id));
+  // 승인제를 끄기 전에 신청해 둔 단지는 신청한 분이 들어올 때 엽니다
+  const waiting = needsApproval() ? [] : all.filter((x) => x.complex.status === "requested");
+  if (waiting.length) {
+    for (const x of waiting) await openComplex(x.complex.id);
+    all = await getMemberships(user.id);
+  }
   const m = await currentOf(all);
 
   if (!m) {
@@ -38,7 +45,7 @@ export async function ComplexHome(trace: Trace = passThrough) {
             단지 공지, 안건 투표, 관리비 장부, 단지 백과를 한곳에 모아요. 단톡방은 그대로 쓰고, 찾아봐야 할 것과 결정한 것은 여기에 남겨요.
             앱은 돈을 보내거나 보관하지 않아요.
           </Notice>
-          <FindComplex homeAddress={home.address} atHome={{ list: near.map((c) => ({ ...c, joined: false })), waiting: false }} />
+          <FindComplex homeAddress={home.address} atHome={{ list: near.map((c) => ({ ...c, joined: false })), waiting: false, approval: needsApproval() }} />
           <details className="space-y-3">
             <summary className="cursor-pointer px-1 text-[14px] font-semibold text-moss-700">초대 코드를 받았어요</summary>
             <JoinForm />
