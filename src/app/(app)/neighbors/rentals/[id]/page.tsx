@@ -4,7 +4,7 @@ import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { REVIEW_TAGS, THANKS } from "@/lib/constants";
-import { Header, Notice, Thumb } from "@/components/ui";
+import { Header, Notice, PC_COL, PC_SPLIT, Thumb } from "@/components/ui";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { SubmitButton } from "@/components/SubmitButton";
 import { cn, imgSrc, shortDate } from "@/lib/util";
@@ -39,7 +39,8 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
   return (
     <>
       <Header title="대여" back="/neighbors/rentals" />
-      <main className="reveal space-y-4 p-4">
+      <main className={chatOpen ? PC_SPLIT : "space-y-4 p-4"}>
+        <div className={cn(PC_COL, "space-y-4")}>
         <Link href={`/neighbors/tools/${tool.id}`} className="card flex items-center gap-3 p-3">
           <Thumb src={imgSrc(tool.imageId)} fallback={Toolbox} />
           <div>
@@ -162,6 +163,9 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
           <p className="card p-4 text-center text-mute">{r.status === "declined" ? "이번엔 빌리기 어렵대요." : "취소된 요청이에요."}</p>
         )}
 
+        </div>
+
+        <div className={cn(PC_COL, "space-y-4")}>
         {chatOpen && (
           <section className="space-y-2">
             <h3 className="font-bold">채팅</h3>
@@ -189,6 +193,7 @@ export default async function RentalPage({ params }: { params: Promise<{ id: str
           </details>
         )}
         <Notice>앱은 대여 당사자가 아니에요. 빌린 물건 파손은 개인 보험으로 보상되지 않을 수 있어요.</Notice>
+        </div>
       </main>
     </>
   );

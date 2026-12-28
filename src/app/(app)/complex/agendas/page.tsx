@@ -22,11 +22,11 @@ export default async function AgendasPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <Header title="안건·결정" back="/complex" right={<Link href="/complex/agendas/new" className="btn-sm">안건 올리기</Link>} />
-      <div className="mx-4 mt-1 grid grid-cols-2 gap-1 rounded-2xl bg-sand p-1 text-center text-[14px] font-semibold">
+      <div className="mx-4 mt-1 grid grid-cols-2 gap-1 rounded-2xl bg-sand p-1 text-center text-[14px] font-semibold pc:max-w-md">
         <Link href="/complex/agendas" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab !== "log" ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-mute")}>진행 중 {open.length}</Link>
         <Link href="/complex/agendas?tab=log" className={cn("rounded-xl py-2.5 transition-[background-color,color,box-shadow] duration-200", tab === "log" ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-mute")}>결정 기록장 {log.length}</Link>
       </div>
-      <main className="reveal space-y-2 p-4">
+      <main className={cn("reveal page-wide space-y-2 p-4", tab !== "log" && open.length > 0 && "pc:grid pc:grid-cols-2 pc:gap-3 pc:space-y-0")}>
         {tab === "log" ? (
           log.length === 0 ? <Empty icon={ScrollText} title="아직 결정 기록이 없어요">투표를 마치면 결과가 여기 날짜순으로 쌓여요.</Empty> : (
             <ul className="card divide-y divide-line">
@@ -48,7 +48,7 @@ export default async function AgendasPage({ searchParams }: { searchParams: Prom
           <Empty icon={Vote} title="진행 중인 안건이 없어요">고칠 곳, 살 것, 정할 것을 안건으로 올려 보세요.</Empty>
         ) : (
           open.map((a) => (
-            <Link key={a.id} href={`/complex/agendas/${a.id}`} className="card block space-y-1 p-4">
+            <Link key={a.id} href={`/complex/agendas/${a.id}`} className="card tap block space-y-1 p-4 pc:p-5">
               <Badge className={STAGE_COLOR[a.stage]}>{labelOf(STAGES, a.stage)}</Badge>
               <p className="text-[16px] font-semibold">{a.title}</p>
               <p className="text-[13px] text-mute">{[a.budget && `예상 ${won(a.budget)}`, a.fundKey && fundName(complex, a.fundKey)].filter(Boolean).join(" · ") || "금액·예산 미정"}</p>

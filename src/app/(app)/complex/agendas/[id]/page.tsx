@@ -3,7 +3,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { STAGES, approvedMembers, fundBalances, fundName, requireMember } from "@/lib/complex";
 import { labelOf } from "@/lib/constants";
-import { Badge, Header, Notice, RADIO_CHIP } from "@/components/ui";
+import { Badge, Header, Notice, PC_COL, PC_SPLIT, RADIO_CHIP } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { cn, shortDate, todayKST, won } from "@/lib/util";
@@ -45,7 +45,8 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
   return (
     <>
       <Header title="안건" back="/complex/agendas" />
-      <main className="reveal space-y-4 p-4">
+      <main className={PC_SPLIT}>
+        <div className={cn(PC_COL, "space-y-4")}>
         <article className="space-y-2">
           <Badge>{labelOf(STAGES, a.stage)}</Badge>
           <h2 className="text-[22px] font-display font-semibold leading-snug">{a.title}</h2>
@@ -144,6 +145,10 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
           )}
         </section>
 
+        </div>
+
+        {/* PC에서는 오른쪽 칸 */}
+        <div className={cn(PC_COL, "space-y-4")}>
         <section className="card space-y-3 p-4">
           <h3 className="flex items-center gap-1.5 font-bold"><Vote size={17} strokeWidth={1.8} className="text-moss-600" aria-hidden />투표 · {a.payers === "lots" ? "필지(소유자)당" : "입주 세대당"} 한 표</h3>
           {a.stage === "voting" || votes.length > 0 ? (
@@ -207,6 +212,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
           </details>
         )}
         {!officer && a.stage === "proposed" && <Notice>운영진이 견적을 받고 투표를 열면 알림으로 알려 드려요.</Notice>}
+        </div>
       </main>
     </>
   );

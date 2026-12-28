@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { approvedMembers, requireMember, unitLabel } from "@/lib/complex";
-import { Badge, Header } from "@/components/ui";
+import { Badge, Header, PC_COL, PC_SPLIT } from "@/components/ui";
 import { CopyButton } from "@/components/CopyButton";
-import { shortDate, siteBase } from "@/lib/util";
+import { cn, shortDate, siteBase } from "@/lib/util";
 import { deleteNotice, toggleNoticeShare } from "../../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 
@@ -31,8 +31,8 @@ export default async function NoticePage({ params }: { params: Promise<{ id: str
   return (
     <>
       <Header title="공지" back="/complex/notices" right={officer ? <Link href={`/complex/notices/${id}/edit`} className="text-[14px] font-semibold text-moss-700">고치기</Link> : undefined} />
-      <main className="reveal space-y-4 p-4">
-        <article className="space-y-3">
+      <main className={officer ? PC_SPLIT : "p-4"}>
+        <article className={cn(PC_COL, "space-y-3")}>
           <div className="flex gap-1.5">
             {n.pinned && <Badge>고정</Badge>}
             {n.audience === "residents" && <Badge className="bg-sand text-mute">입주 세대</Badge>}
@@ -43,7 +43,7 @@ export default async function NoticePage({ params }: { params: Promise<{ id: str
         </article>
 
         {officer && (
-          <section className="card space-y-3 p-4">
+          <section className="card space-y-3 p-4 pc:sticky pc:top-24">
             <p className="font-bold">읽음 {total - unread.length} / {total}</p>
             {unread.length > 0 && <p className="text-[14px] text-mute">아직 안 읽음: {unread.join(", ")}</p>}
             <div className="border-t border-line pt-3">

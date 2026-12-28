@@ -79,6 +79,17 @@ export function Notice({ children }: { children: React.ReactNode }) {
   return <p className="rounded-2xl bg-sand/70 px-4 py-3.5 text-[13px] leading-relaxed text-mute shadow-[inset_0_0_0_1px_rgb(40_36_28/0.04)]">{children}</p>;
 }
 
+/**
+ * PC에서 두 칸으로 나누는 main (휴대폰은 위에서 아래로 한 줄).
+ * 바로 아래에 칸 두 개를 두고, 스크롤 등장(reveal)은 main이 아니라 칸에 붙여요.
+ */
+export const PC_SPLIT = "page-wide p-4 pc:grid pc:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] pc:items-start pc:gap-8";
+/** PC_SPLIT의 칸. 휴대폰에서 칸 사이를 띄워요. 칸 안 간격(space-y)은 쓰는 곳에서 정해요 */
+export const PC_COL = "reveal not-last:mb-4 pc:not-last:mb-0";
+/** 휴대폰은 한 장에 이어진 목록, PC는 두 줄로 나눈 카드. 안의 li에는 PC_CARD를 붙여요 */
+export const PC_CARDS = "card divide-y divide-line pc:grid pc:grid-cols-2 pc:gap-3 pc:divide-y-0 pc:rounded-none pc:[background:none] pc:shadow-none";
+export const PC_CARD = "pc:card pc:overflow-hidden";
+
 /** 오른쪽 끝의 › 대신 쓰는 화살표 */
 export { ChevronRight as Chevron } from "lucide-react";
 

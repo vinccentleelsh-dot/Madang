@@ -2,9 +2,9 @@ import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { TIMELINE_KINDS } from "@/lib/constants";
-import { Badge, Header } from "@/components/ui";
+import { Badge, Header, PC_SPLIT } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
-import { shortDate, todayKST } from "@/lib/util";
+import { cn, shortDate, todayKST } from "@/lib/util";
 import { addRecord, deleteRecord } from "../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 
@@ -17,8 +17,8 @@ export default async function TimelinePage() {
   return (
     <>
       <Header title="집 기록 타임라인" back="/my" />
-      <main className="reveal space-y-5 p-4">
-        <form action={addRecord} className="card space-y-2 p-4">
+      <main className={cn(PC_SPLIT, "reveal")}>
+        <form action={addRecord} className="card mb-5 space-y-2 p-4 pc:sticky pc:top-24 pc:order-last pc:mb-0">
           <p className="font-bold">수리·공사·메모 남기기</p>
           <div className="flex flex-wrap gap-1.5">
             {(["repair", "construction", "garden", "note"] as const).map((k, i) => (
@@ -35,6 +35,7 @@ export default async function TimelinePage() {
             <SubmitButton className="btn-primary shrink-0">남기기</SubmitButton>
           </div>
         </form>
+        <div className="space-y-5">
         {[...byYear.entries()].map(([y, items]) => (
           <section key={y}>
             <h2 className="mb-2 font-bold text-mute">{y}년</h2>
@@ -58,6 +59,7 @@ export default async function TimelinePage() {
             </ol>
           </section>
         ))}
+        </div>
       </main>
     </>
   );

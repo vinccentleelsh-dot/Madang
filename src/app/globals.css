@@ -90,6 +90,13 @@ body {
   }
 }
 
+/* PC에서는 화면을 가로지르는 긴 버튼 대신 알맞은 너비로 */
+@variant pc {
+  .app-page .w-full:is(.btn-primary, .btn-soft, .btn-ghost) {
+    max-width: 26rem;
+  }
+}
+
 /* 화면 위쪽에 아주 옅은 빛이 고여 있는 바탕 */
 .app-shell {
   background:

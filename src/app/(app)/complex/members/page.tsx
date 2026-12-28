@@ -27,8 +27,8 @@ export default async function MembersPage() {
   return (
     <>
       <Header title="회원·역할" back="/complex" />
-      <main className="reveal space-y-5 p-4">
-        <section className="space-y-2">
+      <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] pc:items-start pc:gap-8 pc:space-y-0">
+        <section className="space-y-2 pc:col-start-2">
           <h3 className="section-title">가입 요청 {pending.length}</h3>
           {pending.length === 0 && <p className="card p-4 text-[14px] text-mute">기다리는 요청이 없어요.</p>}
           {pending.map(({ m, nickname }) => (
@@ -44,7 +44,7 @@ export default async function MembersPage() {
           ))}
         </section>
 
-        <section className="space-y-2">
+        <section className="space-y-2 pc:col-start-1 pc:row-start-1">
           <h3 className="section-title">회원 {approved.length}</h3>
           {approved.map(({ m, nickname }) => (
             <details key={m.id} className="card p-4">

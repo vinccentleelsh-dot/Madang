@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { addUnits, confirmMyUnit, deleteUnit, updateUnit } from "../actions";
 import { ComplexMap } from "@/components/ComplexMap";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { cn } from "@/lib/util";
 import { MapPinned, SearchX } from "lucide-react";
 import { SearchField } from "@/components/SearchField";
 
@@ -38,7 +39,8 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <Header title="세대·주소 찾기" back="/complex" />
-      <main className="reveal space-y-4 p-4">
+      <main className={cn("reveal space-y-4 p-4", map && "page-wide pc:grid pc:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] pc:grid-rows-[auto_1fr] pc:gap-x-8 pc:gap-y-4 pc:space-y-0")}>
+        <div className="space-y-4 empty:hidden">
         {added != null && (
           <Notice>배치도를 저장했어요. 새로 넣은 세대 {Number(added) || 0}곳{Number(filled) > 0 && `, 지번이나 도로명을 채운 세대 ${Number(filled)}곳`}이에요. 이웃이 가입하면 자기 집 정보를 직접 확인할 수 있어요.</Notice>
         )}
@@ -56,6 +58,10 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
           </form>
         )}
         {map && <ComplexMap map={map.data} units={units.map(({ u }) => ({ id: u.id, lotNo: u.lotNo, occupied: u.occupied }))} mine={member.unitId} found={filtered ? list.map(({ u }) => u.id) : null} mapKey={process.env.VWORLD_KEY ?? null} />}
+        </div>
+
+        {/* PC에서는 오른쪽 칸: 배치도를 보면서 찾아요 */}
+        <div className={cn("space-y-4", map && "pc:col-start-2 pc:row-span-2 pc:row-start-1")}>
         <form><SearchField defaultValue={q} placeholder="번지·지번·도로명·○○네 아무거나 (택배 주소 확인)" /></form>
         <p className="text-[12px] text-mute">번지, 지번, 도로명, 별명 가운데 어느 걸 넣어도 같은 집이 나와요.{filtered && <> <a href="?" className="font-semibold text-moss-700 underline">전체 보기</a></>}</p>
         {units.length === 0 ? (
@@ -97,10 +103,13 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
             ))}
           </ul>
         )}
-        {officer && process.env.VWORLD_KEY && (
+        </div>
+
+        {officer && (
+        <div className="space-y-4">
+        {process.env.VWORLD_KEY && (
           <Link href="/complex/draft" className={units.length === 0 ? "btn-primary w-full" : "btn-soft w-full"}><MapPinned size={18} strokeWidth={1.9} aria-hidden />{map ? "배치도 다시 만들기" : "주소로 배치도 만들기"}</Link>
         )}
-        {officer && (
           <details className="card p-4" open={units.length === 0 && !process.env.VWORLD_KEY}>
             <summary className="cursor-pointer font-semibold">+ 필지 한 번에 등록 (운영진)</summary>
             <form action={addUnits} className="mt-3 space-y-3">
@@ -110,6 +119,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
             </form>
             <Link href="/complex/import/sheet" className="mt-3 block text-[14px] font-semibold text-moss-700">엑셀 파일로 넣기 ›</Link>
           </details>
+        </div>
         )}
       </main>
     </>

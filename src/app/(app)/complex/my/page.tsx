@@ -1,8 +1,9 @@
 import { getMemberships, currentOf, ROLES } from "@/lib/complex";
 import { requireHome } from "@/lib/auth";
 import { isUsable } from "@/lib/complexChoice";
+import { cn } from "@/lib/util";
 import { labelOf } from "@/lib/constants";
-import { Badge, Header } from "@/components/ui";
+import { Badge, Header, PC_COL, PC_SPLIT } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { setHomeComplex, switchComplex } from "../actions";
 import { FindComplex } from "../FindComplex";
@@ -16,9 +17,9 @@ export default async function MyComplexesPage() {
   return (
     <>
       <Header title="내 단지" back="/complex" />
-      <main className="reveal space-y-5 p-4">
+      <main className={all.length > 0 ? PC_SPLIT : "p-4"}>
         {all.length > 0 && (
-          <section className="space-y-2">
+          <section className="space-y-2 not-last:mb-5 pc:not-last:mb-0">
             <ul className="card divide-y divide-line">
               {all.map((m) => (
                 <li key={m.complex.id} className="flex items-center gap-3 px-4 py-3">
@@ -43,12 +44,14 @@ export default async function MyComplexesPage() {
             {usable.length > 1 && <p className="px-1 text-[12px] text-mute">공구 나눔에서 &lsquo;우리 단지만&rsquo;으로 올린 공구는 우리 집이 있는 단지의 이웃에게만 보여요.</p>}
           </section>
         )}
+        <div className={cn(PC_COL, "space-y-5")}>
         <h2 className="section-title">단지 추가</h2>
         <FindComplex homeAddress={home.address} />
         <details className="space-y-3">
           <summary className="cursor-pointer px-1 text-[14px] font-semibold text-moss-700">초대 코드를 받았어요</summary>
           <JoinForm />
         </details>
+        </div>
       </main>
     </>
   );

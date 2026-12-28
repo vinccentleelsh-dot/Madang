@@ -3,7 +3,7 @@ import { desc, eq, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { Empty, Header, Thumb } from "@/components/ui";
-import { imgSrc, shortDate } from "@/lib/util";
+import { cn, imgSrc, shortDate } from "@/lib/util";
 import { Toolbox } from "lucide-react";
 
 const STATUS: Record<string, string> = { requested: "수락 기다림", accepted: "수락됨 · 건네받기 전", active: "대여 중", returned: "반납 확인 대기", completed: "완료", declined: "거절됨", cancelled: "취소" };
@@ -20,7 +20,7 @@ export default async function RentalsPage() {
   return (
     <>
       <Header title="내 대여" back="/neighbors?tab=tools" />
-      <main className="reveal space-y-2 p-4">
+      <main className={cn("reveal space-y-2 p-4", rows.length > 0 && "page-wide pc:grid pc:grid-cols-2 pc:gap-3 pc:space-y-0")}>
         {rows.length === 0 && <Empty icon={Toolbox} title="아직 대여 기록이 없어요" action={{ href: "/neighbors?tab=tools", label: "근처 장비 보기" }}>이웃 장비를 빌리거나 내 장비를 빌려주면 여기 모여요.</Empty>}
         {rows.map(({ r, tool }) => (
           <Link key={r.id} href={`/neighbors/rentals/${r.id}`} className="card tap flex items-center gap-3 p-3">

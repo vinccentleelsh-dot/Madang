@@ -41,9 +41,13 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <Header title="관리비 장부" back="/complex" />
-      <main className="reveal space-y-5 p-4">
+      <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] pc:grid-rows-[auto_auto_1fr] pc:gap-x-8 pc:gap-y-5 pc:space-y-0">
+        <div className="pc:col-span-2">
         <Notice>앱은 돈을 보내거나 보관하지 않아요. 통장에서 오간 돈을 영수증과 함께 기록해 모두가 같이 봐요.</Notice>
+        </div>
 
+        {/* PC에서는 오른쪽 칸: 잔액, 납부 안내, 납부 현황 */}
+        <div className="space-y-5 pc:col-start-2 pc:row-start-2">
         <section className="grid grid-cols-2 gap-2">
           {balances.map((f) => (
             <a key={f.key} href={`?year=${year}${fundFilter === f.key ? "" : `&fund=${f.key}`}`} className={cn("card p-3", fundFilter === f.key && "ring-2 ring-moss-500")}>
@@ -115,6 +119,10 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
           )}
         </section>
 
+        </div>
+
+        {/* PC에서는 왼쪽 넓은 칸 */}
+        <div className="space-y-5 pc:col-start-1 pc:row-span-2 pc:row-start-2">
         {monthly.length > 0 && (
           <section className="space-y-2">
             <h3 className="section-title">{year}년 월별 {fundFilter && `· ${fundName(complex, fundFilter)}`}</h3>
@@ -158,8 +166,10 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
           ))}
         </section>
 
+        </div>
+
         {officer && (
-          <section className="card space-y-3 p-4">
+          <section className="card space-y-3 self-start p-4 pc:col-start-2">
             <h3 className="font-bold">기록 추가 (운영진)</h3>
             <form action={addLedger} className="space-y-3">
               <div className="flex gap-2">

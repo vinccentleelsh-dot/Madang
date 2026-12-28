@@ -4,9 +4,9 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { BOARDS, TOPICS, labelOf } from "@/lib/constants";
-import { Header, Thumb } from "@/components/ui";
+import { Header, Thumb, PC_COL, PC_SPLIT } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
-import { ago, distLabel, distanceKm, imgSrc } from "@/lib/util";
+import { ago, cn, distLabel, distanceKm, imgSrc } from "@/lib/util";
 import { addFromNeighbor } from "@/app/(app)/products/actions";
 import { addComment, deleteComment, deletePost, toggleLike } from "../../actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -46,8 +46,8 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <Header title={tag} back={post.board === "wanted" ? "/neighbors?tab=tools" : "/neighbors"} />
-      <main className="reveal space-y-4 p-4">
-        <article className="space-y-3">
+      <main className={PC_SPLIT}>
+        <article className={cn(PC_COL, "space-y-3")}>
           <p className="text-[12px] font-semibold text-moss-600">{tag}{post.topic && ` · ${labelOf(TOPICS, post.topic)}`}</p>
           <h2 className="text-[21px] font-display font-semibold leading-snug">{post.title}</h2>
           <p className="text-[13px] text-mute">{row.nickname} · {distLabel(distanceKm(home, post))} · {row.village} · {ago(post.createdAt)}</p>
@@ -87,7 +87,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           </div>
         </article>
 
-        <section className="space-y-2 border-t border-line pt-4">
+        <section className="space-y-2 border-t border-line pt-4 pc:border-t-0 pc:pt-0">
           <h3 className="font-bold">댓글 {cmts.length}</h3>
           {cmts.map(({ c, nickname }) => (
             <div key={c.id} className="card p-3">
