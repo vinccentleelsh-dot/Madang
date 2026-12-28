@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { tokenHash } from "@/lib/seal";
@@ -14,6 +14,8 @@ import { COMPLEX_COOKIE, COMPLEX_COOKIE_AGE, MAX_COMPLEXES, MAX_REQUESTS, comple
 import { CANDIDATE_KINDS, type Candidate } from "@/lib/kakaoImport";
 import { MAX_SHEET_ROWS, SHEET_KINDS, findUnit, type SheetKind } from "@/lib/complexSheet";
 import { ITEM_STATUSES, cleanFields } from "@/lib/guideFile";
+import { placeColumns, type Match, type Place } from "@/lib/complexFind";
+import { complexesAt } from "@/lib/complexSearch";
 import { notify } from "@/lib/notify";
 import { isOperator, operatorIds } from "@/lib/operator";
 import { optInt, optStr, str, todayKST } from "@/lib/util";
@@ -37,13 +39,39 @@ export async function switchComplex(complexId: string, to?: string) {
   back(mine ? safeComplexPath(to) : "/complex");
 }
 
+const placeSchema = z.object({
+  address: z.string().trim().min(1).max(120),
+  sido: z.string().trim().max(20),
+  sigungu: z.string().trim().min(1).max(30),
+  village: z.string().trim().max(40),
+  bcode: z.string().regex(/^(\d{10})?$/),
+  jibun: z.string().trim().max(20),
+});
+
+/** 폼에 실려 온 단지 주소 (PlaceFields). 없거나 이상하면 null */
+function readPlace(fd: FormData) {
+  const p = placeSchema.safeParse(Object.fromEntries(Object.keys(placeSchema.shape).map((k) => [k, str(fd, `place.${k}`)])));
+  return p.success ? placeColumns(p.data) : null;
+}
+
+export type Found = { list: { id: string; name: string; match: Match; joined: boolean }[]; waiting: boolean };
+
+/** 주소로 단지 찾기. 아직 회원이 아닌 사람이 보므로 단지 이름만 알려 줍니다. */
+export async function findComplexes(input: Place): Promise<Found> {
+  const { user } = await requireHome();
+  const place = placeSchema.parse(input);
+  const [open, requested, mine] = await Promise.all([complexesAt(place), complexesAt(place, "requested"), getMemberships(user.id)]);
+  const my = new Set(mine.map((m) => m.complex.id));
+  return { list: open.map((c) => ({ ...c, joined: my.has(c.id) })), waiting: requested.some((c) => c.match === "exact" && !my.has(c.id)) };
+}
+
 /** 새 단지 신청. 마당 운영자가 확인해야 열립니다. 운영자 본인이 만들면 바로 열립니다. */
 export async function createComplex(_: { error?: string } | undefined, fd: FormData) {
   const { user, home } = await requireHome();
   const name = str(fd, "name").slice(0, 40);
-  const requestNote = str(fd, "place").slice(0, 80);
+  const place = readPlace(fd);
   if (!name) return { error: "단지 이름을 적어 주세요" };
-  if (!requestNote) return { error: "단지가 어디에 있는지 적어 주세요" };
+  if (!place) return { error: "단지 주소를 먼저 찾아 주세요" };
   const mine = await getMemberships(user.id);
   if (mine.length >= MAX_COMPLEXES) return { error: `단지는 ${MAX_COMPLEXES}곳까지 들어갈 수 있어요` };
   const open = isOperator(user.id);
@@ -53,7 +81,7 @@ export async function createComplex(_: { error?: string } | undefined, fd: FormD
   const c = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(schema.complexes)
-      .values({ code, name, status: open ? "open" : "requested", requestNote, createdBy: user.id, households: optInt(fd, "households") ?? 0, lots: optInt(fd, "lots") ?? 0 })
+      .values({ code, name, status: open ? "open" : "requested", ...place, createdBy: user.id, households: optInt(fd, "households") ?? 0, lots: optInt(fd, "lots") ?? 0 })
       .returning();
     await tx.insert(schema.complexMembers).values({
       complexId: row.id, userId: user.id, homeId: home.id, role: "leader", title: optStr(fd, "title")?.slice(0, 20), status: "approved", approvedAt: new Date(),
@@ -73,12 +101,24 @@ export async function createComplex(_: { error?: string } | undefined, fd: FormD
   back(process.env.VWORLD_KEY ? "/complex/draft?new=1" : "/complex");
 }
 
-export async function joinComplex(_: { error?: string } | undefined, fd: FormData) {
-  const { user, home } = await requireHome();
-  const code = str(fd, "code").toUpperCase();
+type FormState = { error?: string } | undefined;
+
+/** 초대 코드로 가입 요청 */
+export async function joinComplex(_: FormState, fd: FormData): Promise<FormState> {
+  const ctx = await requireHome();
+  return requestJoin(ctx, eq(schema.complexes.code, str(fd, "code").toUpperCase()), "초대 코드를 다시 확인해 주세요", fd);
+}
+
+/** 주소로 찾은 단지에 가입 요청 */
+export async function joinFound(complexId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const ctx = await requireHome();
+  return requestJoin(ctx, eq(schema.complexes.id, complexId), "단지를 찾지 못했어요. 주소로 다시 찾아 주세요", fd);
+}
+
+async function requestJoin({ user, home }: Awaited<ReturnType<typeof requireHome>>, which: SQL, missing: string, fd: FormData): Promise<FormState> {
   const db = await getDb();
-  const [c] = await db.select().from(schema.complexes).where(and(eq(schema.complexes.code, code), eq(schema.complexes.status, "open"))).limit(1);
-  if (!c) return { error: "초대 코드를 다시 확인해 주세요" };
+  const [c] = await db.select().from(schema.complexes).where(and(which, eq(schema.complexes.status, "open"))).limit(1);
+  if (!c) return { error: missing };
   const mine = await getMemberships(user.id);
   if (mine.some((m) => m.complex.id === c.id)) return { error: "이미 들어가 있거나 승인을 기다리는 단지예요" };
   if (mine.length >= MAX_COMPLEXES) return { error: `단지는 ${MAX_COMPLEXES}곳까지 들어갈 수 있어요` };
@@ -187,7 +227,7 @@ export async function saveSettings(fd: FormData) {
   const name = str(fd, "name").slice(0, 40) || complex.name;
   await db
     .update(schema.complexes)
-    .set({ name, households: optInt(fd, "households") ?? 0, lots: optInt(fd, "lots") ?? 0, feeGuide: optStr(fd, "feeGuide"), accounts, funds: funds.length ? funds : complex.funds })
+    .set({ name, households: optInt(fd, "households") ?? 0, lots: optInt(fd, "lots") ?? 0, feeGuide: optStr(fd, "feeGuide"), accounts, funds: funds.length ? funds : complex.funds, ...readPlace(fd) })
     .where(eq(schema.complexes.id, complex.id));
   // 이 단지를 '우리 집 단지'로 적어 둔 집에만 새 이름을 옮깁니다
   if (name !== complex.name) await db.update(schema.homes).set({ complexName: name }).where(eq(schema.homes.complexCode, complex.code));

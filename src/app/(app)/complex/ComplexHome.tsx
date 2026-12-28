@@ -10,9 +10,11 @@ import { ComplexMap } from "@/components/ComplexMap";
 import { CopyButton } from "@/components/CopyButton";
 import { cn, daysFromToday, nowKST, shortDate, todayKST, won } from "@/lib/util";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { complexesAt } from "@/lib/complexSearch";
 import { leaveComplex } from "./actions";
 import { ComplexTabs } from "./ComplexTabs";
-import { CreateForm, JoinForm } from "./JoinForms";
+import { FindComplex } from "./FindComplex";
+import { JoinForm } from "./JoinForms";
 import { BookOpen, ChevronRight, Download, Hammer, Hourglass, MapPinned, Megaphone, Phone, Pin, Settings, ShieldCheck, Users, Vote, Wallet } from "lucide-react";
 
 import { passThrough, type Trace } from "@/lib/trace";
@@ -21,11 +23,13 @@ import { passThrough, type Trace } from "@/lib/trace";
  * 단지 첫 화면 내용. trace를 넘기면 단계마다 걸린 시간을 잴 수 있습니다 (/api/diag/complex).
  */
 export async function ComplexHome(trace: Trace = passThrough) {
-  const { user } = await trace("requireHome", requireHome());
+  const { user, home } = await trace("requireHome", requireHome());
   const all = await trace("getMemberships", getMemberships(user.id));
   const m = await currentOf(all);
 
   if (!m) {
+    // 우리 집 주소로 먼저 찾아 봅니다
+    const near = await trace("complexesAt", complexesAt({ address: home.address, sido: home.sido, sigungu: home.sigungu, village: home.village, bcode: "", jibun: "" }));
     return (
       <>
         <Header title="우리 단지" />
@@ -34,8 +38,11 @@ export async function ComplexHome(trace: Trace = passThrough) {
             단지 공지, 안건 투표, 관리비 장부, 단지 백과를 한곳에 모아요. 단톡방은 그대로 쓰고, 찾아봐야 할 것과 결정한 것은 여기에 남겨요.
             앱은 돈을 보내거나 보관하지 않아요.
           </Notice>
-          <JoinForm />
-          <CreateForm />
+          <FindComplex homeAddress={home.address} atHome={{ list: near.map((c) => ({ ...c, joined: false })), waiting: false }} />
+          <details className="space-y-3">
+            <summary className="cursor-pointer px-1 text-[14px] font-semibold text-moss-700">초대 코드를 받았어요</summary>
+            <JoinForm />
+          </details>
         </main>
       </>
     );

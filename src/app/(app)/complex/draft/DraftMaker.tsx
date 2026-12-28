@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import { BasePicker, useBase } from "@/components/BaseTiles";
 import { ParcelMap, type MapLot } from "@/components/ParcelMap";
 import { Badge, Notice } from "@/components/ui";
+import { placeFromPostcode } from "@/lib/complexFind";
 import {
   MAX_LOTS,
   boxOf,
@@ -55,6 +56,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
   const [searching, setSearching] = useState(false);
   const [busy, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
+  const address = useRef<ReturnType<typeof placeFromPostcode>>(undefined);
   const base = useBase("map");
 
   // ── 1. 주소 ──
@@ -71,6 +73,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
       oncomplete: (d) => {
         setSearching(false);
         const pnu = pnuFromPostcode(d);
+        address.current = placeFromPostcode(d);
         if (!pnu) setError("이 주소의 지번을 알 수 없어요. 지번이 나오는 다른 주소로 찾아 주세요.");
         else start(() => load(pnu));
       },
@@ -181,7 +184,7 @@ export function DraftMaker({ mapKey, homeAddress, units, intro }: { intro?: Reac
     const packed = packMap(draft.map((l) => ({ name: l.lotNo, common: l.kind === "common", rings: place.shapes.get(l.pnu)!.m })), place.origin);
     setError(null);
     start(async () => {
-      const r = await saveDraft({ w: packed.w, h: packed.h, at: packed.at, lots: draft.map(({ kind, lotNo, jibun, road, name }, i) => ({ kind, lotNo, jibun, road, name, rings: packed.lots[i].rings })) });
+      const r = await saveDraft({ w: packed.w, h: packed.h, at: packed.at, place: address.current, lots: draft.map(({ kind, lotNo, jibun, road, name }, i) => ({ kind, lotNo, jibun, road, name, rings: packed.lots[i].rings })) });
       if (r?.error) setError(r.error);
     });
   }

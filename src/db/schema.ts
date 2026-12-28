@@ -498,7 +498,12 @@ export const complexes = pgTable("complexes", {
   code: text("code").notNull().unique(), // 초대 코드 (homes.complex_code와 같은 값)
   name: text("name").notNull(),
   status: text("status").notNull().default("open"), // requested(마당 운영자 확인 전) | open
-  requestNote: encText("request_note"), // 새 단지를 신청할 때 운영자에게 적은 위치
+  // 단지 안의 한 집 주소. 주소로 단지를 찾을 때 씁니다 (lib/complexFind.ts)
+  address: encText("request_note"),
+  area: text("area"), // 시·도와 시·군·구 (areaKey)
+  village: text("village"),
+  bcode: text("bcode"), // 법정동코드 10자리
+  jibun: encText("jibun"),
   createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
   households: integer("households").notNull().default(0), // 입주 세대 수 (세대당 부담액 계산)
   lots: integer("lots").notNull().default(0), // 전체 필지 수

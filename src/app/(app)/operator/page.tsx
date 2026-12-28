@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
+import { placeOf } from "@/lib/complexFind";
+import { complexesAt } from "@/lib/complexSearch";
 import { isOperator, operatorIds } from "@/lib/operator";
 import { shortDate } from "@/lib/util";
 import { CopyButton } from "@/components/CopyButton";
@@ -38,20 +40,27 @@ export default async function OperatorPage() {
     .leftJoin(schema.complexMembers, eq(schema.complexMembers.complexId, schema.complexes.id))
     .where(eq(schema.complexes.status, "requested"))
     .orderBy(asc(schema.complexes.createdAt));
+  // 이미 있는 단지를 또 신청한 것은 아닌지
+  const same = await Promise.all(list.map(({ c }) => complexesAt(placeOf(c))));
   return (
     <>
       <Header title="새 단지 신청" back="/my" />
       <main className="reveal space-y-4 p-4">
         {list.length === 0 && <Empty icon={Building2} title="기다리는 신청이 없어요">누가 새 단지를 신청하면 알림이 오고, 여기에서 승인할 수 있어요.</Empty>}
-        {list.map(({ c, nickname, title }) => (
+        {list.map(({ c, nickname, title }, i) => (
           <section key={c.id} className="card space-y-3 p-5">
             <div>
               <h2 className="font-display text-[20px] font-semibold">{c.name}</h2>
-              <p className="text-[14px]">{c.requestNote}</p>
+              <p className="text-[14px]">{c.address}{c.jibun && ` (지번 ${c.jibun})`}</p>
               <p className="text-[13px] text-mute">
                 {[`${nickname ?? "이름 없음"}님${title ? ` (${title})` : ""}`, c.households > 0 && `입주 ${c.households}세대`, c.lots > 0 && `필지 ${c.lots}곳`, `${shortDate(c.createdAt)} 신청`].filter(Boolean).join(" · ")}
               </p>
             </div>
+            {same[i].length > 0 && (
+              <p className="rounded-xl bg-amber-50 p-3 text-[14px]">
+                {same[i][0].match === "exact" ? "같은 주소에 이미 열린 단지가 있어요" : "가까이에 이미 열린 단지가 있어요"}: <b>{same[i].map((x) => x.name).join(", ")}</b>
+              </p>
+            )}
             <form action={approveComplex.bind(null, c.id)}><SubmitButton className="btn-primary w-full">승인하고 단지 열기</SubmitButton></form>
             <details>
               <summary className="cursor-pointer text-[13px] text-mute">승인하지 않기</summary>
