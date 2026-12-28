@@ -2,8 +2,8 @@ import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireOfficer } from "@/lib/complex";
-import { Header, Notice } from "@/components/ui";
-import { shortDate } from "@/lib/util";
+import { Header, Notice, PC_COL, PC_SPLIT } from "@/components/ui";
+import { cn, shortDate } from "@/lib/util";
 import { ImportUploader } from "./ImportUploader";
 import { ChevronRight, FileSpreadsheet, MapPinned } from "lucide-react";
 
@@ -15,7 +15,8 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <Header title="엑셀·대화 가져오기" back="/complex" />
-      <main className="reveal space-y-5 p-4">
+      <main className={PC_SPLIT}>
+        <div className={cn(PC_COL, "space-y-5 not-last:mb-5")}>
         {undone && (
           <Notice>
             엑셀로 넣은 내용을 뺐어요.{Number(kept) > 0 && ` 회원이 연결됐거나 납부 기록이 따로 있는 세대 ${Number(kept)}곳은 남겨 뒀어요.`}
@@ -39,6 +40,8 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           </span>
           <ChevronRight size={20} className="text-faint" aria-hidden />
         </Link>
+        </div>
+        <div className={cn(PC_COL, "space-y-5")}>
         <section className="card space-y-2 p-4 text-[14px]">
           <p className="font-bold">카톡 대화에서 가져오기</p>
           <ol className="list-decimal space-y-1 pl-5">
@@ -72,6 +75,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
             </ul>
           </section>
         )}
+        </div>
       </main>
     </>
   );

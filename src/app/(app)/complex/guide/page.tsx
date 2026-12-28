@@ -40,7 +40,7 @@ export default async function GuidePage() {
         <a href="#vendors" className="chip whitespace-nowrap">업체</a>
         <a href="#docs" className="chip whitespace-nowrap">서류</a>
       </nav>
-      <main className="reveal space-y-6 p-4 text-[17px] leading-relaxed">
+      <main className="reveal page-wide space-y-6 p-4 text-[17px] leading-relaxed">
         {empty && (
           <div className="card space-y-2 p-5 text-center">
             <div className="icon-tile mx-auto size-14"><BookOpen size={26} strokeWidth={1.7} aria-hidden /></div>
@@ -71,6 +71,8 @@ export default async function GuidePage() {
           </section>
         )}
 
+        {/* PC에서는 두 줄로 나눠요. 갈래 하나가 두 줄에 걸쳐 끊기지는 않아요 */}
+        <div className="space-y-6 pc:columns-2 pc:gap-8 pc:*:break-inside-avoid">
         {GUIDE_SECTIONS.map((s) => {
           const list = wiki.filter((w) => sectionOf(w) === s.value);
           if (s.value === "etc" && list.length === 0) return null;
@@ -161,6 +163,7 @@ export default async function GuidePage() {
           </ul>
           {officer && <Link href="/complex/items/new?kind=doc" className="block text-[14px] font-semibold text-moss-700">+ 서류 추가</Link>}
         </section>
+        </div>
 
         <Link href="/complex/agendas?tab=log" className="card tap flex items-center justify-between p-4 font-semibold">
           <span className="flex items-center gap-2"><Vote size={18} strokeWidth={1.8} className="text-moss-600" aria-hidden />지금까지 정한 일과 쓴 돈</span><ChevronRight size={18} className="text-faint" aria-hidden />

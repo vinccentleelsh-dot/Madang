@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { DOC_STATUS, GUIDE_SECTIONS, ITEM_KINDS, type ItemKind, missingInfo, requireMember, telHref } from "@/lib/complex";
 import { labelOf } from "@/lib/constants";
-import { Badge, Empty, Header } from "@/components/ui";
+import { Badge, Empty, Header, PC_CARD, PC_CARDS } from "@/components/ui";
 import { cn, hasText, shortDate, todayKST } from "@/lib/util";
 import { Phone, Plus, SearchX } from "lucide-react";
 import { SearchField } from "@/components/SearchField";
@@ -37,7 +37,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
           <Link key={k.value} href={`/complex/items?kind=${k.value}`} className={k.value === kind ? "chip-on" : "chip"}>{k.label}</Link>
         ))}
       </div>
-      <main className="reveal space-y-3 p-4">
+      <main className="reveal page-wide space-y-3 p-4">
         <p className="text-[13px] text-mute">{meta.hint}</p>
         <form>
           <input type="hidden" name="kind" value={kind} />
@@ -53,10 +53,10 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
             </Empty>
           )
         ) : (
-          <ul className="card divide-y divide-line">
+          <ul className={PC_CARDS}>
             {list.map((it) => (
-              <li key={it.id}>
-                <Link href={`/complex/items/${it.id}`} className="block px-4 py-3 transition-colors active:bg-sand">
+              <li key={it.id} className={PC_CARD}>
+                <Link href={`/complex/items/${it.id}`} className="block h-full px-4 py-3 transition-colors hover:bg-sand/50 active:bg-sand pc:px-5 pc:py-4">
                   <div className="flex items-center gap-2">
                     <span className={cn("flex-1 font-semibold", it.status === "done" && "text-mute line-through")}>{it.title}</span>
                     {kind === "doc" && it.status && <Badge className={it.status === "missing" ? "bg-amber-100 text-amber-800" : it.status === "outdated" ? "bg-orange-100 text-orange-800" : undefined}>{labelOf(DOC_STATUS, it.status)}</Badge>}

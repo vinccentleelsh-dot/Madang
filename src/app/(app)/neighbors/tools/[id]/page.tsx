@@ -5,8 +5,8 @@ import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { nearbyHomes } from "@/lib/neighbors";
 import { TOOL_KINDS, labelOf } from "@/lib/constants";
-import { Header, Notice, Thumb } from "@/components/ui";
-import { distLabel, imgSrc, shortDate, todayKST } from "@/lib/util";
+import { Header, Notice, PC_COL, PC_SPLIT, Thumb } from "@/components/ui";
+import { cn, distLabel, imgSrc, shortDate, todayKST } from "@/lib/util";
 import { RequestForm } from "./RequestForm";
 import { setToolActive } from "../actions";
 import { Toolbox } from "lucide-react";
@@ -47,8 +47,9 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <Header title="공구 나눔" back="/neighbors?tab=tools" />
-      <main className="reveal space-y-4 p-4">
-        <Thumb src={imgSrc(tool.imageId)} className="aspect-[4/3] w-full rounded-2xl" fallback={Toolbox} />
+      <main className={PC_SPLIT}>
+        <Thumb src={imgSrc(tool.imageId)} className="mb-4 aspect-[4/3] w-full rounded-2xl pc:sticky pc:top-24 pc:mb-0" fallback={Toolbox} />
+        <div className={cn(PC_COL, "space-y-4")}>
         <div>
           <p className="text-[13px] font-semibold text-moss-600">{labelOf(TOOL_KINDS, tool.kind)} · 무료 나눔{tool.scope === "complex" && " · 우리 단지"}</p>
           <h2 className="text-[22px] font-display font-semibold">{tool.name}</h2>
@@ -109,6 +110,7 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
           </section>
         )}
         <Notice>앱은 대여 당사자가 아니에요. 빌린 물건 파손은 개인 보험으로 보상되지 않을 수 있어요.</Notice>
+        </div>
       </main>
     </>
   );
