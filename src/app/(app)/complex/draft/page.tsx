@@ -34,7 +34,7 @@ export default async function DraftPage({ searchParams }: { searchParams: Promis
       <Header title="주소로 배치도 만들기" back={isNew ? "/complex" : "/complex/units"} />
       <main className="reveal space-y-4 p-4">
         {mapKey ? (
-          <DraftMaker mapKey={mapKey} homeAddress={home.address} units={units} intro={intro} />
+          <DraftMaker mapKey={mapKey} homeAddress={complex.address || home.address} units={units} intro={intro} />
         ) : (
           <>
             {intro}

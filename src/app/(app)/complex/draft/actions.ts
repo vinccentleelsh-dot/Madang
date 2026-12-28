@@ -7,6 +7,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { requireOfficer } from "@/lib/complex";
 import { MAX_BLOCKS, RegisterError, lookupBuildings, type RegisterFailure } from "@/lib/buildingRegister";
+import { placeColumns } from "@/lib/complexFind";
 import { MAX_LOTS, blockOf, matchUnit, type Building } from "@/lib/parcels";
 
 const REGISTER_MESSAGES: Record<RegisterFailure, string> = {
@@ -35,6 +36,8 @@ const mapSchema = z.object({
   w: coord,
   h: coord,
   at: z.object({ lng: z.number().min(124).max(132), lat: z.number().min(33).max(39) }),
+  // 처음 찾은 주소. 단지 주소가 비어 있을 때만 적어 둡니다
+  place: z.object({ address: z.string().trim().min(1).max(120), sido: z.string().max(20), sigungu: z.string().min(1).max(30), village: z.string().max(40), bcode: z.string().regex(/^\d{10}$/), jibun: z.string().max(20) }).optional(),
   lots: z
     .array(
       z.object({
@@ -55,7 +58,7 @@ export async function saveDraft(input: z.input<typeof mapSchema>): Promise<{ err
   const { complex } = await requireOfficer();
   const parsed = mapSchema.safeParse(input);
   if (!parsed.success) return { error: "저장하지 못했어요. 땅을 조금 덜 고르거나 번지를 짧게 고쳐 주세요." };
-  const { w, h, at, lots } = parsed.data;
+  const { w, h, at, lots, place } = parsed.data;
   const db = await getDb();
   const result = await db.transaction(async (tx) => {
     // 두 번 눌러도 세대가 겹쳐 들어가지 않게 단지 줄을 잡아 둡니다
@@ -93,7 +96,7 @@ export async function saveDraft(input: z.input<typeof mapSchema>): Promise<{ err
     // 단지 설정의 세대 수·필지 수는 비어 있을 때만
     const homes = lots.filter((l) => l.kind === "home").length;
     const all = lots.filter((l) => l.kind !== "common").length;
-    const counts = { ...(!complex.households && homes && { households: homes }), ...(!complex.lots && all && { lots: all }) };
+    const counts = { ...(!complex.households && homes && { households: homes }), ...(!complex.lots && all && { lots: all }), ...(!complex.bcode && place && placeColumns(place)) };
     if (Object.keys(counts).length) await tx.update(schema.complexes).set(counts).where(eq(schema.complexes.id, complex.id));
     return { added: added.length, filled };
   });

@@ -5,7 +5,8 @@ import { labelOf } from "@/lib/constants";
 import { Badge, Header } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { setHomeComplex, switchComplex } from "../actions";
-import { CreateForm, JoinForm } from "../JoinForms";
+import { FindComplex } from "../FindComplex";
+import { JoinForm } from "../JoinForms";
 
 export default async function MyComplexesPage() {
   const { user, home } = await requireHome();
@@ -43,8 +44,11 @@ export default async function MyComplexesPage() {
           </section>
         )}
         <h2 className="section-title">단지 추가</h2>
-        <JoinForm />
-        <CreateForm />
+        <FindComplex homeAddress={home.address} />
+        <details className="space-y-3">
+          <summary className="cursor-pointer px-1 text-[14px] font-semibold text-moss-700">초대 코드를 받았어요</summary>
+          <JoinForm />
+        </details>
       </main>
     </>
   );

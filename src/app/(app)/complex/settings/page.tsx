@@ -2,9 +2,10 @@ import { requireOfficer } from "@/lib/complex";
 import { Header, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { saveSettings } from "../actions";
+import { AddressField } from "./AddressField";
 
 export default async function SettingsPage() {
-  const { complex } = await requireOfficer();
+  const { complex, home } = await requireOfficer();
   return (
     <>
       <Header title="단지 설정" back="/complex" />
@@ -14,6 +15,7 @@ export default async function SettingsPage() {
             <label className="label">단지 이름</label>
             <input name="name" defaultValue={complex.name} className="input" />
           </div>
+          <AddressField address={complex.address ?? ""} homeAddress={home.address} />
           <div className="grid grid-cols-2 gap-2">
             <div><label className="label">입주 세대 수</label><input name="households" inputMode="numeric" defaultValue={complex.households || ""} className="input" /></div>
             <div><label className="label">전체 필지 수</label><input name="lots" inputMode="numeric" defaultValue={complex.lots || ""} className="input" /></div>

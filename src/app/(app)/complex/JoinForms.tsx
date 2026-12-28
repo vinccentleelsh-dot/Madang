@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { PlaceFields } from "@/components/AddressPicker";
+import type { Place } from "@/lib/complexFind";
 import { createComplex, joinComplex } from "./actions";
 
 export function JoinForm() {
@@ -17,11 +19,7 @@ export function JoinForm() {
         <label className="label" htmlFor="join-note">운영진에게 남길 말 (선택)</label>
         <input id="join-note" name="note" className="input" placeholder="예: 33번지 초록이네예요" maxLength={80} />
       </div>
-      <p className="label !mb-0">지금 단지에</p>
-      <div className="flex gap-2 text-[14px]">
-        <label className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white"><input type="radio" name="resident" value="yes" defaultChecked className="sr-only" />살고 있어요</label>
-        <label className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white"><input type="radio" name="resident" value="no" className="sr-only" />아직 입주 전 (필지 소유)</label>
-      </div>
+      <ResidentChoice />
       <button className="btn-primary w-full" disabled={pending}>{pending ? "보내는 중…" : "가입 요청 보내기"}</button>
       {state?.error && <p className="text-[13px] text-warn">{state.error}</p>}
       <p className="text-[12px] text-mute">회장·총무님이 승인하면 공지, 안건, 관리비 장부를 볼 수 있어요.</p>
@@ -29,20 +27,29 @@ export function JoinForm() {
   );
 }
 
-export function CreateForm() {
+export function ResidentChoice() {
+  return (
+    <>
+      <p className="label !mb-0">지금 단지에</p>
+      <div className="flex gap-2 text-[14px]">
+        <label className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white"><input type="radio" name="resident" value="yes" defaultChecked className="sr-only" />살고 있어요</label>
+        <label className="chip cursor-pointer has-[:checked]:lacquer has-[:checked]:text-white"><input type="radio" name="resident" value="no" className="sr-only" />아직 입주 전 (필지 소유)</label>
+      </div>
+    </>
+  );
+}
+
+/** 새 단지 신청. 주소로 찾아 봐도 단지가 없을 때 나옵니다 (FindComplex) */
+export function CreateForm({ place }: { place: Place }) {
   const [state, action, pending] = useActionState(createComplex, undefined);
   return (
     <form action={action} className="card space-y-3 p-4">
+      <PlaceFields place={place} />
       <h3 className="font-bold">새 단지 신청하기</h3>
       <p className="text-[13px] text-mute">회장·총무처럼 단지를 맡은 분이 신청해요. 마당 운영자가 확인하면 단지가 열리고, 이웃에게 보낼 초대 코드가 나와요.</p>
       <div>
         <label className="label" htmlFor="c-name">단지 이름</label>
         <input id="c-name" name="name" className="input" placeholder="예: 솔내마을" required maxLength={40} />
-      </div>
-      <div>
-        <label className="label" htmlFor="c-place">단지가 있는 곳</label>
-        <input id="c-place" name="place" className="input" placeholder="예: 부산 기장군 정관읍 솔내길" required maxLength={80} />
-        <p className="mt-1 text-[12px] text-mute">실제로 있는 단지인지 운영자가 확인할 때 봐요.</p>
       </div>
       <div>
         <label className="label" htmlFor="c-title">내 역할 (선택)</label>
