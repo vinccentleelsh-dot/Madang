@@ -90,7 +90,7 @@ export function PhotoPicker({
             type="button"
             onClick={() => ref.current?.click()}
             disabled={busy}
-            className="grid size-20 place-items-center rounded-xl border border-dashed border-moss-300 bg-moss-50 text-center text-[12px] font-medium text-moss-700"
+            className="grid size-20 place-items-center rounded-xl border border-dashed border-faint bg-sand text-center text-[12px] font-medium text-ink"
           >
             {busy ? "올리는 중…" : <span className="flex flex-col items-center gap-1.5"><Camera size={24} strokeWidth={1.6} aria-hidden />{label}</span>}
           </button>

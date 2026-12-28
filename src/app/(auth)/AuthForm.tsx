@@ -36,9 +36,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </button>
       <p className="text-center text-[14px] text-mute">
         {mode === "login" ? (
-          <>처음이세요? <Link href="/signup" className="font-semibold text-moss-700">1분 가입</Link></>
+          <>처음이세요? <Link href="/signup" className="font-semibold text-ink">1분 가입</Link></>
         ) : (
-          <>이미 가입했어요 · <Link href="/login" className="font-semibold text-moss-700">로그인</Link></>
+          <>이미 가입했어요 · <Link href="/login" className="font-semibold text-ink">로그인</Link></>
         )}
       </p>
     </form>

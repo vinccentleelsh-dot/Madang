@@ -3,11 +3,12 @@ import { and, desc, eq, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { PRODUCT_CATEGORIES, labelOf } from "@/lib/constants";
+import { PRODUCT_ART } from "@/components/art";
 import { Empty, Header, Thumb } from "@/components/ui";
 import { cn, hasText, imgSrc, shortDate, won } from "@/lib/util";
 import { undoImport } from "./actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { CircleCheck, FileSpreadsheet, Package, Plus, SearchX } from "lucide-react";
+import { CircleCheck, FileSpreadsheet, Plus, SearchX } from "lucide-react";
 import { SearchField } from "@/components/SearchField";
 
 /** PC 표의 칸 너비 (제목 줄과 제품 줄이 같이 써요). 창이 좁으면 이름·가격만 두고, 구매처는 아주 넓을 때만 보여요. */
@@ -45,7 +46,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       />
       <main className={cn("reveal page-wide space-y-4 p-4", all.length > 0 && "pc:grid pc:grid-cols-[200px_minmax(0,1fr)] pc:grid-rows-[auto_auto_1fr] pc:items-start pc:gap-x-8 pc:gap-y-5 pc:space-y-0")}>
         {importId && list.length > 0 && !q && !cat && !place && (
-          <div className="flex items-start gap-2 rounded-2xl bg-moss-600 px-4 py-3.5 text-[14px] text-white pc:col-span-2">
+          <div className="flex items-start gap-2 rounded-2xl bg-ink px-4 py-3.5 text-[14px] text-white pc:col-span-2">
             <CircleCheck size={18} strokeWidth={2} className="mt-px shrink-0" aria-hidden />
             <p className="flex-1 font-semibold">엑셀에서 제품 {list.length}개를 등록했어요.</p>
             <form action={undoImport.bind(null, importId)}>
@@ -82,7 +83,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           {(q || cat || place) && <p className="text-[13px] text-mute">{list.length}개 찾았어요</p>}
           {list.length === 0 ? (
             all.length === 0 ? (
-              <Empty icon={Package} title="아직 기록한 제품이 없어요" action={{ href: "/products/new", label: "첫 제품 기록하기" }}>
+              <Empty art="lamp" title="아직 기록한 제품이 없어요" action={{ href: "/products/new", label: "첫 제품 기록하기" }}>
                 쇼핑 링크만 붙여넣으면 이름·가격·구매처가 채워져요. 다시 살 때 여기서 바로 찾을 수 있어요.
               </Empty>
             ) : (
@@ -97,7 +98,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               {list.map((p) => (
                 <li key={p.id}>
                   <Link href={`/products/${p.id}`} className={cn("flex gap-3 max-pc:card max-pc:tap max-pc:p-3", ROW, "py-2.5 transition-colors hover:bg-sand/60")}>
-                    <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} className="size-14 pc:size-11 pc:rounded-xl" />
+                    <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} className="size-14 pc:size-11 pc:rounded-xl" art={PRODUCT_ART[p.category] ?? PRODUCT_ART.etc} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{p.name}</p>
                       {p.spec && <p className="truncate text-[13px] text-mute">{p.spec}</p>}
@@ -105,7 +106,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                         {[p.place, labelOf(PRODUCT_CATEGORIES, p.category), shortDate(p.purchasedAt)].filter(Boolean).join(" · ")}
                       </p>
                     </div>
-                    {p.lendable && <span className="self-start text-[11px] font-semibold text-moss-600 pc:hidden">나눔</span>}
+                    {p.lendable && <span className="self-start text-[11px] font-semibold text-mute pc:hidden">나눔</span>}
                     <span className={CELL}>{p.place}</span>
                     <span className={CELL}>{labelOf(PRODUCT_CATEGORIES, p.category)}</span>
                     <span className={cn(SHOP, "text-[13px] text-mute")}>{p.shop}</span>
@@ -139,7 +140,7 @@ function Filter({ title, options }: { title: string; options: Option[] }) {
               href={o.href}
               aria-current={o.on ? "true" : undefined}
               className={cn(
-                o.on ? "max-pc:chip-on pc:bg-moss-100 pc:font-semibold" : "max-pc:chip pc:hover:bg-sand",
+                o.on ? "max-pc:chip-on pc:bg-sand pc:font-bold" : "max-pc:chip pc:hover:bg-sand",
                 "pc:flex pc:items-center pc:gap-2 pc:rounded-xl pc:px-3 pc:py-2 pc:text-[14px] pc:transition-colors",
               )}
             >

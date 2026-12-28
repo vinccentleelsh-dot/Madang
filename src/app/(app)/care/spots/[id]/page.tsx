@@ -40,11 +40,11 @@ export default async function SpotPage({ params, searchParams }: { params: Promi
       <Header
         title={spot.name}
         back="/care/spots"
-        right={<Link href={shoot} className="inline-flex items-center gap-1 rounded-full bg-moss-600 px-3.5 py-2 text-[13px] font-semibold text-white transition active:scale-95"><Camera size={15} strokeWidth={2} aria-hidden />올리기</Link>}
+        right={<Link href={shoot} className="inline-flex items-center gap-1 rounded-full bg-ink px-3.5 py-2 text-[13px] font-semibold text-white transition active:scale-95"><Camera size={15} strokeWidth={2} aria-hidden />올리기</Link>}
       />
       <main className="reveal space-y-5 p-4">
         {just && (
-          <div className="rounded-2xl bg-moss-50 px-4 py-3.5 text-[14px] text-moss-800">
+          <div className="rounded-2xl bg-sand px-4 py-3.5 text-[14px] text-ink">
             <p className="font-semibold">{just.takenOn.slice(0, 4)}년 {label(just.takenOn)} 사진을 저장했어요.</p>
             <Link
               href={`/neighbors/posts/new?board=brag&img=${just.imageId}&title=${encodeURIComponent(`${spot.name} ${just.takenOn.slice(0, 4)}년`)}`}

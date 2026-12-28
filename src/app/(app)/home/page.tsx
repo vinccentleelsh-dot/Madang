@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { tasksForMonth, upcoming } from "@/lib/tasks";
@@ -7,11 +7,32 @@ import { getWeather } from "@/lib/weather";
 import { geocode } from "@/lib/geo";
 import { getFeed } from "@/lib/feed";
 import { visibleTools } from "@/lib/toolsQuery";
-import { HOUSE_TYPES, STRUCTURES, labelOf } from "@/lib/constants";
-import { Bell, ChevronRight, CloudSun, Info, MessageCircle, Plus, Toolbox, TriangleAlert } from "lucide-react";
+import { ChevronRight, CloudSun, Info, Plus, Search, TriangleAlert } from "lucide-react";
+import { NavBell } from "@/components/AppNav";
+import { Art, ArtTile, PRODUCT_ART, TOOL_ART, sceneSrc, type ArtName } from "@/components/art";
+import { Scene } from "@/components/Scene";
 import { Thumb } from "@/components/ui";
 import { TaskRow } from "@/components/TaskRow";
-import { cn, distLabel, imgSrc, nowKST, roughPos, todayKST } from "@/lib/util";
+import { getMembership } from "@/lib/complex";
+import { isUsable } from "@/lib/complexChoice";
+import { homeHeadline, weatherLine } from "@/lib/headline";
+import { unreadNotifications } from "@/lib/unread";
+import { distLabel, imgSrc, nowKST, roughPos, shortDate, todayKST } from "@/lib/util";
+
+type Shortcut = { href: string; art: ArtName; label: string };
+
+/** 배너 아래 바로가기. 단지 회원에게는 업체·관리비를, 아니면 집 정보 카드·타임라인을 */
+const shortcuts = (complex: boolean): Shortcut[] => [
+  { href: "/products", art: "lamp", label: "제품 기록" },
+  { href: "/care", art: "pin", label: "집 관리" },
+  { href: "/care/plants", art: "leaf", label: "정원" },
+  { href: "/neighbors?tab=tools", art: "drill", label: "공구 나눔" },
+  { href: "/complex", art: "map", label: "단지" },
+  { href: "/my/drawings", art: "book", label: "도면" },
+  ...(complex
+    ? ([{ href: "/complex/guide#vendors", art: "phone", label: "업체" }, { href: "/complex/ledger", art: "wallet", label: "관리비" }] as const)
+    : ([{ href: "/my/card", art: "toolbox", label: "기사님 카드" }, { href: "/my/timeline", art: "folder", label: "집 기록" }] as const)),
+];
 
 export default async function HomePage() {
   const { user, home } = await requireHome();
@@ -28,149 +49,156 @@ export default async function HomePage() {
   const { year, month } = nowKST();
   const today = todayKST();
   const db = await getDb();
-  const [tasks, weather, feed, tools, recent, [{ n: productCount }], [{ n: unread }]] = await Promise.all([
+  const [tasks, weather, feed, tools, recent, [{ n: productCount }], unread, membership] = await Promise.all([
     tasksForMonth(home, year, month),
     getWeather(home.lat, home.lng),
-    getFeed(home, { limit: 2 }),
+    getFeed(home, { limit: 3 }),
     visibleTools(home),
-    db.select().from(schema.products).where(eq(schema.products.homeId, home.id)).orderBy(desc(schema.products.createdAt)).limit(3),
+    db.select().from(schema.products).where(eq(schema.products.homeId, home.id)).orderBy(desc(schema.products.createdAt)).limit(6),
     db.select({ n: sql<number>`count(*)::int` }).from(schema.products).where(eq(schema.products.homeId, home.id)),
-    db.select({ n: sql<number>`count(*)::int` }).from(schema.notifications).where(and(eq(schema.notifications.userId, user.id), isNull(schema.notifications.readAt))),
+    unreadNotifications(user.id),
+    getMembership(user.id),
   ]);
-  const week = upcoming(tasks, today).slice(0, 4);
+  const todo = upcoming(tasks, today);
+  const week = todo.slice(0, 4);
   const tool = tools.find((t) => !t.mine && !t.busy);
+  const line = weatherLine(weather);
+  const headline = homeHeadline(weather, month, todo.length);
 
   return (
-    <main className="reveal page-wide space-y-8 px-4 pb-6 pt-5 pc:grid pc:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] pc:grid-rows-[auto_1fr] pc:gap-8 pc:space-y-0 pc:pt-8">
-      {/* 옻칠 패널: 집 이름과 오늘 날씨 */}
-      <section className="lacquer-card relative overflow-hidden px-5 pb-5 pt-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[12px] font-medium tracking-[0.02em] text-white/60">
-              {home.sigungu} · {labelOf(HOUSE_TYPES, home.houseType)}
-              {home.structure !== "unknown" && ` · ${labelOf(STRUCTURES, home.structure)}`}
-            </p>
-            <h1 className="font-display mt-1.5 text-[28px] font-semibold leading-tight">{home.name}</h1>
-          </div>
-          <Link
-            href="/notifications"
-            className="relative grid size-10 place-items-center rounded-full bg-white/10 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_0_0_1px_rgb(255_255_255/0.08)] transition active:scale-95"
-            aria-label={unread > 0 ? `알림 ${unread}개` : "알림"}
-          >
-            <Bell size={18} strokeWidth={1.8} aria-hidden />
-            {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-[18px] place-items-center rounded-full bg-brass px-1 text-[10px] font-bold leading-[18px] text-white">{unread}</span>}
-          </Link>
-        </div>
+    <>
+      {/* 휴대폰 위쪽 막대. PC는 위쪽 메뉴에 다 있어요 */}
+      <header className="app-header sticky top-0 z-20 flex h-14 items-center gap-1 bg-white/92 px-4 backdrop-blur-xl pc:hidden" style={{ viewTransitionName: "app-header" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon.svg" alt="" className="size-7 rounded-lg" />
+        <span className="font-display ml-1 flex-1 text-[21px] font-extrabold">마당</span>
+        <Link href="/search" className="grid size-10 place-items-center rounded-full active:bg-sand" aria-label="찾기">
+          <Search size={22} strokeWidth={2} aria-hidden />
+        </Link>
+        <NavBell {...unread} />
+      </header>
 
-        <div className="mt-6 h-px bg-gradient-to-r from-white/0 via-white/15 to-white/0" />
-
-        {weather ? (
-          <div className="mt-4">
-            <div className="flex items-end gap-4">
-              <p className="font-display text-[44px] font-medium leading-none tracking-[-0.04em]">{weather.temp != null ? `${Math.round(weather.temp)}°` : "–"}</p>
-              <div className="pb-1 text-[13px]">
-                <p className="font-semibold">{weather.sky}</p>
-                <p className="text-white/60">
-                  {weather.todayMin != null && `최저 ${Math.round(weather.todayMin)}°`}
-                  {weather.tomorrowMin != null && ` · 내일 새벽 ${Math.round(weather.tomorrowMin)}°`}
-                </p>
-              </div>
-              <p className="ml-auto self-start text-[10px] tracking-[0.04em] text-white/40">{weather.source === "kma" ? "기상청" : "Open-Meteo"}</p>
+      <main className="reveal page-wide space-y-8 px-4 pb-6 pt-1 pc:space-y-12 pc:pt-4">
+        <section className="space-y-3">
+          <Scene src={sceneSrc()} className="h-[188px] rounded-[var(--radius-card)] p-5 pc:h-[290px] pc:rounded-[28px] pc:p-12">
+            <div className="flex h-full flex-col items-start pc:justify-center">
+              <p className="max-w-[230px] text-[13px] font-semibold text-white/90 pc:max-w-none pc:text-[16px]">
+                {home.name}
+                {line && ` · ${line.now}`}
+                {line?.more && <span className="max-pc:hidden">, {line.more}</span>}
+              </p>
+              <h1 className="font-display mt-1.5 text-[24px] font-extrabold leading-[1.28] pc:mt-3 pc:text-[44px]">
+                {headline[0]}
+                <br />
+                {headline[1]}
+              </h1>
+              <Link href="/care" className="mt-auto inline-flex min-h-9 items-center rounded-xl bg-white px-4 text-[13px] font-bold text-ink transition-transform active:scale-95 pc:mt-7 pc:min-h-12 pc:rounded-[14px] pc:px-6 pc:text-[15px]">할 일 보기</Link>
             </div>
-            {weather.alerts.map((a) => (
-              <p
-                key={a.text}
-                className={cn(
-                  "mt-3 flex items-start gap-2 rounded-2xl px-3.5 py-3 text-[13px] font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.1)]",
-                  a.level === "warn" ? "bg-[#c2562a]/25 text-[#ffd9c7]" : "bg-white/8 text-white/85",
-                )}
-              >
-                {a.level === "warn" ? <TriangleAlert size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden /> : <Info size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden />}
-                {a.text}
+            {weather && <p className="absolute bottom-3 right-4 rounded-full bg-[#12183a]/45 px-2 py-0.5 text-[11px] pc:bottom-5 pc:right-6">날씨 {weather.source === "kma" ? "기상청" : "Open-Meteo"}</p>}
+          </Scene>
+          {weather?.alerts.map((a) => (
+            <p key={a.text} className={`flex items-start gap-2 rounded-2xl px-4 py-3 text-[14px] font-medium ${a.level === "warn" ? "bg-[#ffebe4] text-[#a32c0a]" : "bg-sand"}`}>
+              {a.level === "warn" ? <TriangleAlert size={17} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden /> : <Info size={17} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden />}
+              {a.text}
+            </p>
+          ))}
+          {!weather &&
+            (home.lat == null ? (
+              <Link href="/my/edit" className="flex items-center gap-2.5 rounded-2xl bg-sand px-4 py-3 text-[14px]">
+                <CloudSun size={19} strokeWidth={1.8} className="shrink-0" aria-hidden />
+                <span className="flex-1">주소로 위치를 찾지 못했어요. 주소를 다시 고르면 날씨와 한파 알림이 켜져요.</span>
+                <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+              </Link>
+            ) : (
+              <p className="flex items-center gap-2.5 rounded-2xl bg-sand px-4 py-3 text-[14px]">
+                <CloudSun size={19} strokeWidth={1.8} className="shrink-0" aria-hidden />
+                지금 날씨를 불러오지 못했어요. 잠시 뒤 다시 열면 보여요.
               </p>
             ))}
-          </div>
-        ) : home.lat == null ? (
-          <Link href="/my/edit" className="mt-4 flex items-start gap-3 text-[13px]">
-            <CloudSun size={20} strokeWidth={1.6} className="mt-0.5 shrink-0 text-brass-soft" aria-hidden />
-            <span className="flex-1">
-              <span className="block font-semibold">우리 집 날씨를 아직 못 불러와요</span>
-              <span className="mt-0.5 block text-white/60">주소로 위치를 찾지 못했어요. 주소를 다시 고르면 날씨와 한파 알림이 켜져요.</span>
-              <span className="mt-2.5 inline-flex items-center gap-0.5 font-semibold text-brass-soft">주소 다시 고르기<ChevronRight size={15} aria-hidden /></span>
-            </span>
-          </Link>
-        ) : (
-          <p className="mt-4 flex items-center gap-3 text-[13px] text-white/65">
-            <CloudSun size={20} strokeWidth={1.6} className="shrink-0 text-brass-soft" aria-hidden />
-            지금 날씨를 불러오지 못했어요. 잠시 뒤 다시 열면 보여요.
-          </p>
-        )}
-      </section>
-
-      {/* PC에서는 오른쪽 넓은 칸 */}
-      <div className="space-y-8 pc:col-start-2 pc:row-span-2 pc:row-start-1">
-        <section>
-          <SectionHead title="다가오는 할 일" href="/care" link="캘린더" />
-          <div className="card divide-y divide-line overflow-hidden">
-            {week.length ? week.map((t) => <TaskRow key={t.key} t={t} today={today} />) : <p className="p-5 text-[14px] text-mute">이번 달 할 일을 모두 마쳤어요.</p>}
-          </div>
         </section>
 
-        <section>
-          <SectionHead title={productCount > 0 ? "최근 기록한 제품" : "산 제품 기록"} href={productCount > 0 ? "/products" : undefined} link={`전체 ${productCount}개`} />
-          {recent.length === 0 && (
-            <p className="mb-3 text-[14px] text-mute">라인등, 데크 오일, 보일러 모델처럼 다시 살 때 헷갈리는 것부터 남겨 두세요.</p>
-          )}
-          {recent.length > 0 && (
-            <div className="mb-3 grid grid-cols-3 gap-2.5">
-              {recent.map((p) => (
-                <Link key={p.id} href={`/products/${p.id}`} className="card tap overflow-hidden">
-                  <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} className="aspect-square w-full rounded-none" />
-                  <div className="px-2.5 py-2">
-                    <p className="truncate text-[13px] font-semibold">{p.name}</p>
-                    <p className="truncate text-[11px] text-mute">{p.place ?? " "}</p>
-                  </div>
+        <nav aria-label="바로가기">
+          <ul className="grid grid-cols-4 gap-y-5 pc:grid-cols-8">
+            {shortcuts(isUsable(membership)).map((x) => (
+              <li key={x.href}>
+                <Link href={x.href} className="group flex flex-col items-center gap-2 text-[13px] font-bold pc:gap-2.5 pc:text-[15px]">
+                  <ArtTile name={x.art} size={40} className="size-[62px] !rounded-[20px] transition-transform duration-200 group-hover:-translate-y-0.5 group-active:scale-95 pc:size-[76px] pc:!rounded-[24px]" />
+                  {x.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="space-y-9 pc:grid pc:grid-cols-2 pc:items-start pc:gap-x-14 pc:space-y-0">
+          <section>
+            <SectionHead title="다가오는 할 일" href="/care" link="전체 보기" />
+            {week.length ? week.map((t) => <TaskRow key={t.key} t={t} today={today} />) : <p className="rounded-2xl bg-sand p-5 text-[14px] text-mute">이번 달 할 일을 모두 마쳤어요.</p>}
+          </section>
+
+          <div className="space-y-9 pc:space-y-12">
+            <section>
+              <SectionHead title={productCount > 0 ? "최근 기록한 제품" : "산 제품 기록"} href={productCount > 0 ? "/products" : undefined} link={`전체 ${productCount}개`} />
+              {recent.length === 0 ? (
+                <Link href="/products/new" className="tap flex items-center gap-4 rounded-[var(--radius-card)] bg-[#fff3dc] p-5">
+                  <Art name="lamp" size={64} />
+                  <span className="flex-1">
+                    <span className="block text-[16px] font-extrabold">첫 제품을 기록해 보세요</span>
+                    <span className="mt-0.5 block text-[14px] text-ink/65">라인등, 데크 오일, 보일러 모델처럼 다시 살 때 헷갈리는 것부터 남겨 두세요.</span>
+                  </span>
+                </Link>
+              ) : (
+                <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] pc:mx-0 pc:grid pc:grid-cols-3 pc:gap-4 pc:overflow-visible pc:px-0">
+                  {recent.map((p) => (
+                    <li key={p.id} className="w-[36%] shrink-0 snap-start pc:w-auto pc:nth-[n+4]:hidden">
+                      <Link href={`/products/${p.id}`} className="tap block pc:hover:!shadow-none">
+                        <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} className="aspect-square w-full" art={PRODUCT_ART[p.category] ?? PRODUCT_ART.etc} />
+                        <p className="mt-2.5 truncate text-[15px] font-bold">{p.name}</p>
+                        <p className="truncate text-[13px] text-mute">{[p.place, p.purchasedAt && shortDate(p.purchasedAt)].filter(Boolean).join(" · ") || "\u00a0"}</p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link href="/products/new" className="btn-soft mt-4 w-full pc:hidden">
+                <Plus size={18} strokeWidth={2.2} aria-hidden />
+                산 제품·자재 기록하기
+              </Link>
+            </section>
+
+            <section>
+              <SectionHead title="이웃 소식" href="/neighbors" link="더 보기" />
+              {feed.map((r) => (
+                <Link key={r.post.id} href={`/neighbors/posts/${r.post.id}`} className="flex items-center gap-3 py-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{r.post.title}</span>
+                    <span className="block text-[13px] text-mute">{r.near ? `동네 이웃 · ${distLabel(r.km)}` : r.sigungu} · 댓글 {r.comments}</span>
+                  </span>
+                  {r.post.imageIds[0] && <Thumb src={imgSrc(r.post.imageIds[0])} className="size-12" />}
                 </Link>
               ))}
-            </div>
-          )}
-          <Link href="/products/new" className="btn-soft w-full pc:hidden">
-            <Plus size={18} strokeWidth={2.2} aria-hidden />
-            산 제품·자재 기록하기
-          </Link>
-        </section>
-      </div>
-
-      <section>
-        <SectionHead title="이웃 소식" href="/neighbors" link="더 보기" />
-        <div className="space-y-2.5">
-          {feed.map((r) => (
-            <Link key={r.post.id} href={`/neighbors/posts/${r.post.id}`} className="card tap block p-4">
-              <p className="text-[12px] font-medium text-moss-600">{r.near ? `동네 이웃 · ${distLabel(r.km)}` : r.sigungu}</p>
-              <p className="mt-0.5 font-semibold">{r.post.title}</p>
-              <p className="mt-1 flex items-center gap-1 text-[12px] text-faint"><MessageCircle size={13} strokeWidth={1.8} aria-hidden />{r.comments}</p>
-            </Link>
-          ))}
-          {tool && (
-            <Link href={`/neighbors/tools/${tool.tool.id}`} className="card tap flex items-center gap-3 p-4">
-              <Thumb src={imgSrc(tool.tool.imageId)} fallback={Toolbox} className="size-12" />
-              <div>
-                <p className="text-[12px] font-medium text-moss-600">공구 나눔 · {distLabel(tool.km)}</p>
-                <p className="font-semibold">{tool.tool.name} 빌릴 수 있어요</p>
-                <p className="text-[12px] text-mute">{tool.village} 이웃 · 대여 {tool.count}회</p>
-              </div>
-            </Link>
-          )}
-          {feed.length === 0 && !tool && (
-            <Link href="/neighbors/posts/new" className="card tap flex items-center gap-3.5 p-5 text-[14px] text-mute">
-              <span className="icon-tile size-11"><MessageCircle size={21} strokeWidth={1.7} aria-hidden /></span>
-              <span className="flex-1">아직 이웃 글이 없어요. 첫 인사를 남겨 보세요.</span>
-              <ChevronRight size={18} className="text-faint" aria-hidden />
-            </Link>
-          )}
+              {tool && (
+                <Link href={`/neighbors/tools/${tool.tool.id}`} className="tap mt-2 flex items-center gap-3.5 rounded-[var(--radius-card)] bg-sand p-4">
+                  <Thumb src={imgSrc(tool.tool.imageId)} className="size-14" art={{ ...(TOOL_ART[tool.tool.kind] ?? TOOL_ART.etc), tint: "bg-white" }} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{tool.tool.name} 빌릴 수 있어요</span>
+                    <span className="block text-[13px] text-mute">{tool.village} 이웃 · {distLabel(tool.km)} · 대여 {tool.count}회</span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+                </Link>
+              )}
+              {feed.length === 0 && !tool && (
+                <Link href="/neighbors/posts/new" className="tap flex items-center gap-4 rounded-[var(--radius-card)] bg-sand p-5 text-[14px]">
+                  <Art name="chat" size={44} />
+                  <span className="flex-1">아직 이웃 글이 없어요. 첫 인사를 남겨 보세요.</span>
+                  <ChevronRight size={18} className="text-faint" aria-hidden />
+                </Link>
+              )}
+            </section>
+          </div>
         </div>
-      </section>
-    </main>
+      </main>
+    </>
   );
 }
 
@@ -179,9 +207,9 @@ function SectionHead({ title, href, link }: { title: string; href?: string; link
     <div className="mb-3 flex items-end justify-between">
       <h2 className="section-title">{title}</h2>
       {href && link && (
-        <Link href={href} className="-mr-1 inline-flex items-center gap-0.5 rounded-full px-1 text-[13px] font-medium text-mute transition-colors hover:text-ink">
+        <Link href={href} className="-mr-1 inline-flex items-center gap-0.5 rounded-full px-1 text-[14px] font-medium text-mute transition-colors hover:text-ink">
           {link}
-          <ChevronRight size={15} strokeWidth={2} aria-hidden />
+          <ChevronRight size={16} strokeWidth={2} aria-hidden />
         </Link>
       )}
     </div>

@@ -82,7 +82,7 @@ export default async function TermsPage() {
         <Section title="제8조 (탈퇴)">
           <p>
             이용자는 언제든 탈퇴를 요청할 수 있습니다. 탈퇴하면 개인정보는{" "}
-            <Link href="/privacy" className="font-semibold text-moss-700 underline">
+            <Link href="/privacy" className="font-semibold text-ink underline">
               개인정보처리방침
             </Link>
             에 따라 삭제됩니다.
@@ -93,7 +93,7 @@ export default async function TermsPage() {
           <p>
             약관이 바뀌면 시행 7일 전부터 서비스 안에서 알립니다. 이 약관은 대한민국 법을 따릅니다. 문의:{" "}
             {contact ? (
-              <a href={`mailto:${contact}`} className="font-semibold text-moss-700 underline">
+              <a href={`mailto:${contact}`} className="font-semibold text-ink underline">
                 {contact}
               </a>
             ) : (

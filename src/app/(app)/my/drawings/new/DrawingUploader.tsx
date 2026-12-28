@@ -98,7 +98,7 @@ function Uploader({ cryptoKey }: { cryptoKey: CryptoKey }) {
 
   return (
     <>
-      <label className="card tap flex cursor-pointer flex-col items-center gap-2 px-6 py-9 text-center focus-within:outline-2 focus-within:outline-moss-600">
+      <label className="card tap flex cursor-pointer flex-col items-center gap-2 px-6 py-9 text-center focus-within:outline-2 focus-within:outline-ink">
         <span className="icon-tile mb-1 size-14"><Upload size={24} strokeWidth={1.7} aria-hidden /></span>
         <span className="font-bold">{items.length ? "도면 더 고르기" : "도면 파일 고르기"}</span>
         <span className="text-[13px] text-mute">PDF, 사진, CAD(DWG·DXF) · 하나에 {sizeLabel(MAX_DRAWING)}까지 · 여러 개를 한 번에 골라도 돼요</span>
@@ -125,7 +125,7 @@ function Uploader({ cryptoKey }: { cryptoKey: CryptoKey }) {
                 <div className="flex items-center gap-2">
                   <p className="min-w-0 flex-1 truncate text-[13px] text-mute">{it.file.name.normalize("NFC")} · {sizeLabel(it.file.size)}</p>
                   {it.done ? (
-                    <span className="flex items-center gap-1 text-[13px] font-semibold text-moss-700"><Check size={15} strokeWidth={2.2} aria-hidden />올렸어요</span>
+                    <span className="flex items-center gap-1 text-[13px] font-semibold text-ink"><Check size={15} strokeWidth={2.2} aria-hidden />올렸어요</span>
                   ) : (
                     <button type="button" disabled={busy} onClick={() => setItems(items.filter((x) => x.key !== it.key))} className="grid size-8 place-items-center rounded-full text-mute hover:bg-sand" aria-label={`${it.title} 빼기`}>
                       <X size={17} aria-hidden />
@@ -145,7 +145,7 @@ function Uploader({ cryptoKey }: { cryptoKey: CryptoKey }) {
                 )}
                 {sending && (
                   <div role="progressbar" aria-label="올리는 중" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(now.ratio * 100)} className="h-1.5 overflow-hidden rounded-full bg-sand">
-                    <div className="h-full rounded-full bg-moss-600 transition-[width]" style={{ width: `${Math.max(4, now.ratio * 100)}%` }} />
+                    <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${Math.max(4, now.ratio * 100)}%` }} />
                   </div>
                 )}
                 {it.error && !sending && <p role="alert" className="text-[13px] text-warn">{it.error}</p>}

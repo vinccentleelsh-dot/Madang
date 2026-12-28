@@ -36,9 +36,9 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
         {fresh && (
           <section className="space-y-3">
             {notice ? (
-              <p role="status" className={cn("rounded-xl px-4 py-3 text-[14px] font-semibold", notice.ok ? "bg-moss-600 text-white" : "bg-sand text-warn")}>{notice.text}</p>
+              <p role="status" className={cn("rounded-xl px-4 py-3 text-[14px] font-semibold", notice.ok ? "bg-ink text-white" : "bg-sand text-warn")}>{notice.text}</p>
             ) : (
-              <p className="rounded-xl bg-moss-600 px-4 py-3 text-[14px] font-semibold text-white">링크를 만들었어요. {shortDate(fresh.card.expiresAt)}까지 열려 있어요.</p>
+              <p className="rounded-xl bg-ink px-4 py-3 text-[14px] font-semibold text-white">링크를 만들었어요. {shortDate(fresh.card.expiresAt)}까지 열려 있어요.</p>
             )}
             <SendCard
               url={fresh.url}
@@ -60,7 +60,7 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
             {products.map((p) => (
               <li key={p.id}>
                 <label className="flex items-start gap-2 text-[15px]">
-                  <input type="checkbox" name="productIds" value={p.id} defaultChecked={!p.importId && DEFAULT_CATS.includes(p.category)} className="mt-1 size-4 accent-moss-600" />
+                  <input type="checkbox" name="productIds" value={p.id} defaultChecked={!p.importId && DEFAULT_CATS.includes(p.category)} className="mt-1 size-4 accent-ink" />
                   <span>
                     {p.name}
                     <span className="block text-[12px] text-mute">{labelOf(PRODUCT_CATEGORIES, p.category)}{p.model && ` · ${p.model}`}</span>
@@ -71,7 +71,7 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
           </ul>
           <textarea name="note" rows={2} className="input" placeholder="전할 말 (예: 대문 비번 1234*, 주차는 마당 안쪽)" />
           <label className="flex items-center gap-2 text-[14px]">
-            <input type="checkbox" name="showAddress" className="size-4 accent-moss-600" /> 정확한 주소도 보여 주기
+            <input type="checkbox" name="showAddress" className="size-4 accent-ink" /> 정확한 주소도 보여 주기
           </label>
           <SubmitButton pendingText="만드는 중…">링크 만들기 (7일)</SubmitButton>
         </form>
@@ -82,7 +82,7 @@ export default async function CardPage({ searchParams }: { searchParams: Promise
             {cards.map((c) => (
               <div key={c.id} className="card flex items-center gap-2 p-3 text-[14px]">
                 <span className="flex-1">항목 {c.productIds.length}개 · {shortDate(c.expiresAt)}까지</span>
-                <Link href={`/my/card?token=${c.token}`} className="text-[13px] font-semibold text-moss-700">보내기</Link>
+                <Link href={`/my/card?token=${c.token}`} className="text-[13px] font-semibold text-ink">보내기</Link>
                 <form action={revokeCard.bind(null, c.id)}><button className="text-[13px] text-warn">닫기</button></form>
               </div>
             ))}

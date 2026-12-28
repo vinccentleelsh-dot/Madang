@@ -114,7 +114,7 @@ export function Compare({ photos, initial }: { photos: SpotPhoto[]; initial: [st
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className="btn-ghost !px-3 !py-2" onClick={() => { setPlaying(false); setI((x) => Math.max(0, x - 1)); }} aria-label="이전 해">‹</button>
-            <input type="range" min={0} max={reel.length - 1} value={i} onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }} className="flex-1 accent-moss-600" aria-label="연도" />
+            <input type="range" min={0} max={reel.length - 1} value={i} onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }} className="flex-1 accent-ink" aria-label="연도" />
             <button type="button" className="btn-ghost !px-3 !py-2" onClick={() => { setPlaying(false); setI((x) => Math.min(reel.length - 1, x + 1)); }} aria-label="다음 해">›</button>
             <button type="button" className="btn-soft !px-3 !py-2" onClick={() => { if (!playing && i === reel.length - 1) setI(0); setPlaying(!playing); }}>
               {playing ? "멈춤" : "▶ 재생"}

@@ -70,7 +70,7 @@ export function OnboardingForm({
 
       {/* 1단계: 주소 */}
       <div className={cn(step !== 1 && "hidden")}>
-        <h2 className="mt-2 text-[24px] font-display font-semibold leading-snug">우리 집 주소만<br />알려 주세요</h2>
+        <h2 className="mt-2 text-[24px] font-display font-extrabold leading-snug">우리 집 주소만<br />알려 주세요</h2>
         <p className="mt-2 text-[15px] text-mute">주소 하나로 지역 날씨, 계절 할 일, 2km 안 이웃을 바로 맞춰 드려요.</p>
         <div className="mt-6 space-y-3">
           {addr.address ? (
@@ -84,7 +84,7 @@ export function OnboardingForm({
               <Search size={18} strokeWidth={1.9} aria-hidden />{addr.address ? "주소 다시 찾기" : "주소 찾기"}
             </button>
           )}
-          <div ref={box} className={cn("h-[420px] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)]", !pcOpen && "hidden")} />
+          <div ref={box} className={cn("h-[420px] overflow-hidden rounded-2xl bg-white shadow-[0_0_0_1px_var(--color-line)]", !pcOpen && "hidden")} />
           {manual && (
             <div className="space-y-2">
               <input className="input" placeholder="도로명 주소 (예: 경기 양평군 양서면 ○○길 12)" value={addr.address} onChange={(e) => setAddr({ ...addr, address: e.target.value })} />
@@ -100,7 +100,7 @@ export function OnboardingForm({
               직접 입력할게요
             </button>
           )}
-          <p className="rounded-xl bg-moss-50 px-3.5 py-3 text-[13px] leading-relaxed text-moss-800">
+          <p className="rounded-xl bg-sand px-3.5 py-3 text-[13px] leading-relaxed text-ink">
             정확한 주소는 이웃에게 보이지 않아요. &ldquo;약 800m · {addr.village || "솔내마을"}&rdquo;처럼 거리와 마을 이름만 보여요.
           </p>
         </div>
@@ -124,7 +124,7 @@ export function OnboardingForm({
 
       {/* 2단계: 집 형태 */}
       <div className={cn(step !== 2 && "hidden", "flex flex-1 flex-col")}>
-        <h2 className="mt-2 text-[24px] font-display font-semibold">어떤 집에 사세요?</h2>
+        <h2 className="mt-2 text-[24px] font-display font-extrabold">어떤 집에 사세요?</h2>
         <p className="mt-2 text-[15px] text-mute">집 형태에 맞는 점검표와 계절 할 일을 골라 드려요.</p>
         <p className="label mt-6">집 형태</p>
         <div className="grid grid-cols-2 gap-2">
@@ -133,7 +133,7 @@ export function OnboardingForm({
               type="button"
               key={h.value}
               onClick={() => setHouseType(h.value)}
-              className={cn("card tap px-4 py-3.5 text-left", houseType === h.value && "bg-moss-50 ring-2 ring-moss-500")}
+              className={cn("card tap px-4 py-3.5 text-left", houseType === h.value && "bg-sand ring-2 ring-ink")}
             >
               <p className="font-semibold">{h.label}</p>
               <p className="text-[12px] text-mute">{h.hint}</p>

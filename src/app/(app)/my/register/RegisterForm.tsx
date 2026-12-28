@@ -105,7 +105,7 @@ export function RegisterForm({ canScan, saved, home }: { canScan: boolean; saved
 
       {draft && (
         <section className={cn("space-y-5", busy === "scan" && "pointer-events-none opacity-50")}>
-          {scanned && <p role="status" className="rounded-xl bg-moss-600 px-4 py-3 text-[14px] font-semibold text-white">대장을 읽었어요. 원본과 맞는지 보고 저장해 주세요.</p>}
+          {scanned && <p role="status" className="rounded-xl bg-ink px-4 py-3 text-[14px] font-semibold text-white">대장을 읽었어요. 원본과 맞는지 보고 저장해 주세요.</p>}
           {other && <p className="rounded-xl bg-sand px-4 py-3 text-[14px] text-warn">대장의 주소가 등록한 집 주소와 달라요. 우리 집 대장이 맞는지 확인해 주세요. 대장 주소: {other}</p>}
 
           <div className="card grid grid-cols-2 gap-x-3 gap-y-4 p-5">
@@ -151,7 +151,7 @@ export function RegisterForm({ canScan, saved, home }: { canScan: boolean; saved
                     <label className="flex items-start gap-3 px-4 py-3 text-[14px]">
                       <input
                         type="checkbox"
-                        className="mt-0.5 size-4 accent-moss-600"
+                        className="mt-0.5 size-4 accent-ink"
                         checked={!skip.includes(rowKey(r))}
                         onChange={(e) => setSkip(e.target.checked ? skip.filter((k) => k !== rowKey(r)) : [...skip, rowKey(r)])}
                       />
@@ -165,7 +165,7 @@ export function RegisterForm({ canScan, saved, home }: { canScan: boolean; saved
           )}
 
           {diffs.length > 0 && (
-            <div className="rounded-2xl bg-moss-50 px-4 py-3.5 text-[13px] leading-relaxed text-moss-800">
+            <div className="rounded-2xl bg-sand px-4 py-3.5 text-[13px] leading-relaxed text-ink">
               <p className="font-semibold">저장하면 내 집 정보도 이렇게 바뀌어요</p>
               {diffs.map(([k, a, b]) => <p key={k}>{k}: {a}에서 {b}로</p>)}
             </div>

@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, inArray, ne, or, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { nearbyHomes } from "@/lib/neighbors";
+import { PRODUCT_ART } from "@/components/art";
 import { Empty, Header, Thumb } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { imgSrc } from "@/lib/util";
@@ -53,11 +54,11 @@ export default async function NeighborProductsPage({ searchParams }: { searchPar
               const has = mineKeys.has(k) || mineKeys.has(p.sourceProductId ?? "");
               return (
                 <li key={k} className="card flex items-center gap-3 p-3">
-                  <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} />
+                  <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} art={PRODUCT_ART[p.category] ?? PRODUCT_ART.etc} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{p.name}</p>
                     {p.spec && <p className="truncate text-[13px] text-mute">{p.spec}</p>}
-                    <p className="text-[12px] text-moss-700">이웃 {homes.size}집이 기록</p>
+                    <p className="text-[12px] text-ink">이웃 {homes.size}집이 기록</p>
                   </div>
                   {has ? (
                     <span className="text-[13px] text-mute">담았어요</span>

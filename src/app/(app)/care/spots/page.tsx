@@ -58,13 +58,13 @@ export default async function SpotsPage() {
                           {mine.length === 0 ? "아직 사진이 없어요" : `사진 ${mine.length}장 · 최근 ${shortDate(last!.takenOn)}`}
                         </p>
                       </div>
-                      <span className={cn("shrink-0 rounded-lg px-2 py-1 text-[12px] font-semibold", doneThisYear ? "bg-moss-50 text-moss-700" : "bg-sand text-mute")}>
+                      <span className={cn("shrink-0 rounded-lg px-2 py-1 text-[12px] font-semibold", doneThisYear ? "bg-sand text-ink" : "bg-sand text-mute")}>
                         {doneThisYear ? `${year}년 찍음` : lastYearPhoto ? `${year}년 아직 · 작년 ${md(lastYearPhoto.takenOn)}` : `${year}년 아직`}
                       </span>
                     </div>
                   </Link>
                   <div className="border-t border-line px-4 py-2.5">
-                    <Link href={`/care/spots/${s.id}/shoot`} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-moss-700"><Camera size={16} strokeWidth={1.9} aria-hidden />이 자리 사진 올리기</Link>
+                    <Link href={`/care/spots/${s.id}/shoot`} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink"><Camera size={16} strokeWidth={1.9} aria-hidden />이 자리 사진 올리기</Link>
                   </div>
                 </li>
               );

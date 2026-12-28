@@ -30,14 +30,14 @@ export default async function NoticePage({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <Header title="공지" back="/complex/notices" right={officer ? <Link href={`/complex/notices/${id}/edit`} className="text-[14px] font-semibold text-moss-700">고치기</Link> : undefined} />
+      <Header title="공지" back="/complex/notices" right={officer ? <Link href={`/complex/notices/${id}/edit`} className="text-[14px] font-semibold text-ink">고치기</Link> : undefined} />
       <main className={officer ? PC_SPLIT : "p-4"}>
         <article className={cn(PC_COL, "space-y-3")}>
           <div className="flex gap-1.5">
             {n.pinned && <Badge>고정</Badge>}
             {n.audience === "residents" && <Badge className="bg-sand text-mute">입주 세대</Badge>}
           </div>
-          <h2 className="text-[22px] font-display font-semibold leading-snug">{n.title}</h2>
+          <h2 className="text-[22px] font-display font-extrabold leading-snug">{n.title}</h2>
           <p className="text-[13px] text-mute">{shortDate(n.sourceDate ?? n.createdAt)}</p>
           <p className="whitespace-pre-wrap text-[17px] leading-relaxed">{n.body}</p>
         </article>

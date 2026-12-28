@@ -50,7 +50,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
         <div className="space-y-5 pc:col-start-2 pc:row-start-2">
         <section className="grid grid-cols-2 gap-2">
           {balances.map((f) => (
-            <a key={f.key} href={`?year=${year}${fundFilter === f.key ? "" : `&fund=${f.key}`}`} className={cn("card p-3", fundFilter === f.key && "ring-2 ring-moss-500")}>
+            <a key={f.key} href={`?year=${year}${fundFilter === f.key ? "" : `&fund=${f.key}`}`} className={cn("card p-3", fundFilter === f.key && "ring-2 ring-ink")}>
               <p className="text-[13px] text-mute">{f.name}</p>
               <p className="text-[19px] font-extrabold">{won(f.balance)}</p>
             </a>
@@ -58,7 +58,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
         </section>
 
         <section id="guide" className="card space-y-3 p-4">
-          <h3 className="flex items-center gap-1.5 font-bold"><CreditCard size={17} strokeWidth={1.8} className="text-moss-600" aria-hidden />관리비 납부 안내</h3>
+          <h3 className="flex items-center gap-1.5 font-bold"><CreditCard size={17} strokeWidth={1.8} className="text-mute" aria-hidden />관리비 납부 안내</h3>
           {complex.feeGuide ? <p className="whitespace-pre-wrap text-[16px] leading-relaxed">{complex.feeGuide}</p> : <p className="text-[14px] text-mute">운영진이 단지 설정에서 금액·기한을 적으면 여기 보여요.</p>}
           {complex.accounts.map((a) => (
             <div key={a.number} className="flex items-center gap-2 rounded-xl bg-sand p-3">
@@ -71,7 +71,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
             </div>
           ))}
           {myUnit && (
-            <p className={cn("rounded-xl p-3 text-[15px] font-semibold", myDue?.paidAt ? "bg-moss-50 text-moss-700" : "bg-amber-50 text-amber-800")}>
+            <p className={cn("rounded-xl p-3 text-[15px] font-semibold", myDue?.paidAt ? "bg-sand text-ink" : "bg-amber-50 text-amber-800")}>
               {unitLabel(myUnit)} {year}년: {myDue?.paidAt ? `${shortDate(myDue.paidAt)} 납부 확인${myDue.amount ? ` (${won(myDue.amount)})` : ""}` : "아직 납부 확인 전"}
             </p>
           )}
@@ -81,12 +81,12 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
           <div className="flex items-end justify-between">
             <h3 className="section-title">{year}년 관리비 납부</h3>
             <span className="text-[13px]">
-              <a href={`?year=${year - 1}`} className="text-moss-700">‹ {year - 1}</a>{" "}
-              {year < nowKST().year && <a href={`?year=${year + 1}`} className="text-moss-700">{year + 1} ›</a>}
+              <a href={`?year=${year - 1}`} className="text-ink">‹ {year - 1}</a>{" "}
+              {year < nowKST().year && <a href={`?year=${year + 1}`} className="text-ink">{year + 1} ›</a>}
             </span>
           </div>
           {units.length === 0 ? (
-            <p className="card p-4 text-[14px] text-mute">세대·주소 찾기에 필지를 먼저 등록하면 납부 현황을 기록할 수 있어요.</p>
+            <p className="card p-4 text-[14px] text-mute">집 찾기에 필지를 먼저 등록하면 납부 현황을 기록할 수 있어요.</p>
           ) : (
             <p className="card p-4 text-[15px]">
               입주 {occ.length}필지 중 미납 <b>{unpaid(occ)}</b> · 미입주 {empty.length}필지 중 미납 <b>{unpaid(empty)}</b>
@@ -109,7 +109,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                         </select>
                         <input name="amount" inputMode="numeric" defaultValue={d?.amount ?? ""} placeholder="금액" className="w-24 rounded-lg border border-line px-2 py-1.5" />
                         <input type="date" name="paidAt" defaultValue={d?.paidAt ?? ""} className="w-36 rounded-lg border border-line px-2 py-1.5" />
-                        <button className="text-[13px] font-semibold text-moss-700">저장</button>
+                        <button className="text-[13px] font-semibold text-ink">저장</button>
                       </form>
                     </li>
                   );
@@ -147,7 +147,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                   <p className="text-[12px] text-mute">{shortDate(e.date)} · {fundName(complex, e.fundKey)}</p>
                   <p className="font-semibold">{e.title}</p>
                 </div>
-                <p className={cn("font-bold", e.kind === "in" ? "text-moss-700" : "text-ink")}>{e.kind === "in" ? "+" : "-"}{won(e.amount)}</p>
+                <p className={cn("font-bold", e.kind === "in" ? "text-ink" : "text-ink")}>{e.kind === "in" ? "+" : "-"}{won(e.amount)}</p>
               </div>
               {e.memo && <p className="line-clamp-3 whitespace-pre-wrap text-[13px] text-mute">{e.memo}</p>}
               {e.imageIds.length > 0 && (

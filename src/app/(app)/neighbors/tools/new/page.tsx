@@ -25,7 +25,7 @@ export default async function NewToolPage() {
             <p className="text-[13px] text-mute">이미 기록한 장비는 고르기만 하면 올라가요.</p>
             {candidates.map((c) => (
               <label key={c.id} className="flex items-center gap-2 text-[15px]">
-                <input type="checkbox" name="productIds" value={c.id} className="size-4 accent-moss-600" /> {c.name}
+                <input type="checkbox" name="productIds" value={c.id} className="size-4 accent-ink" /> {c.name}
               </label>
             ))}
             <SubmitButton className="btn-soft w-full" pendingText="올리는 중…">고른 장비 올리기</SubmitButton>

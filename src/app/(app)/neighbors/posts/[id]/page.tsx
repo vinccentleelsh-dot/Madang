@@ -4,6 +4,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { BOARDS, TOPICS, labelOf } from "@/lib/constants";
+import { PRODUCT_ART } from "@/components/art";
 import { Header, Thumb, PC_COL, PC_SPLIT } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ago, cn, distLabel, distanceKm, imgSrc } from "@/lib/util";
@@ -48,8 +49,8 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
       <Header title={tag} back={post.board === "wanted" ? "/neighbors?tab=tools" : "/neighbors"} />
       <main className={PC_SPLIT}>
         <article className={cn(PC_COL, "space-y-3")}>
-          <p className="text-[12px] font-semibold text-moss-600">{tag}{post.topic && ` · ${labelOf(TOPICS, post.topic)}`}</p>
-          <h2 className="text-[21px] font-display font-semibold leading-snug">{post.title}</h2>
+          <p className="text-[12px] font-semibold text-mute">{tag}{post.topic && ` · ${labelOf(TOPICS, post.topic)}`}</p>
+          <h2 className="text-[21px] font-display font-extrabold leading-snug">{post.title}</h2>
           <p className="text-[13px] text-mute">{row.nickname} · {distLabel(distanceKm(home, post))} · {row.village} · {ago(post.createdAt)}</p>
           <p className="whitespace-pre-wrap text-[16px] leading-relaxed">{post.body}</p>
           {post.imageIds.map((i) => (
@@ -61,7 +62,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
               <p className="label">글쓴이가 쓴 제품</p>
               {products.map((p) => (
                 <div key={p.id} className="card flex items-center gap-3 p-3">
-                  <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} className="size-12" />
+                  <Thumb src={imgSrc(p.imageIds[0]) ?? p.imageUrl} className="size-12" art={PRODUCT_ART[p.category] ?? PRODUCT_ART.etc} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{p.name}</p>
                     <p className="truncate text-[12px] text-mute">{[p.spec, p.shop].filter(Boolean).join(" · ")}</p>
@@ -106,7 +107,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             <SubmitButton className="btn-primary shrink-0" pendingText="…">등록</SubmitButton>
           </form>
           {post.board === "wanted" && (
-            <Link href="/neighbors/tools/new" className="block text-center text-[13px] text-moss-700 underline">가지고 있다면 빌려주기 등록하기</Link>
+            <Link href="/neighbors/tools/new" className="block text-center text-[13px] text-ink underline">가지고 있다면 빌려주기 등록하기</Link>
           )}
         </section>
       </main>

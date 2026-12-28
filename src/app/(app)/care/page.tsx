@@ -5,11 +5,12 @@ import { requireHome } from "@/lib/auth";
 import { tasksForMonth } from "@/lib/tasks";
 import { CHECKLISTS, seasonOf } from "@/content/season";
 import { CARE_LABEL, SPECIES } from "@/content/plants";
+import { Art } from "@/components/art";
 import { Header } from "@/components/ui";
 import { TaskRow } from "@/components/TaskRow";
 import { cn, imgSrc, nowKST, todayKST } from "@/lib/util";
 import { addCustomTask, toggleCheck } from "./actions";
-import { Camera, Check, TreeDeciduous } from "lucide-react";
+import { Camera, Check } from "lucide-react";
 import { plantIcon } from "@/components/icons";
 
 export default async function CarePage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
@@ -63,12 +64,12 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
             <h2 className="section-title">{month}월 · {season.label} 할 일</h2>
             <span className="text-[13px] text-mute">남은 일 {left}개</span>
           </div>
-          <div className="card divide-y divide-line">
+          <div>
             {tasks.map((t) => <TaskRow key={t.key} t={t} today={today} />)}
             {tasks.length === 0 && <p className="p-4 text-[14px] text-mute">이 달엔 할 일이 없어요.</p>}
           </div>
           <details className="mt-2">
-            <summary className="cursor-pointer text-[14px] font-semibold text-moss-700">+ 할 일 직접 추가</summary>
+            <summary className="cursor-pointer text-[14px] font-semibold text-ink">+ 할 일 직접 추가</summary>
             <form action={addCustomTask} className="card mt-2 space-y-2 p-3">
               <input name="title" className="input" placeholder="예: 데크 난간 나사 조이기" required />
               <div className="flex gap-2">
@@ -83,17 +84,17 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
         <section className="pc:col-start-2 pc:row-span-2 pc:row-start-2">
           <div className="mb-2 flex items-end justify-between">
             <h2 className="section-title">{season.label} 점검표</h2>
-            <span className="text-[13px] font-semibold text-moss-700">{doneCount} / {items.length}</span>
+            <span className="text-[13px] font-semibold text-ink">{doneCount} / {items.length}</span>
           </div>
-          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-sand shadow-[inset_0_1px_2px_rgb(30_28_22/0.08)]">
-            <div className="lacquer h-full rounded-full transition-[width] duration-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
+          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-sand">
+            <div className="solid h-full rounded-full transition-[width] duration-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
           </div>
           <div className="card divide-y divide-line">
             {items.map((i) => {
               const on = checked.has(prefix + i.key);
               return (
                 <form key={i.key} action={toggleCheck.bind(null, prefix + i.key)} className="flex gap-3 px-4 py-3">
-                  <button className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border-2 text-white transition-colors", on ? "border-transparent lacquer" : "border-line bg-white")} aria-label={on ? `${i.title} 점검 취소` : `${i.title} 점검 완료`}>
+                  <button className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border-2 text-white transition-colors", on ? "border-transparent solid" : "border-line bg-white")} aria-label={on ? `${i.title} 점검 취소` : `${i.title} 점검 완료`}>
                     {on && <Check size={15} strokeWidth={3} aria-hidden />}
                   </button>
                   <div className={cn(on && "opacity-60")}>
@@ -109,11 +110,11 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
         <section>
           <div className="mb-2 flex items-end justify-between">
             <h2 className="section-title">내 정원</h2>
-            <Link href="/care/plants" className="text-[13px] font-semibold text-moss-700">식물 관리 ›</Link>
+            <Link href="/care/plants" className="text-[13px] font-semibold text-ink">식물 관리 ›</Link>
           </div>
           {plants.length === 0 ? (
             <Link href="/care/plants" className="card tap flex items-start gap-3 p-4 text-[14px] text-mute">
-              <span className="icon-tile size-10"><TreeDeciduous size={20} strokeWidth={1.8} aria-hidden /></span>
+              <Art name="leaf" size={44} />
               <span className="flex-1">소나무, 배롱나무, 잔디처럼 이름만 적으면 가지치기·방제·비료 시기를 할 일에 넣어 드려요.</span>
             </Link>
           ) : (
@@ -130,7 +131,7 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
                       <p className="font-semibold">{p.name}</p>
                       <p className="text-[13px] text-mute">{p.location ?? "위치 미정"}</p>
                     </div>
-                    {next && <span className="text-[12px] text-moss-700">다음: {next.m}월 {CARE_LABEL[next.k]}</span>}
+                    {next && <span className="text-[12px] text-ink">다음: {next.m}월 {CARE_LABEL[next.k]}</span>}
                   </li>
                 );
               })}
@@ -141,7 +142,7 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
         <section className="pc:col-span-2">
           <div className="mb-2 flex items-end justify-between">
             <h2 className="section-title">정원 사진 기록</h2>
-            <Link href="/care/spots" className="text-[13px] font-semibold text-moss-700">전체 보기 ›</Link>
+            <Link href="/care/spots" className="text-[13px] font-semibold text-ink">전체 보기 ›</Link>
           </div>
           {spots.length === 0 ? (
             <Link href="/care/spots" className="card tap flex items-start gap-3 p-4 text-[14px] text-mute">

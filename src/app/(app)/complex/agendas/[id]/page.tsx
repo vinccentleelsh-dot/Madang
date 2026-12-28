@@ -49,12 +49,12 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
         <div className={cn(PC_COL, "space-y-4")}>
         <article className="space-y-2">
           <Badge>{labelOf(STAGES, a.stage)}</Badge>
-          <h2 className="text-[22px] font-display font-semibold leading-snug">{a.title}</h2>
+          <h2 className="text-[22px] font-display font-extrabold leading-snug">{a.title}</h2>
           {a.body && <p className="whitespace-pre-wrap text-[16px] leading-relaxed">{a.body}</p>}
         </article>
 
         {(a.decidedAt || a.stage === "done") && (
-          <section className="card space-y-1 bg-moss-50 p-4 ring-1 ring-moss-200">
+          <section className="card space-y-1 bg-sand p-4 ring-1 ring-line">
             <p className="flex items-center gap-1.5 font-bold"><ScrollText size={17} strokeWidth={1.8} aria-hidden />결정 기록 · {shortDate(a.decidedAt)}</p>
             {a.votesYes != null && <p className="text-[15px]">찬성 {a.votesYes} · 반대 {a.votesNo ?? 0}</p>}
             <p className="whitespace-pre-wrap text-[15px]">{a.decision}</p>
@@ -67,7 +67,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
         )}
 
         <section className="card space-y-2 p-4">
-          <h3 className="flex items-center gap-1.5 font-bold"><Calculator size={17} strokeWidth={1.8} className="text-moss-600" aria-hidden />돈 계산</h3>
+          <h3 className="flex items-center gap-1.5 font-bold"><Calculator size={17} strokeWidth={1.8} className="text-mute" aria-hidden />돈 계산</h3>
           {cost == null ? (
             <p className="text-[14px] text-mute">아직 금액이 없어요. 견적을 받으면 자동으로 계산해요.</p>
           ) : (
@@ -92,7 +92,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
                 <thead>
                   <tr className="border-b border-line text-left text-mute">
                     <th className="p-3 font-semibold">항목</th>
-                    {quotes.map((q) => <th key={q.id} className={cn("p-3 font-semibold", q.chosen && "text-moss-700")}>{q.vendor}{q.chosen && " (선택)"}</th>)}
+                    {quotes.map((q) => <th key={q.id} className={cn("p-3 font-semibold", q.chosen && "text-ink")}>{q.vendor}{q.chosen && " (선택)"}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -120,7 +120,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
                       <td />
                       {quotes.map((q) => (
                         <td key={q.id} className="space-y-1 p-3">
-                          {!q.chosen && <form action={chooseQuote.bind(null, id, q.id)}><button className="text-[13px] font-semibold text-moss-700 underline">이 업체로</button></form>}
+                          {!q.chosen && <form action={chooseQuote.bind(null, id, q.id)}><button className="text-[13px] font-semibold text-ink underline">이 업체로</button></form>}
                           <form action={deleteQuote.bind(null, id, q.id)}><ConfirmButton className="text-[12px] text-mute underline" message="이 견적을 지울까요? 되돌릴 수 없어요.">지우기</ConfirmButton></form>
                         </td>
                       ))}
@@ -150,7 +150,7 @@ export default async function AgendaPage({ params }: { params: Promise<{ id: str
         {/* PC에서는 오른쪽 칸 */}
         <div className={cn(PC_COL, "space-y-4")}>
         <section className="card space-y-3 p-4">
-          <h3 className="flex items-center gap-1.5 font-bold"><Vote size={17} strokeWidth={1.8} className="text-moss-600" aria-hidden />투표 · {a.payers === "lots" ? "필지(소유자)당" : "입주 세대당"} 한 표</h3>
+          <h3 className="flex items-center gap-1.5 font-bold"><Vote size={17} strokeWidth={1.8} className="text-mute" aria-hidden />투표 · {a.payers === "lots" ? "필지(소유자)당" : "입주 세대당"} 한 표</h3>
           {a.stage === "voting" || votes.length > 0 ? (
             <p className="text-[15px]">찬성 {yes} · 반대 {no} · {eligibleHomes.size}{shareLabel === "필지" ? "곳" : "세대"} 중 {votes.length} 참여</p>
           ) : (

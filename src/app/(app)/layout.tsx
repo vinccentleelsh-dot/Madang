@@ -1,14 +1,15 @@
-import { BottomNav, SideNav } from "@/components/AppNav";
+import { BottomNav, TopNav } from "@/components/AppNav";
 import { getUser } from "@/lib/auth";
 import { getMembership } from "@/lib/complex";
+import { unreadNotifications } from "@/lib/unread";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
-  const m = user ? await getMembership(user.id) : null;
+  const [m, unread] = user ? await Promise.all([getMembership(user.id), unreadNotifications(user.id)]) : [null, { count: 0, latest: null }];
   return (
     <>
-      <SideNav complex={Boolean(m)} />
-      <div className="pb-28 pc:pb-16 pc:pl-60">
+      <TopNav complex={Boolean(m)} unread={unread} />
+      <div className="pb-24">
         <div className="app-page pc:px-4">{children}</div>
       </div>
       <BottomNav complex={Boolean(m)} />

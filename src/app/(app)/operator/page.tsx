@@ -60,7 +60,7 @@ export default async function OperatorPage() {
         {list.map(({ c, nickname, title }, i) => (
           <section key={c.id} className="card space-y-3 p-5">
             <div>
-              <h2 className="font-display text-[20px] font-semibold">{c.name}</h2>
+              <h2 className="font-display text-[20px] font-extrabold">{c.name}</h2>
               <p className="text-[14px]">{c.address}{c.jibun && ` (지번 ${c.jibun})`}</p>
               <p className="text-[13px] text-mute">
                 {[`${nickname ?? "이름 없음"}님${title ? ` (${title})` : ""}`, c.households > 0 && `입주 ${c.households}세대`, c.lots > 0 && `필지 ${c.lots}곳`, `${shortDate(c.createdAt)} 신청`].filter(Boolean).join(" · ")}

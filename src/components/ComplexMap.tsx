@@ -20,7 +20,7 @@ export function ComplexMap({ map, units, mine, found, mapKey, home = false }: { 
     return { rings, unit, d: pathOf(rings), name: unit ? unit.lotNo || l.name : l.common ? l.name : "" };
   });
   return (
-    <figure className="card space-y-2 p-3">
+    <figure className="space-y-2 rounded-[var(--radius-card)] bg-sand p-3 pc:p-4">
       {at && <BasePicker state={state} />}
       <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={cn("w-full rounded-xl", home ? "max-h-[52vh]" : "max-h-[70vh]")} role="group" aria-label="단지 배치도">
         {at && <BaseTiles key={state.base} mapKey={mapKey!} base={state.base} box={view} at={at} onFail={state.fail} />}
@@ -35,12 +35,12 @@ export function ComplexMap({ map, units, mine, found, mapKey, home = false }: { 
                 fillRule="evenodd"
                 className={cn(
                   "[stroke-width:1.2px] [vector-effect:non-scaling-stroke]",
-                  !unit ? "fill-line stroke-white" : me ? "fill-brass stroke-white" : unit.occupied ? "fill-moss-600 stroke-white" : "fill-white stroke-moss-300",
+                  !unit ? "fill-[#e2e5ea] stroke-white" : me ? "fill-point stroke-white" : unit.occupied ? "fill-ink stroke-white" : "fill-white stroke-faint",
                   on && !me && "[fill-opacity:0.62]",
                   dim && "opacity-25",
                 )}
               />
-              {name && <text x={at.x} y={at.y} fontSize={at.size} textAnchor="middle" dominantBaseline="central" className={cn("font-semibold", me || unit?.occupied ? "fill-white" : "fill-mute", dim && "opacity-40")}>{name}</text>}
+              {name && <text x={at.x} y={at.y} fontSize={at.size} textAnchor="middle" dominantBaseline="central" className={cn("font-bold", me || unit?.occupied ? "fill-white" : "fill-mute", dim && "opacity-40")}>{name}</text>}
             </>
           );
           return unit ? (
@@ -51,10 +51,10 @@ export function ComplexMap({ map, units, mine, found, mapKey, home = false }: { 
         })}
       </svg>
       <figcaption className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-[12px] text-mute">
-        {mine && <Key tone="fill-brass">우리 집</Key>}
-        <Key tone="fill-moss-600">입주</Key>
-        <Key tone="fill-white stroke-moss-300">미입주</Key>
-        <Key tone="fill-line">길·공용</Key>
+        {mine && <Key tone="fill-point">우리 집</Key>}
+        <Key tone="fill-ink">입주</Key>
+        <Key tone="fill-white stroke-faint">미입주</Key>
+        <Key tone="fill-[#d5d9e0]">길·공용</Key>
         <span className="ml-auto">{on ? "지도와 땅 모양: 국토교통부 브이월드" : "땅 모양: 국토교통부 연속지적도"}</span>
       </figcaption>
     </figure>

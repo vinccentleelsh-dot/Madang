@@ -7,7 +7,7 @@ import type { SheetTable } from "@/lib/sheetFile";
  * 브라우저에서 돌아가므로 서버 전용 모듈을 import하지 마세요. 파일 원본은 서버로 보내지 않아요.
  */
 export const SHEET_KINDS = [
-  { value: "unit", label: "세대", hint: "세대·주소 찾기" },
+  { value: "unit", label: "세대", hint: "집 찾기" },
   { value: "due", label: "관리비 납부", hint: "필지별 납부 기록" },
   { value: "ledger", label: "수입·지출", hint: "관리비 장부" },
   { value: "vendor", label: "업체 연락처", hint: "단지 안내의 업체" },

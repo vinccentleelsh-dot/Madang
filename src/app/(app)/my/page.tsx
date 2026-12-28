@@ -3,12 +3,13 @@ import { count, desc, eq, inArray, isNotNull, and, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { HEATING, HOUSE_TYPES, STRUCTURES, TIMELINE_KINDS, labelOf } from "@/lib/constants";
+import { Art } from "@/components/art";
 import { Badge, Header } from "@/components/ui";
 import { cn, shortDate } from "@/lib/util";
 import { logout } from "@/app/(auth)/actions";
 import { LOGIN_ERRORS, PROVIDER_LABEL, enabledProviders, isProvider } from "@/lib/oauth";
 import { linkedProviders } from "@/lib/socialAuth";
-import { Building2, ChevronRight, DraftingCompass, FileText, ShieldCheck, Wrench } from "lucide-react";
+import { ChevronRight, ShieldCheck } from "lucide-react";
 import { aiEnabled } from "@/lib/ai";
 import { currentOf, getMemberships } from "@/lib/complex";
 import { isUsable } from "@/lib/complexChoice";
@@ -47,12 +48,12 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <Header title="내 집" right={<Link href="/my/edit" className="text-[14px] font-semibold text-moss-700">고치기</Link>} />
+      <Header title="내 집" right={<Link href="/my/edit" className="text-[14px] font-semibold text-ink">고치기</Link>} />
       <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] pc:grid-rows-[auto_1fr] pc:gap-x-8 pc:gap-y-5 pc:space-y-0">
         <div className="space-y-5">
           <section className="card p-4">
             <p className="text-[13px] text-mute">{user.nickname}님의 집</p>
-            <h2 className="text-[20px] font-display font-semibold">{home.name}</h2>
+            <h2 className="text-[20px] font-display font-extrabold">{home.name}</h2>
             <dl className="mt-3 space-y-1.5 text-[14px]">
               {facts.map(([k, v]) => (
                 <div key={k} className="flex gap-3">
@@ -62,7 +63,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
               ))}
             </dl>
             {facts.some(([, v]) => v == null) && (
-              <p className="mt-3 rounded-2xl bg-moss-50 px-3.5 py-2.5 text-[12px] text-moss-800">준공연도·면적·난방을 적어 두면 수리 견적을 받을 때 바로 꺼내 볼 수 있어요.</p>
+              <p className="mt-3 rounded-2xl bg-sand px-3.5 py-2.5 text-[12px] text-ink">준공연도·면적·난방을 적어 두면 수리 견적을 받을 때 바로 꺼내 볼 수 있어요.</p>
             )}
             <p className="mt-3 text-[12px] text-mute">정확한 주소는 나만 봐요. 이웃에게는 &lsquo;{home.village}&rsquo;와 거리만 보여요.</p>
           </section>
@@ -71,7 +72,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             <section>
               <div className="mb-2 flex items-end justify-between">
                 <h3 className="section-title">건축물대장</h3>
-                <Link href="/my/register" className="text-[13px] font-semibold text-moss-700">고치기 ›</Link>
+                <Link href="/my/register" className="text-[13px] font-semibold text-ink">고치기 ›</Link>
               </div>
               <div className="card p-4">
                 <dl className="space-y-1.5 text-[14px]">
@@ -96,7 +97,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             </section>
           ) : (
             <Link href="/my/register" className="card tap flex items-center gap-3.5 p-5">
-              <span className="icon-tile size-11"><FileText size={21} strokeWidth={1.8} aria-hidden /></span>
+              <Art name="folder" size={44} />
               <span className="flex-1">
                 <span className="block font-bold">{aiEnabled() ? "건축물대장으로 채우기" : "건축물대장 정보 적기"}</span>
                 <span className="text-[13px] text-mute">{aiEnabled() ? "사진이나 PDF를 올리면 면적·구조·지붕을 읽어 와요" : "면적·구조·지붕을 적어 두면 견적 받을 때 편해요"}</span>
@@ -105,17 +106,17 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             </Link>
           )}
 
-          <Link href="/my/card" className="lacquer-card tap flex items-center gap-3.5 p-5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-brass-soft shadow-[inset_0_1px_0_rgb(255_255_255/0.15),0_0_0_1px_rgb(255_255_255/0.08)]"><Wrench size={21} strokeWidth={1.8} aria-hidden /></span>
+          <Link href="/my/card" className="tap flex items-center gap-3.5 rounded-[var(--radius-card)] bg-[#ffe9e1] p-5">
+            <Art name="toolbox" size={48} />
             <span className="flex-1">
               <span className="block font-bold">수리 기사님용 집 정보 카드</span>
-              <span className="text-[13px] opacity-80">보일러 모델 · A/S 연락처 · 페인트 색상을 링크 하나로</span>
+              <span className="text-[13px] text-ink/65">보일러 모델 · A/S 연락처 · 페인트 색상을 링크 하나로</span>
             </span>
             <ChevronRight size={18} className="shrink-0 opacity-70" aria-hidden />
           </Link>
 
           <Link href="/my/drawings" className="card tap flex items-center gap-3.5 p-5">
-            <span className="icon-tile size-11"><DraftingCompass size={21} strokeWidth={1.8} aria-hidden /></span>
+            <Art name="book" size={44} />
             <span className="flex-1">
               <span className="block font-bold">우리 집 도면</span>
               <span className="text-[13px] text-mute">{drawings ? `${drawings}개 보관 중 · 내 암호로만 열려요` : "평면도, 배관도, 전기 도면을 암호로 잠가 보관해요"}</span>
@@ -129,12 +130,12 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           <section>
             <div className="mb-2 flex items-end justify-between">
               <h3 className="section-title">설비·마감재</h3>
-              <Link href="/products?cat=heat" className="text-[13px] font-semibold text-moss-700">제품 기록 ›</Link>
+              <Link href="/products?cat=heat" className="text-[13px] font-semibold text-ink">제품 기록 ›</Link>
             </div>
             {equip.length === 0 ? (
               <Link href="/products/new" className="card block p-4 text-[14px] text-mute">
                 보일러, 수전, 외벽 페인트처럼 냉난방·수도·외장으로 기록한 제품이 여기 모여요.
-                <span className="mt-1 block font-semibold text-moss-700">보일러부터 기록하기 ›</span>
+                <span className="mt-1 block font-semibold text-ink">보일러부터 기록하기 ›</span>
               </Link>
             ) : (
               <ul className="card divide-y divide-line">
@@ -156,7 +157,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           <section>
             <div className="mb-2 flex items-end justify-between">
               <h3 className="section-title">집 기록 타임라인</h3>
-              <Link href="/my/timeline" className="text-[13px] font-semibold text-moss-700">전체 · 기록 추가 ›</Link>
+              <Link href="/my/timeline" className="text-[13px] font-semibold text-ink">전체 · 기록 추가 ›</Link>
             </div>
             <ul className="card divide-y divide-line">
               {recent.map((t) => (
@@ -174,7 +175,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
 
         <div className="space-y-5">
           <Link href="/complex" className="card tap flex items-center gap-3.5 p-5">
-            <span className="icon-tile size-11"><Building2 size={21} strokeWidth={1.8} aria-hidden /></span>
+            <Art name="map" size={44} />
             <span className="flex-1">
               <span className="block font-bold">{here ? here.complex.name : "우리 단지"}{complexes.length > 1 && ` 외 ${complexes.length - 1}곳`}</span>
               <span className="text-[13px] text-mute">{here ? (isUsable(here) ? "공지 · 안건 · 관리비 장부 · 단지 백과" : "확인을 기다리고 있어요") : "단지에 살면 초대 코드로 들어가거나 주소로 찾아 등록해요"}</span>
@@ -198,7 +199,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
               <h3 className="section-title mb-2">로그인 방법</h3>
               {sp.error && LOGIN_ERRORS[sp.error] && <p className="mb-2 text-[14px] text-warn">{LOGIN_ERRORS[sp.error]}</p>}
               {sp.linked && isProvider(sp.linked) && (
-                <p className="mb-2 text-[14px] text-moss-700">{PROVIDER_LABEL[sp.linked]} 계정을 연결했어요. 다음부터 버튼 하나로 로그인해요.</p>
+                <p className="mb-2 text-[14px] text-ink">{PROVIDER_LABEL[sp.linked]} 계정을 연결했어요. 다음부터 버튼 하나로 로그인해요.</p>
               )}
               <ul className="card divide-y divide-line text-[14px]">
                 {user.passwordHash && user.email && (
@@ -215,7 +216,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
                       {linked.includes(p) ? (
                         <span className="text-mute">연결됨</span>
                       ) : (
-                        <a href={`/auth/${p}`} className="font-semibold text-moss-700">연결하기</a>
+                        <a href={`/auth/${p}`} className="font-semibold text-ink">연결하기</a>
                       )}
                     </li>
                   ))}
