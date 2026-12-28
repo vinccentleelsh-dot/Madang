@@ -5,6 +5,7 @@ import { requireHome } from "@/lib/auth";
 import { ROLES, getMembership, isOfficer, unitLabel } from "@/lib/complex";
 import { labelOf } from "@/lib/constants";
 import { Badge, Header, Notice } from "@/components/ui";
+import { ComplexMap } from "@/components/ComplexMap";
 import { CopyButton } from "@/components/CopyButton";
 import { cn, daysFromToday, nowKST, shortDate, todayKST, won } from "@/lib/util";
 import { leaveComplex } from "./actions";
@@ -61,8 +62,9 @@ export async function ComplexHome(trace: Trace = passThrough) {
 
   const [unit] = member.unitId ? await trace("unit", db.select().from(schema.complexUnits).where(eq(schema.complexUnits.id, member.unitId)).limit(1)) : [];
   const readIds = db.select({ id: schema.complexNoticeReads.noticeId }).from(schema.complexNoticeReads).where(eq(schema.complexNoticeReads.userId, user.id));
+  const mapKey = process.env.VWORLD_KEY ?? null;
   const audience = member.resident ? ["all", "residents"] : ["all"];
-  const [newcomer, notices, voting, [{ n: guideCount }], todos, out, warranty, [due], [{ n: pending }], [{ n: unreadCount }]] = await Promise.all([
+  const [newcomer, notices, voting, [{ n: guideCount }], todos, out, warranty, [due], [{ n: pending }], [{ n: unreadCount }], [map], lots] = await Promise.all([
     trace("newcomer", db.select().from(schema.complexNotices).where(and(eq(schema.complexNotices.complexId, complex.id), eq(schema.complexNotices.forNewcomers, true), inArray(schema.complexNotices.audience, audience), notInArray(schema.complexNotices.id, readIds))).orderBy(asc(schema.complexNotices.createdAt))),
     trace("notices", db.select().from(schema.complexNotices).where(and(eq(schema.complexNotices.complexId, complex.id), inArray(schema.complexNotices.audience, audience))).orderBy(desc(schema.complexNotices.pinned), desc(schema.complexNotices.createdAt)).limit(3)),
     trace("voting", db.select({ a: schema.complexAgendas, mine: schema.complexVotes.choice }).from(schema.complexAgendas).leftJoin(schema.complexVotes, and(eq(schema.complexVotes.agendaId, schema.complexAgendas.id), eq(schema.complexVotes.homeId, member.homeId))).where(and(eq(schema.complexAgendas.complexId, complex.id), eq(schema.complexAgendas.stage, "voting")))),
@@ -73,6 +75,8 @@ export async function ComplexHome(trace: Trace = passThrough) {
     trace("due", unit ? db.select().from(schema.complexDues).where(and(eq(schema.complexDues.unitId, unit.id), eq(schema.complexDues.year, year))).limit(1) : Promise.resolve([])),
     trace("pending", db.select({ n: sql<number>`count(*)::int` }).from(schema.complexMembers).where(and(eq(schema.complexMembers.complexId, complex.id), eq(schema.complexMembers.status, "pending")))),
     trace("unreadCount", db.select({ n: sql<number>`count(*)::int` }).from(schema.complexNotices).where(and(eq(schema.complexNotices.complexId, complex.id), inArray(schema.complexNotices.audience, audience), notInArray(schema.complexNotices.id, readIds)))),
+    trace("map", db.select({ data: schema.complexMaps.data }).from(schema.complexMaps).where(eq(schema.complexMaps.complexId, complex.id)).limit(1)),
+    trace("lots", db.select({ id: schema.complexUnits.id, lotNo: schema.complexUnits.lotNo, occupied: schema.complexUnits.occupied }).from(schema.complexUnits).where(eq(schema.complexUnits.complexId, complex.id))),
   ]);
 
   const menu = [
@@ -112,6 +116,36 @@ export async function ComplexHome(trace: Trace = passThrough) {
         </div>
 
         <div className="space-y-5">
+          {/* 배치도: 있으면 바로 보여 주고, 없으면 만들 수 있는 운영진에게 등록을 권합니다 */}
+          {map ? (
+            <section>
+              <div className="mb-2 flex items-end justify-between">
+                <h3 className="section-title">단지 배치도</h3>
+                <Link href="/complex/units" className="text-[13px] font-semibold text-moss-700">세대·주소 찾기 ›</Link>
+              </div>
+              <ComplexMap home map={map.data} units={lots} mine={member.unitId} found={null} mapKey={mapKey} />
+            </section>
+          ) : officer && mapKey ? (
+            <section className="card space-y-3 p-5">
+              <div className="flex items-center gap-4">
+                <span className="icon-tile size-14"><MapPinned size={26} strokeWidth={1.7} aria-hidden /></span>
+                <span className="flex-1">
+                  <span className="font-display block text-[20px] font-semibold">단지 배치도를 등록하세요</span>
+                  <span className="block text-[15px] text-mute">단지 주소를 넣으면 땅 모양과 번지를 불러와요. 등록하면 여기에 바로 보여요.</span>
+                </span>
+              </div>
+              <Link href="/complex/draft" className="btn-primary w-full">주소로 배치도 만들기</Link>
+            </section>
+          ) : (
+            <section className="card flex items-center gap-4 p-5">
+              <span className="icon-tile size-11"><MapPinned size={21} strokeWidth={1.8} aria-hidden /></span>
+              <span className="flex-1">
+                <span className="block font-bold">아직 단지 배치도가 없어요</span>
+                <span className="block text-[14px] text-mute">{officer ? "지도 연결이 준비되면 주소로 만들 수 있어요." : "운영진이 등록하면 여기에 보여요."}</span>
+              </span>
+            </section>
+          )}
+
           <Link href="/complex/guide" className="card tap flex items-center gap-4 p-5">
             <span className="icon-tile size-14"><BookOpen size={26} strokeWidth={1.7} aria-hidden /></span>
             <span className="flex-1">
