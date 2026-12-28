@@ -37,12 +37,14 @@ export default async function DeleteAccountPage() {
           </ul>
         </section>
 
-        {s.complex && (
-          <section className="card p-4 text-[14px]">
-            <h3 className="font-bold">단지 · {s.complex.name}</h3>
-            {s.complex.status !== "approved" ? (
+        {s.complexes.map((x) => (
+          <section key={x.id} className="card p-4 text-[14px]">
+            <h3 className="font-bold">단지 · {x.name}</h3>
+            {!x.open ? (
+              <p className="mt-1">새 단지 신청이 함께 취소돼요.</p>
+            ) : x.status !== "approved" ? (
               <p className="mt-1">가입 요청이 함께 취소돼요.</p>
-            ) : s.plan.kind === "deleteComplex" ? (
+            ) : x.plan.kind === "deleteComplex" ? (
               <p className="mt-1 text-warn">
                 승인된 회원이 나 혼자라서 단지 공간도 함께 지워져요 (공지·안건·장부·백과 모두). 가입을 기다리는 분이 있으면 취소 알림이 가요.
               </p>
@@ -52,16 +54,16 @@ export default async function DeleteAccountPage() {
                   단지 회원에서 빠지고, 아직 투표 중인 안건에 낸 우리 집 표는 빠져요. 이미 결정된 안건의 결과는 그대로예요. 내가 쓴
                   공지·안건·장부·백과는 단지의 공동 기록이라 작성자 이름 없이 남고, 거기 붙인 사진과 영수증도 남아요.
                 </p>
-                {s.plan.kind === "handover" && (
+                {x.plan.kind === "handover" && (
                   <p className="mt-2 text-warn">
-                    지금 유일한 대표라서, 탈퇴하면 대표가 <b>{s.successorName ?? "다른 회원"}</b>님에게 넘어가요. 다른 분께 넘기려면 먼저{" "}
+                    지금 유일한 대표라서, 탈퇴하면 대표가 <b>{x.successorName ?? "다른 회원"}</b>님에게 넘어가요. 다른 분께 넘기려면 먼저{" "}
                     <Link href="/complex/members" className="underline">회원 관리</Link>에서 대표를 바꿔 주세요.
                   </p>
                 )}
               </>
             )}
           </section>
-        )}
+        ))}
 
         {linked.length > 0 && (
           <p className="px-1 text-[13px] text-mute">

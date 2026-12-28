@@ -1,8 +1,10 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { cookies } from "next/headers";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
+import { COMPLEX_COOKIE, complexLink, isUsable, pickMembership } from "@/lib/complexChoice";
 import { notify } from "@/lib/notify";
 
 export type Complex = typeof schema.complexes.$inferSelect;
@@ -91,23 +93,30 @@ export const STAGES = [
 export const isOfficer = (m: Pick<Member, "role" | "status"> | null | undefined) =>
   Boolean(m && m.status === "approved" && (m.role === "leader" || m.role === "officer"));
 
-/** 내 단지 가입 정보 (가입 요청 중 포함) */
-export async function getMembership(userId: string) {
+/** 내가 들어가 있는 단지 모두 (가입 요청 중, 운영자 확인 중 포함). 먼저 들어간 순서 */
+export async function getMemberships(userId: string) {
   const db = await getDb();
-  const [row] = await db
+  return db
     .select({ member: schema.complexMembers, complex: schema.complexes })
     .from(schema.complexMembers)
     .innerJoin(schema.complexes, eq(schema.complexes.id, schema.complexMembers.complexId))
     .where(eq(schema.complexMembers.userId, userId))
-    .limit(1);
-  return row ?? null;
+    .orderBy(asc(schema.complexMembers.createdAt), asc(schema.complexMembers.id));
+}
+
+/** 그중 지금 보고 있는 단지 */
+export const currentOf = async <T extends Awaited<ReturnType<typeof getMemberships>>[number]>(rows: T[]) => pickMembership(rows, (await cookies()).get(COMPLEX_COOKIE)?.value);
+
+/** 지금 보고 있는 단지의 가입 정보 (가입 요청 중 포함) */
+export async function getMembership(userId: string) {
+  return currentOf(await getMemberships(userId));
 }
 
 /** 승인된 단지 회원만. 아니면 단지 첫 화면으로 보냅니다. */
 export async function requireMember() {
   const { user, home } = await requireHome();
   const m = await getMembership(user.id);
-  if (!m || m.member.status !== "approved") redirect("/complex");
+  if (!m || !isUsable(m)) redirect("/complex");
   return { user, home, ...m, officer: isOfficer(m.member) };
 }
 
@@ -129,7 +138,7 @@ export async function approvedMembers(complexId: string, opts: { residentsOnly?:
 
 export async function notifyMembers(complexId: string, title: string, href: string, opts: { residentsOnly?: boolean; officersOnly?: boolean; except?: string } = {}) {
   const list = await approvedMembers(complexId, opts);
-  await Promise.all(list.filter((r) => r.m.userId !== opts.except).map((r) => notify(r.m.userId, "complex", title, href)));
+  await Promise.all(list.filter((r) => r.m.userId !== opts.except).map((r) => notify(r.m.userId, "complex", title, complexLink(complexId, href))));
 }
 
 /** 통장별 잔액 = 들어온 돈 - 나간 돈 */
@@ -154,14 +163,27 @@ export function fundName(complex: Complex, key: string | null | undefined) {
   return complex.funds.find((f) => f.key === key)?.name ?? key ?? "";
 }
 
-/** 단지 회원이 된 집에 초대 코드를 적어 둡니다 (공구 나눔 '우리 단지만'과 이웃 범위에 쓰임). */
-export async function syncHomeComplex(homeIds: string[], complex: Pick<Complex, "code" | "name"> | null) {
-  if (!homeIds.length) return;
+/**
+ * 집에는 단지를 하나만 적어 둡니다 (공구 나눔 '우리 단지만'과 이웃 범위에 쓰임).
+ * 이미 적힌 단지가 있으면 그대로 둡니다. 단지를 더 추가해도 공구를 보는 이웃이 바뀌지 않게요.
+ */
+export async function linkHome(homeId: string, complex: Pick<Complex, "code" | "name">) {
   const db = await getDb();
   await db
     .update(schema.homes)
-    .set({ complexCode: complex?.code ?? null, complexName: complex?.name ?? null })
-    .where(inArray(schema.homes.id, homeIds));
+    .set({ complexCode: complex.code, complexName: complex.name })
+    .where(and(eq(schema.homes.id, homeId), isNull(schema.homes.complexCode)));
+}
+
+/** 그 단지에서 빠진 집의 표시를 지웁니다. 집에 적힌 것이 다른 단지면 그대로 두고 false를 돌려줍니다. */
+export async function unlinkHome(homeId: string, complex: Pick<Complex, "code">) {
+  const db = await getDb();
+  const rows = await db
+    .update(schema.homes)
+    .set({ complexCode: null, complexName: null })
+    .where(and(eq(schema.homes.id, homeId), eq(schema.homes.complexCode, complex.code)))
+    .returning({ id: schema.homes.id });
+  return rows.length > 0;
 }
 
 export function seasonNow(month: number) {

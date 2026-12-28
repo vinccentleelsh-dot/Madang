@@ -8,8 +8,11 @@ import { cn, shortDate } from "@/lib/util";
 import { logout } from "@/app/(auth)/actions";
 import { LOGIN_ERRORS, PROVIDER_LABEL, enabledProviders, isProvider } from "@/lib/oauth";
 import { linkedProviders } from "@/lib/socialAuth";
-import { Building2, ChevronRight, DraftingCompass, FileText, Wrench } from "lucide-react";
+import { Building2, ChevronRight, DraftingCompass, FileText, ShieldCheck, Wrench } from "lucide-react";
 import { aiEnabled } from "@/lib/ai";
+import { currentOf, getMemberships } from "@/lib/complex";
+import { isUsable } from "@/lib/complexChoice";
+import { isOperator } from "@/lib/operator";
 import { REGISTER_FIELDS, fieldText } from "@/lib/register";
 
 export default async function MyPage({ searchParams }: { searchParams: Promise<{ error?: string; linked?: string }> }) {
@@ -17,6 +20,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const available = enabledProviders();
   const linked = await linkedProviders(user.id);
+  const complexes = await getMemberships(user.id);
+  const here = await currentOf(complexes);
   const db = await getDb();
   const equip = await db
     .select()
@@ -171,11 +176,22 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           <Link href="/complex" className="card tap flex items-center gap-3.5 p-5">
             <span className="icon-tile size-11"><Building2 size={21} strokeWidth={1.8} aria-hidden /></span>
             <span className="flex-1">
-              <span className="block font-bold">{home.complexName ?? "우리 단지"}</span>
-              <span className="text-[13px] text-mute">{home.complexCode ? "공지 · 안건 · 관리비 장부 · 단지 백과" : "단지에 살면 초대 코드로 들어가거나 새로 만들어요"}</span>
+              <span className="block font-bold">{here ? here.complex.name : "우리 단지"}{complexes.length > 1 && ` 외 ${complexes.length - 1}곳`}</span>
+              <span className="text-[13px] text-mute">{here ? (isUsable(here) ? "공지 · 안건 · 관리비 장부 · 단지 백과" : "확인을 기다리고 있어요") : "단지에 살면 초대 코드로 들어가거나 새 단지를 신청해요"}</span>
             </span>
             <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
           </Link>
+
+          {isOperator(user.id) && (
+            <Link href="/operator" className="card tap flex items-center gap-3.5 p-5">
+              <span className="icon-tile size-11"><ShieldCheck size={21} strokeWidth={1.8} aria-hidden /></span>
+              <span className="flex-1">
+                <span className="block font-bold">마당 운영</span>
+                <span className="text-[13px] text-mute">새 단지 신청을 확인해요</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+            </Link>
+          )}
 
           {(available.length > 0 || linked.length > 0) && (
             <section>

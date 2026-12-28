@@ -497,6 +497,8 @@ export const complexes = pgTable("complexes", {
   id: id(),
   code: text("code").notNull().unique(), // 초대 코드 (homes.complex_code와 같은 값)
   name: text("name").notNull(),
+  status: text("status").notNull().default("open"), // requested(마당 운영자 확인 전) | open
+  requestNote: encText("request_note"), // 새 단지를 신청할 때 운영자에게 적은 위치
   createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
   households: integer("households").notNull().default(0), // 입주 세대 수 (세대당 부담액 계산)
   lots: integer("lots").notNull().default(0), // 전체 필지 수

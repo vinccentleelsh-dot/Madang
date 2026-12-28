@@ -33,11 +33,16 @@ export function CreateForm() {
   const [state, action, pending] = useActionState(createComplex, undefined);
   return (
     <form action={action} className="card space-y-3 p-4">
-      <h3 className="font-bold">우리 단지 만들기</h3>
-      <p className="text-[13px] text-mute">회장·총무처럼 단지를 맡은 분이 만들어요. 만들면 이웃에게 보낼 초대 코드가 나와요.</p>
+      <h3 className="font-bold">새 단지 신청하기</h3>
+      <p className="text-[13px] text-mute">회장·총무처럼 단지를 맡은 분이 신청해요. 마당 운영자가 확인하면 단지가 열리고, 이웃에게 보낼 초대 코드가 나와요.</p>
       <div>
         <label className="label" htmlFor="c-name">단지 이름</label>
         <input id="c-name" name="name" className="input" placeholder="예: 솔내마을" required maxLength={40} />
+      </div>
+      <div>
+        <label className="label" htmlFor="c-place">단지가 있는 곳</label>
+        <input id="c-place" name="place" className="input" placeholder="예: 부산 기장군 정관읍 솔내길" required maxLength={80} />
+        <p className="mt-1 text-[12px] text-mute">실제로 있는 단지인지 운영자가 확인할 때 봐요.</p>
       </div>
       <div>
         <label className="label" htmlFor="c-title">내 역할 (선택)</label>
@@ -47,7 +52,7 @@ export function CreateForm() {
         <label className="label">입주 세대 수<input name="households" inputMode="numeric" className="input mt-1" placeholder="20" /></label>
         <label className="label">전체 필지 수<input name="lots" inputMode="numeric" className="input mt-1" placeholder="40" /></label>
       </div>
-      <button className="btn-soft w-full" disabled={pending}>{pending ? "만드는 중…" : "만들고 초대 코드 받기"}</button>
+      <button className="btn-soft w-full" disabled={pending}>{pending ? "보내는 중…" : "새 단지 신청하기"}</button>
       {state?.error && <p className="text-[13px] text-warn">{state.error}</p>}
     </form>
   );

@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
@@ -8,11 +9,13 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { tokenHash } from "@/lib/seal";
 import { requireHome } from "@/lib/auth";
-import { ITEM_FIELDS, ITEM_KINDS, type ItemKind, getMembership, notifyMembers, requireMember, requireOfficer, syncHomeComplex } from "@/lib/complex";
+import { ITEM_FIELDS, ITEM_KINDS, type ItemKind, getMemberships, linkHome, notifyMembers, requireMember, requireOfficer, unlinkHome } from "@/lib/complex";
+import { COMPLEX_COOKIE, COMPLEX_COOKIE_AGE, MAX_COMPLEXES, MAX_REQUESTS, complexLink, isUsable, safeComplexPath } from "@/lib/complexChoice";
 import { CANDIDATE_KINDS, type Candidate } from "@/lib/kakaoImport";
 import { MAX_SHEET_ROWS, SHEET_KINDS, findUnit, type SheetKind } from "@/lib/complexSheet";
 import { ITEM_STATUSES, cleanFields } from "@/lib/guideFile";
 import { notify } from "@/lib/notify";
+import { isOperator, operatorIds } from "@/lib/operator";
 import { optInt, optStr, str, todayKST } from "@/lib/util";
 
 const back = (p: string) => {
@@ -22,21 +25,50 @@ const back = (p: string) => {
 
 // ── 만들기 · 가입 · 승인 ───────────────────────────────────
 
+/** 지금 보는 단지를 바꿉니다. 브라우저의 KeepComplex도 같은 쿠키를 써서 httpOnly로 두지 않습니다. */
+async function choose(complexId: string) {
+  (await cookies()).set(COMPLEX_COOKIE, complexId, { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: COMPLEX_COOKIE_AGE });
+}
+
+export async function switchComplex(complexId: string, to?: string) {
+  const { user } = await requireHome();
+  const mine = (await getMemberships(user.id)).some((m) => m.complex.id === complexId);
+  if (mine) await choose(complexId);
+  back(mine ? safeComplexPath(to) : "/complex");
+}
+
+/** 새 단지 신청. 마당 운영자가 확인해야 열립니다. 운영자 본인이 만들면 바로 열립니다. */
 export async function createComplex(_: { error?: string } | undefined, fd: FormData) {
   const { user, home } = await requireHome();
   const name = str(fd, "name").slice(0, 40);
+  const requestNote = str(fd, "place").slice(0, 80);
   if (!name) return { error: "단지 이름을 적어 주세요" };
-  if (await getMembership(user.id)) return { error: "이미 단지에 들어가 있어요" };
+  if (!requestNote) return { error: "단지가 어디에 있는지 적어 주세요" };
+  const mine = await getMemberships(user.id);
+  if (mine.length >= MAX_COMPLEXES) return { error: `단지는 ${MAX_COMPLEXES}곳까지 들어갈 수 있어요` };
+  const open = isOperator(user.id);
+  if (!open && mine.filter((m) => m.complex.status === "requested").length >= MAX_REQUESTS) return { error: "확인을 기다리는 신청이 많아요. 확인이 끝난 뒤 다시 신청해 주세요" };
   const db = await getDb();
   const code = randomBytes(4).toString("hex").toUpperCase();
-  const [c] = await db
-    .insert(schema.complexes)
-    .values({ code, name, createdBy: user.id, households: optInt(fd, "households") ?? 0, lots: optInt(fd, "lots") ?? 0 })
-    .returning();
-  await db.insert(schema.complexMembers).values({
-    complexId: c.id, userId: user.id, homeId: home.id, role: "leader", title: optStr(fd, "title"), status: "approved", approvedAt: new Date(),
+  const c = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(schema.complexes)
+      .values({ code, name, status: open ? "open" : "requested", requestNote, createdBy: user.id, households: optInt(fd, "households") ?? 0, lots: optInt(fd, "lots") ?? 0 })
+      .returning();
+    await tx.insert(schema.complexMembers).values({
+      complexId: row.id, userId: user.id, homeId: home.id, role: "leader", title: optStr(fd, "title")?.slice(0, 20), status: "approved", approvedAt: new Date(),
+    });
+    return row;
   });
-  await syncHomeComplex([home.id], c);
+  await choose(c.id);
+  if (!open) {
+    // 설정에 잘못 적힌 번호가 있어도 신청이 실패하지 않게, 있는 계정에만 알립니다
+    const ids = operatorIds();
+    const operators = ids.length ? await db.select({ id: schema.users.id }).from(schema.users).where(inArray(schema.users.id, ids)) : [];
+    await Promise.all(operators.map((o) => notify(o.id, "complex", `새 단지 신청: ${name}`, "/operator")));
+    back("/complex");
+  }
+  await linkHome(home.id, c);
   // 지도 키가 있으면 바로 배치도 만들기로 이어 줍니다 (초대 코드는 그 화면 위에)
   back(process.env.VWORLD_KEY ? "/complex/draft?new=1" : "/complex");
 }
@@ -45,26 +77,50 @@ export async function joinComplex(_: { error?: string } | undefined, fd: FormDat
   const { user, home } = await requireHome();
   const code = str(fd, "code").toUpperCase();
   const db = await getDb();
-  const [c] = await db.select().from(schema.complexes).where(eq(schema.complexes.code, code)).limit(1);
+  const [c] = await db.select().from(schema.complexes).where(and(eq(schema.complexes.code, code), eq(schema.complexes.status, "open"))).limit(1);
   if (!c) return { error: "초대 코드를 다시 확인해 주세요" };
-  if (await getMembership(user.id)) return { error: "이미 단지에 들어가 있어요" };
+  const mine = await getMemberships(user.id);
+  if (mine.some((m) => m.complex.id === c.id)) return { error: "이미 들어가 있거나 승인을 기다리는 단지예요" };
+  if (mine.length >= MAX_COMPLEXES) return { error: `단지는 ${MAX_COMPLEXES}곳까지 들어갈 수 있어요` };
   await db.insert(schema.complexMembers).values({
     complexId: c.id, userId: user.id, homeId: home.id, status: "pending",
     resident: str(fd, "resident") !== "no", note: optStr(fd, "note")?.slice(0, 80),
   });
   await notifyMembers(c.id, `${user.nickname}님이 ${c.name} 가입을 요청했어요`, "/complex/members", { officersOnly: true });
+  await choose(c.id);
   back("/complex");
 }
 
-export async function leaveComplex() {
+/** 단지에서 나가기 · 가입 요청 취소 · 새 단지 신청 취소. 화면에 보이던 그 단지에서만 나갑니다. */
+export async function leaveComplex(complexId: string) {
   const { user, home } = await requireHome();
-  const m = await getMembership(user.id);
-  if (!m) return;
+  const mine = await getMemberships(user.id);
+  const m = mine.find((x) => x.complex.id === complexId);
+  if (!m) return back("/complex");
   const db = await getDb();
+  if (m.complex.status === "requested") {
+    // 아직 열리지 않아 신청한 사람 말고는 아무도, 아무 내용도 없는 단지. 방금 승인됐다면 지우지 않습니다.
+    await db.delete(schema.complexes).where(and(eq(schema.complexes.id, complexId), eq(schema.complexes.status, "requested"), eq(schema.complexes.createdBy, user.id)));
+    return back("/complex");
+  }
   await db.delete(schema.complexMembers).where(eq(schema.complexMembers.id, m.member.id));
-  await syncHomeComplex([home.id], null);
-  await db.update(schema.tools).set({ scope: "neighborhood" }).where(eq(schema.tools.homeId, home.id));
+  if (await unlinkHome(home.id, m.complex)) {
+    await db.update(schema.tools).set({ scope: "neighborhood" }).where(eq(schema.tools.homeId, home.id));
+    const next = mine.find((x) => x.complex.id !== complexId && x.member.resident && isUsable(x));
+    if (next) await linkHome(home.id, next.complex);
+  }
   back("/complex");
+}
+
+/** 우리 집이 있는 단지 고르기 (공구 나눔 '우리 단지만'에 쓰임) */
+export async function setHomeComplex(complexId: string) {
+  const { user, home } = await requireHome();
+  const m = (await getMemberships(user.id)).find((x) => x.complex.id === complexId);
+  if (m && isUsable(m)) {
+    const db = await getDb();
+    await db.update(schema.homes).set({ complexCode: m.complex.code, complexName: m.complex.name }).where(eq(schema.homes.id, home.id));
+  }
+  back("/complex/my");
 }
 
 export async function approveMember(memberId: string, fd: FormData) {
@@ -76,8 +132,8 @@ export async function approveMember(memberId: string, fd: FormData) {
     .where(and(eq(schema.complexMembers.id, memberId), eq(schema.complexMembers.complexId, complex.id)))
     .returning();
   if (m) {
-    await syncHomeComplex([m.homeId], complex);
-    await notify(m.userId, "complex", `${complex.name} 가입이 승인됐어요. 새로 오신 분이 읽을 공지를 확인해 주세요`, "/complex");
+    await linkHome(m.homeId, complex);
+    await notify(m.userId, "complex", `${complex.name} 가입이 승인됐어요. 새로 오신 분이 읽을 공지를 확인해 주세요`, complexLink(complex.id, "/complex"));
   }
   back("/complex/members");
 }
@@ -107,7 +163,7 @@ export async function removeMember(memberId: string) {
   if (memberId === me.id) return;
   const db = await getDb();
   const [m] = await db.delete(schema.complexMembers).where(and(eq(schema.complexMembers.id, memberId), eq(schema.complexMembers.complexId, complex.id))).returning();
-  if (m) await syncHomeComplex([m.homeId], null);
+  if (m) await unlinkHome(m.homeId, complex);
   back("/complex/members");
 }
 
@@ -133,10 +189,8 @@ export async function saveSettings(fd: FormData) {
     .update(schema.complexes)
     .set({ name, households: optInt(fd, "households") ?? 0, lots: optInt(fd, "lots") ?? 0, feeGuide: optStr(fd, "feeGuide"), accounts, funds: funds.length ? funds : complex.funds })
     .where(eq(schema.complexes.id, complex.id));
-  if (name !== complex.name) {
-    const homes = await db.select({ id: schema.complexMembers.homeId }).from(schema.complexMembers).where(and(eq(schema.complexMembers.complexId, complex.id), eq(schema.complexMembers.status, "approved")));
-    await syncHomeComplex(homes.map((h) => h.id), { code: complex.code, name });
-  }
+  // 이 단지를 '우리 집 단지'로 적어 둔 집에만 새 이름을 옮깁니다
+  if (name !== complex.name) await db.update(schema.homes).set({ complexName: name }).where(eq(schema.homes.complexCode, complex.code));
   back("/complex");
 }
 
@@ -217,7 +271,7 @@ export async function saveNotice(id: string | null, fd: FormData) {
     back(`/complex/notices/${id}`);
   }
   const [n] = await db.insert(schema.complexNotices).values({ ...values, complexId: complex.id, authorId: user.id }).returning();
-  await notifyMembers(complex.id, `단지 공지: ${title}`, `/complex/notices/${n.id}`, { residentsOnly: audience === "residents", except: user.id });
+  await notifyMembers(complex.id, `${complex.name} 공지: ${title}`, `/complex/notices/${n.id}`, { residentsOnly: audience === "residents", except: user.id });
   back(`/complex/notices/${n.id}`);
 }
 
@@ -319,7 +373,7 @@ export async function createAgenda(fd: FormData) {
       fundKey: optStr(fd, "fundKey"), payers: str(fd, "payers") === "lots" ? "lots" : "households", budget: optInt(fd, "budget"),
     })
     .returning();
-  await notifyMembers(complex.id, `새 안건: ${title}`, `/complex/agendas/${a.id}`, { officersOnly: true, except: user.id });
+  await notifyMembers(complex.id, `${complex.name} 새 안건: ${title}`, `/complex/agendas/${a.id}`, { officersOnly: true, except: user.id });
   back(`/complex/agendas/${a.id}`);
 }
 
@@ -376,7 +430,7 @@ export async function openVote(agendaId: string) {
     .set({ stage: "voting" })
     .where(and(eq(schema.complexAgendas.id, agendaId), eq(schema.complexAgendas.complexId, complex.id)))
     .returning();
-  if (a) await notifyMembers(complex.id, `투표해 주세요: ${a.title}`, `/complex/agendas/${a.id}`, { residentsOnly: a.payers === "households", except: user.id });
+  if (a) await notifyMembers(complex.id, `${complex.name} 투표해 주세요: ${a.title}`, `/complex/agendas/${a.id}`, { residentsOnly: a.payers === "households", except: user.id });
   back(`/complex/agendas/${agendaId}`);
 }
 
@@ -413,7 +467,7 @@ export async function decideAgenda(agendaId: string, fd: FormData) {
       decidedAt: str(fd, "decidedAt") || todayKST(),
     })
     .where(eq(schema.complexAgendas.id, agendaId));
-  await notifyMembers(complex.id, `결정: ${a.title} (${approved ? "진행" : "하지 않음"})`, `/complex/agendas/${agendaId}`);
+  await notifyMembers(complex.id, `${complex.name} 결정: ${a.title} (${approved ? "진행" : "하지 않음"})`, `/complex/agendas/${agendaId}`);
   back(`/complex/agendas/${agendaId}`);
 }
 
