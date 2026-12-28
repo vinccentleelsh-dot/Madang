@@ -39,14 +39,18 @@ export function ResidentChoice() {
   );
 }
 
-/** 새 단지 신청. 주소로 찾아 봐도 단지가 없을 때 나옵니다 (FindComplex) */
-export function CreateForm({ place }: { place: Place }) {
+/** 새 단지 등록. 주소로 찾아 정확히 맞는 단지가 없으면 바로 나옵니다 (FindComplex) */
+export function CreateForm({ place, approval }: { place: Place; approval: boolean }) {
   const [state, action, pending] = useActionState(createComplex, undefined);
   return (
     <form action={action} className="card space-y-3 p-4">
       <PlaceFields place={place} />
-      <h3 className="font-bold">새 단지 신청하기</h3>
-      <p className="text-[13px] text-mute">회장·총무처럼 단지를 맡은 분이 신청해요. 마당 운영자가 확인하면 단지가 열리고, 이웃에게 보낼 초대 코드가 나와요.</p>
+      <h3 className="font-bold">{approval ? "새 단지 신청하기" : "이 주소로 새 단지 등록하기"}</h3>
+      <p className="text-[13px] text-mute">
+        {approval
+          ? "회장·총무처럼 단지를 맡은 분이 신청해요. 마당 운영자가 확인하면 단지가 열리고, 이웃에게 보낼 초대 코드가 나와요."
+          : "단지 이름만 적으면 바로 열려요. 등록한 분이 대표가 되고, 이웃에게 보낼 초대 코드가 나와요."}
+      </p>
       <div>
         <label className="label" htmlFor="c-name">단지 이름</label>
         <input id="c-name" name="name" className="input" placeholder="예: 솔내마을" required maxLength={40} />
@@ -56,10 +60,10 @@ export function CreateForm({ place }: { place: Place }) {
         <input id="c-title" name="title" className="input" placeholder="예: 회장, 총무" maxLength={20} />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="label">입주 세대 수<input name="households" inputMode="numeric" className="input mt-1" placeholder="20" /></label>
-        <label className="label">전체 필지 수<input name="lots" inputMode="numeric" className="input mt-1" placeholder="40" /></label>
+        <label className="label">입주 세대 수 (선택)<input name="households" inputMode="numeric" className="input mt-1" placeholder="20" /></label>
+        <label className="label">전체 필지 수 (선택)<input name="lots" inputMode="numeric" className="input mt-1" placeholder="40" /></label>
       </div>
-      <button className="btn-soft w-full" disabled={pending}>{pending ? "보내는 중…" : "새 단지 신청하기"}</button>
+      <button className="btn-primary w-full" disabled={pending}>{pending ? (approval ? "보내는 중…" : "등록하는 중…") : approval ? "새 단지 신청하기" : "단지 등록하기"}</button>
       {state?.error && <p className="text-[13px] text-warn">{state.error}</p>}
     </form>
   );

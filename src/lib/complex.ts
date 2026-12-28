@@ -163,6 +163,22 @@ export function fundName(complex: Complex, key: string | null | undefined) {
   return complex.funds.find((f) => f.key === key)?.name ?? key ?? "";
 }
 
+/** 승인을 기다리던 단지를 엽니다. 이미 열렸거나 취소된 단지면 아무 일도 하지 않습니다. */
+export async function openComplex(id: string) {
+  const db = await getDb();
+  const [c] = await db
+    .update(schema.complexes)
+    .set({ status: "open" })
+    .where(and(eq(schema.complexes.id, id), eq(schema.complexes.status, "requested")))
+    .returning();
+  if (!c) return;
+  const members = await db.select({ userId: schema.complexMembers.userId, homeId: schema.complexMembers.homeId }).from(schema.complexMembers).where(eq(schema.complexMembers.complexId, id));
+  for (const m of members) {
+    await linkHome(m.homeId, c);
+    await notify(m.userId, "complex", `${c.name} 단지가 열렸어요. 배치도를 만들고 이웃을 초대해 보세요`, complexLink(id, "/complex"));
+  }
+}
+
 /**
  * 집에는 단지를 하나만 적어 둡니다 (공구 나눔 '우리 단지만'과 이웃 범위에 쓰임).
  * 이미 적힌 단지가 있으면 그대로 둡니다. 단지를 더 추가해도 공구를 보는 이웃이 바뀌지 않게요.

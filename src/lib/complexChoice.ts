@@ -10,7 +10,7 @@ export const MAX_REQUESTS = 3;
 
 type Lite = { member: { status: string }; complex: { id: string; status: string } };
 
-/** 운영자가 연 단지에 승인까지 받은 상태. 이때만 단지 내용을 볼 수 있습니다. */
+/** 열린 단지에 가입 승인까지 받은 상태. 이때만 단지 내용을 볼 수 있습니다. */
 export const isUsable = (m: Lite | null | undefined): boolean => Boolean(m && m.member.status === "approved" && m.complex.status === "open");
 
 /** 고른 단지 → 볼 수 있는 첫 단지 → 기다리는 중인 첫 단지 순서로 고릅니다. */

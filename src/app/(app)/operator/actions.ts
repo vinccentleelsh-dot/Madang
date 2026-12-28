@@ -5,8 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
-import { linkHome } from "@/lib/complex";
-import { complexLink } from "@/lib/complexChoice";
+import { openComplex } from "@/lib/complex";
 import { notify } from "@/lib/notify";
 import { isOperator } from "@/lib/operator";
 import { str } from "@/lib/util";
@@ -20,15 +19,7 @@ const requested = (id: string) => and(eq(schema.complexes.id, id), eq(schema.com
 
 export async function approveComplex(id: string) {
   await requireOperator();
-  const db = await getDb();
-  const [c] = await db.update(schema.complexes).set({ status: "open" }).where(requested(id)).returning();
-  if (c) {
-    const members = await db.select({ userId: schema.complexMembers.userId, homeId: schema.complexMembers.homeId }).from(schema.complexMembers).where(eq(schema.complexMembers.complexId, id));
-    for (const m of members) {
-      await linkHome(m.homeId, c);
-      await notify(m.userId, "complex", `${c.name} 단지가 열렸어요. 배치도를 만들고 이웃을 초대해 보세요`, complexLink(id, "/complex"));
-    }
-  }
+  await openComplex(id);
   revalidatePath("/", "layout");
   redirect("/operator");
 }
