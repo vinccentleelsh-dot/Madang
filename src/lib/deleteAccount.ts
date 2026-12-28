@@ -1,8 +1,9 @@
 import "server-only";
 import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { getMembership } from "@/lib/complex";
-import { imagesToKeep, planComplexExit, type ComplexExit } from "@/lib/leaving";
+import { getMemberships } from "@/lib/complex";
+import { complexLink } from "@/lib/complexChoice";
+import { imagesToKeep, planComplexExit } from "@/lib/leaving";
 
 /** 탈퇴 화면에 보여 줄 내용: 지워지는 것 개수와 단지 처리 방식 */
 export async function deletionSummary(userId: string) {
@@ -18,13 +19,15 @@ export async function deletionSummary(userId: string) {
     n(db.select({ n: count() }).from(schema.tools).where(eq(schema.tools.ownerId, userId))),
     n(db.select({ n: count() }).from(schema.images).where(eq(schema.images.userId, userId))),
   ]);
-  const membership = await getMembership(userId);
-  const { plan, successorName } = membership ? await complexPlan(userId, membership.complex.id) : { plan: { kind: "none" } as ComplexExit, successorName: null };
+  const complexes = await Promise.all(
+    (await getMemberships(userId)).map(async ({ complex, member }) => {
+      const { plan, successorName } = await complexPlan(userId, complex.id);
+      return { id: complex.id, name: complex.name, open: complex.status === "open", status: member.status, plan, successorName };
+    }),
+  );
   return {
     counts: { products, drawings, gardenPhotos, posts, tools, images },
-    complex: membership ? { name: membership.complex.name, status: membership.member.status, role: membership.member.role } : null,
-    plan,
-    successorName,
+    complexes,
   };
 }
 
@@ -68,9 +71,7 @@ async function unlinkKakao(providerUserId: string) {
  */
 export async function deleteAccount(userId: string) {
   const db = await getDb();
-  const membership = await getMembership(userId);
-  const ctx = membership ? await complexPlan(userId, membership.complex.id) : null;
-  const plan: ComplexExit = ctx?.plan ?? { kind: "none" };
+  const exits = await Promise.all((await getMemberships(userId)).map(async (m) => ({ ...m, ...(await complexPlan(userId, m.complex.id)) })));
 
   const kakao = await db
     .select({ uid: schema.oauthAccounts.providerUserId })
@@ -79,10 +80,9 @@ export async function deleteAccount(userId: string) {
   for (const k of kakao) await unlinkKakao(k.uid);
 
   await db.transaction(async (tx) => {
-    if (membership && ctx) {
-      const c = membership.complex;
+    for (const { complex: c, member, plan, members } of exits) {
       if (plan.kind === "deleteComplex") {
-        const pending = ctx.members.filter((r) => r.m.userId !== userId && r.m.status !== "approved");
+        const pending = members.filter((r) => r.m.userId !== userId && r.m.status !== "approved");
         if (pending.length) {
           await tx.insert(schema.notifications).values(
             pending.map((r) => ({ userId: r.m.userId, kind: "complex", title: `가입을 요청한 ${c.name} 공간이 없어져서 요청이 취소됐어요`, href: "/complex" })),
@@ -98,12 +98,12 @@ export async function deleteAccount(userId: string) {
           userId: plan.successorUserId,
           kind: "complex",
           title: `대표가 탈퇴해서 ${c.name} 대표를 맡게 됐어요. 다른 분께 넘기려면 회원 관리에서 바꿔 주세요`,
-          href: "/complex/members",
+          href: complexLink(c.id, "/complex/members"),
         });
       }
 
       // 단지가 남으면 그 단지 자료·영수증에 쓰인 내 사진은 남깁니다 (작성자만 비움)
-      if (plan.kind !== "deleteComplex" && membership.member.status === "approved") {
+      if (plan.kind !== "deleteComplex" && member.status === "approved") {
         const mine = (await tx.select({ id: schema.images.id }).from(schema.images).where(eq(schema.images.userId, userId))).map((r) => r.id);
         if (mine.length) {
           const [items, ledger] = await Promise.all([
@@ -120,6 +120,4 @@ export async function deleteAccount(userId: string) {
     // 나머지(세션, 로그인 연결, 집과 그 기록, 글·댓글, 공구·대여, 알림, 단지 회원 자격)는 외래 키로 함께 지워집니다.
     await tx.delete(schema.users).where(eq(schema.users.id, userId));
   });
-
-  return { plan };
 }

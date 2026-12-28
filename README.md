@@ -43,6 +43,7 @@ npm run dev        # http://localhost:3000
 | `APP_URL` | 배포 시 | 기사님 카드 공유 링크에 쓰는 서비스 주소 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 선택 | 구글 로그인. 리디렉션 URI `https://<주소>/auth/google/callback`. 둘 다 있으면 버튼이 보임 |
 | `CONTACT_EMAIL` | 선택 | 개인정보처리방침(`/privacy`)·이용약관(`/terms`)에 보일 문의 이메일 |
+| `OPERATOR_IDS` | 배포 시 | 새 단지 신청을 확인할 마당 운영자 번호(`/operator`에서 확인). 비우면 새 단지를 열 사람이 없음 |
 | `KAKAO_CLIENT_SECRET` | 선택 | 카카오 로그인. `KAKAO_REST_KEY`의 클라이언트 시크릿. 리다이렉트 URI `https://<주소>/auth/kakao/callback`. 시크릿을 끈 앱이면 대신 `KAKAO_LOGIN=on` |
 | `KAKAO_JS_KEY` | 선택 | 카카오 JavaScript 키. 집 정보 '대화방 골라 보내기'. JavaScript SDK 도메인과 제품 링크 관리 웹 도메인에 서비스 주소 등록 필요 |
 | `ANTHROPIC_API_KEY` | 선택 | Claude API 키. 있으면 AI 읽기가 켜짐 (`src/lib/ai.ts`) |

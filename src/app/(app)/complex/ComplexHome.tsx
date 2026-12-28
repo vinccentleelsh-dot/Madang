@@ -2,13 +2,16 @@ import Link from "next/link";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
-import { ROLES, getMembership, isOfficer, unitLabel } from "@/lib/complex";
+import { ROLES, currentOf, getMemberships, isOfficer, unitLabel } from "@/lib/complex";
+import { isUsable } from "@/lib/complexChoice";
 import { labelOf } from "@/lib/constants";
 import { Badge, Header, Notice } from "@/components/ui";
 import { ComplexMap } from "@/components/ComplexMap";
 import { CopyButton } from "@/components/CopyButton";
 import { cn, daysFromToday, nowKST, shortDate, todayKST, won } from "@/lib/util";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { leaveComplex } from "./actions";
+import { ComplexTabs } from "./ComplexTabs";
 import { CreateForm, JoinForm } from "./JoinForms";
 import { BookOpen, ChevronRight, Download, Hammer, Hourglass, MapPinned, Megaphone, Phone, Pin, Settings, ShieldCheck, Users, Vote, Wallet } from "lucide-react";
 
@@ -19,7 +22,8 @@ import { passThrough, type Trace } from "@/lib/trace";
  */
 export async function ComplexHome(trace: Trace = passThrough) {
   const { user } = await trace("requireHome", requireHome());
-  const m = await trace("getMembership", getMembership(user.id));
+  const all = await trace("getMemberships", getMemberships(user.id));
+  const m = await currentOf(all);
 
   if (!m) {
     return (
@@ -38,17 +42,19 @@ export async function ComplexHome(trace: Trace = passThrough) {
   }
 
   const { complex, member } = m;
-  if (member.status !== "approved") {
+  if (!isUsable(m)) {
+    const requested = complex.status !== "open";
     return (
       <>
         <Header title={complex.name} />
         <main className="reveal space-y-4 p-4">
+          <ComplexTabs all={all} current={complex.id} />
           <div className="card space-y-2 p-5 text-center">
             <div className="icon-tile mx-auto size-14"><Hourglass size={26} strokeWidth={1.7} aria-hidden /></div>
-            <p className="font-bold">가입 승인을 기다리고 있어요</p>
-            <p className="text-[14px] text-mute">회장·총무님께 알림을 보냈어요. 승인되면 알림으로 알려 드릴게요.</p>
+            <p className="font-bold">{requested ? "새 단지 신청을 확인하고 있어요" : "가입 승인을 기다리고 있어요"}</p>
+            <p className="text-[14px] text-mute">{requested ? "마당 운영자가 확인하면 단지가 열리고, 이웃에게 보낼 초대 코드가 나와요. 열리면 알림으로 알려 드릴게요." : "회장·총무님께 알림을 보냈어요. 승인되면 알림으로 알려 드릴게요."}</p>
           </div>
-          <form action={leaveComplex} className="text-center"><button className="text-[13px] text-mute underline">요청 취소</button></form>
+          <form action={leaveComplex.bind(null, complex.id)} className="text-center"><button className="text-[13px] text-mute underline">{requested ? "신청 취소" : "요청 취소"}</button></form>
         </main>
       </>
     );
@@ -93,6 +99,7 @@ export async function ComplexHome(trace: Trace = passThrough) {
       <Header title={complex.name} right={officer ? <Link href="/complex/settings" className="text-[14px] font-semibold text-moss-700">설정</Link> : undefined} />
       <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] pc:grid-rows-[auto_auto_1fr] pc:gap-x-8 pc:gap-y-5 pc:space-y-0">
         <div className="space-y-5 pc:col-span-2">
+          <ComplexTabs all={all} current={complex.id} />
           <p className="text-[13px] text-mute">
             {unitLabel(unit) || "필지 미지정"} · {member.title ?? labelOf(ROLES, member.role)}
             {!member.resident && " · 미입주 필지"}
@@ -253,7 +260,9 @@ export async function ComplexHome(trace: Trace = passThrough) {
             </section>
           )}
 
-          <form action={leaveComplex} className="text-center"><button className="text-[13px] text-mute underline">단지에서 나가기</button></form>
+          <form action={leaveComplex.bind(null, complex.id)} className="text-center">
+            <ConfirmButton pendingText="나가는 중…" message={`${complex.name}에서 나갈까요?\n다시 들어오려면 초대 코드로 가입 요청을 하고 승인받아야 해요.${officer ? "\n운영진이 혼자라면 승인해 줄 사람이 없어 다시 들어올 수 없어요." : ""}`}>단지에서 나가기</ConfirmButton>
+          </form>
         </div>
       </main>
     </>
