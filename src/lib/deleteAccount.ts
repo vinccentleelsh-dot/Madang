@@ -3,6 +3,7 @@ import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getMemberships } from "@/lib/complex";
 import { complexLink } from "@/lib/complexChoice";
+import { pushLater } from "@/lib/notify";
 import { imagesToKeep, planComplexExit } from "@/lib/leaving";
 
 /** 탈퇴 화면에 보여 줄 내용: 지워지는 것 개수와 단지 처리 방식 */
@@ -79,14 +80,16 @@ export async function deleteAccount(userId: string) {
     .where(and(eq(schema.oauthAccounts.userId, userId), eq(schema.oauthAccounts.provider, "kakao")));
   for (const k of kakao) await unlinkKakao(k.uid);
 
+  // 탈퇴가 끝난 뒤에 기기로 보낼 알림
+  const later: (typeof schema.notifications.$inferInsert)[] = [];
   await db.transaction(async (tx) => {
     for (const { complex: c, member, plan, members } of exits) {
       if (plan.kind === "deleteComplex") {
         const pending = members.filter((r) => r.m.userId !== userId && r.m.status !== "approved");
         if (pending.length) {
-          await tx.insert(schema.notifications).values(
-            pending.map((r) => ({ userId: r.m.userId, kind: "complex", title: `가입을 요청한 ${c.name} 공간이 없어져서 요청이 취소됐어요`, href: "/complex" })),
-          );
+          const notices = pending.map((r) => ({ userId: r.m.userId, kind: "complex", title: `가입을 요청한 ${c.name} 공간이 없어져서 요청이 취소됐어요`, href: "/complex" }));
+          await tx.insert(schema.notifications).values(notices);
+          later.push(...notices);
         }
         await tx.delete(schema.complexes).where(eq(schema.complexes.id, c.id));
       } else if (plan.kind === "handover") {
@@ -94,12 +97,14 @@ export async function deleteAccount(userId: string) {
           .update(schema.complexMembers)
           .set({ role: "leader" })
           .where(and(eq(schema.complexMembers.complexId, c.id), eq(schema.complexMembers.userId, plan.successorUserId)));
-        await tx.insert(schema.notifications).values({
+        const notice = {
           userId: plan.successorUserId,
           kind: "complex",
           title: `대표가 탈퇴해서 ${c.name} 대표를 맡게 됐어요. 다른 분께 넘기려면 회원 관리에서 바꿔 주세요`,
           href: complexLink(c.id, "/complex/members"),
-        });
+        };
+        await tx.insert(schema.notifications).values(notice);
+        later.push(notice);
       }
 
       // 단지가 남으면 그 단지 자료·영수증에 쓰인 내 사진은 남깁니다 (작성자만 비움)
@@ -120,4 +125,5 @@ export async function deleteAccount(userId: string) {
     // 나머지(세션, 로그인 연결, 집과 그 기록, 글·댓글, 공구·대여, 알림, 단지 회원 자격)는 외래 키로 함께 지워집니다.
     await tx.delete(schema.users).where(eq(schema.users.id, userId));
   });
+  for (const n of later) pushLater(n.userId, n.kind, n.title, n.href ?? undefined);
 }

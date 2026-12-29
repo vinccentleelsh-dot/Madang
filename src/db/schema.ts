@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { WrappedKey } from "../lib/drawingCrypto";
 import type { ComplexMap } from "../lib/parcels";
+import type { PushKeys } from "../lib/pushText";
 import type { Building } from "../lib/register";
 import { seal, sealBytes, unseal, unsealBytes } from "../lib/seal";
 
@@ -488,6 +489,50 @@ export const notifications = pgTable(
   },
   (t) => [index("notifications_user_idx").on(t.userId, t.createdAt)],
 );
+
+// ── 휴대폰·PC로 보내는 알림 (웹 푸시) ─────────────────────────
+
+/** 알림을 켠 기기. 로그아웃하면(세션이 지워지면) 함께 지워져서, 같은 기기를 쓰는 다른 사람에게 가지 않아요. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    endpointHash: text("endpoint_hash").notNull().unique(), // 잠근 주소를 찾는 값
+    endpoint: encText("endpoint").notNull(), // 브라우저 회사가 준 받는 주소
+    keys: encJson<PushKeys>("keys").notNull(), // 내용을 그 기기만 읽게 잠그는 열쇠
+    createdAt: createdAt(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+).enableRLS();
+
+/** 받을 알림 고르기와, 날마다 보내는 알림을 마지막으로 보낸 날. 줄이 없으면 모두 켠 것으로 봐요. */
+export const pushPrefs = pgTable("push_prefs", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  weather: boolean("weather").default(true).notNull(),
+  tasks: boolean("tasks").default(true).notNull(),
+  complex: boolean("complex").default(true).notNull(),
+  neighbors: boolean("neighbors").default(true).notNull(),
+  weatherOn: date("weather_on"), // 날씨 알림을 마지막으로 보낸 날
+  coldOn: date("cold_on"), // 그중 한파 알림
+  coldLevel: integer("cold_level"),
+  tasksOn: date("tasks_on"), // 할 일 알림을 마지막으로 보낸 날
+}).enableRLS();
+
+/** 서버가 스스로 만들어 쓰는 열쇠 (웹 푸시 서명). 사람이 등록할 필요가 없게 처음 쓸 때 만들어요. */
+export const serverKeys = pgTable("server_keys", {
+  id: text("id").primaryKey(),
+  value: encJson<{ publicKey: string; privateKey: string }>("value").notNull(),
+  createdAt: createdAt(),
+}).enableRLS();
+
 
 // ── 단지 (가입 승인형 단지 공간) ───────────────────────────
 export type ComplexAccount = { label: string; bank: string; number: string; holder: string; fund?: string };
