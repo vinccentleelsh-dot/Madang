@@ -42,6 +42,12 @@ export async function destroySession() {
   jar.delete(COOKIE);
 }
 
+/** 지금 로그인의 번호 (쿠키 값의 해시). 알림을 켠 기기를 로그인과 묶을 때 씁니다. */
+export async function getSessionId(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  return token ? hashToken(token) : null;
+}
+
 export type CurrentUser = typeof schema.users.$inferSelect;
 
 export async function getUser(): Promise<CurrentUser | null> {

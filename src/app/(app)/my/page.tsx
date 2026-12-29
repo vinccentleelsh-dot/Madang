@@ -183,6 +183,15 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
           </Link>
 
+          <Link href="/notifications/settings" className="card tap flex items-center gap-3.5 p-5">
+            <Art name="mega" size={44} />
+            <span className="flex-1">
+              <span className="block font-bold">알림 설정</span>
+              <span className="text-[13px] text-mute">한파, 할 일, 단지 소식을 휴대폰이나 PC로 받아요</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+          </Link>
+
           {needsApproval() && isOperator(user.id) && (
             <Link href="/operator" className="card tap flex items-center gap-3.5 p-5">
               <span className="icon-tile size-11"><ShieldCheck size={21} strokeWidth={1.8} aria-hidden /></span>

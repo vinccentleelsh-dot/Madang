@@ -50,6 +50,10 @@ export default async function PrivacyPage() {
               서비스는 파일 크기와 올린 날만 알고 내용은 볼 수 없습니다. 도면 암호와 복구 코드는 서버로 보내거나 저장하지 않습니다.
             </li>
             <li>
+              <b>휴대폰·PC 알림을 켤 때(선택)</b>: 그 기기로 알림을 보내는 데 쓰는 주소와 열쇠(브라우저가 만듦), 받기로 고른 알림 갈래. 알림을
+              끄거나 로그아웃하면 그 기기의 정보는 지웁니다.
+            </li>
+            <li>
               <b>자동으로 생기는 정보</b>: 로그인 유지용 쿠키(세션), 접속 기록
             </li>
           </ul>
@@ -107,6 +111,7 @@ export default async function PrivacyPage() {
               <Row who="Google LLC" what="구글 로그인" />
               <Row who="Anthropic, PBC" what="이용자가 AI 읽기를 고른 파일의 내용 읽기 (건축물대장 사진·PDF, AI로 읽는 엑셀 표의 내용)" />
               <Row who="국토교통부 (브이월드, 건축물대장)" what="단지 운영진이 주소로 배치도를 만들 때, 고른 땅의 지번으로 땅 모양과 건물 정보 조회. 단지 회원이 배치도를 볼 때 배경 지도 불러오기. 땅 모양과 배경 지도는 이용자의 브라우저에서 브이월드에 바로 요청합니다" />
+              <Row who="Google, Apple, Mozilla, Microsoft" what="알림을 켠 기기로 알림 전달 (쓰는 브라우저를 만든 회사 한 곳). 알림 내용은 그 기기만 읽을 수 있게 암호화해 보냅니다" />
               <Row who="기상청, Open-Meteo" what="날씨 조회 (대략적인 위치만 전달)" />
             </tbody>
           </table>
