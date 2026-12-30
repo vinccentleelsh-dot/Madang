@@ -6,14 +6,17 @@ import { CopyButton } from "@/components/CopyButton";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Notice } from "@/components/ui";
 import { MIN_PASSPHRASE, changePassphrase, createVault, openVault, passphraseProblem, type Vault } from "@/lib/drawingCrypto";
+import { openedFiles } from "@/lib/openedFiles";
 import { resetVault, savePassphrase, saveVault } from "./actions";
 
-// 푼 열쇠는 이 탭의 메모리에만 둬요. 새로고침하거나 탭을 닫거나 한동안 안 쓰면 다시 잠겨요.
+// 푼 열쇠와 도면은 이 탭의 메모리에만 둬요. 새로고침하거나 탭을 닫거나 한동안 안 쓰면 다시 잠겨요.
 const IDLE_MS = 15 * 60_000;
 let open: { homeId: string; key: CryptoKey } | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
+const files = openedFiles();
 function setOpen(next: typeof open) {
+  if (next?.homeId !== open?.homeId) files.clear(); // 잠그면 푼 도면도 함께 버려요
   open = next;
   touch();
   listeners.forEach((f) => f());
@@ -23,6 +26,13 @@ function touch() {
   if (open) timer = setTimeout(() => setOpen(null), IDLE_MS);
 }
 export const lockVault = () => setOpen(null);
+
+/** 잠기기 전에 한 번 연 도면. 없으면 null */
+export const openedFile = files.get;
+/** 받는 사이에 잠겼으면 남기지 않아요 */
+export function keepFile(key: CryptoKey, id: string, file: Uint8Array<ArrayBuffer>) {
+  if (open?.key === key) files.keep(id, file);
+}
 
 function useKey(homeId: string) {
   const cur = useSyncExternalStore(
