@@ -140,6 +140,7 @@ function Uploader({ cryptoKey }: { cryptoKey: CryptoKey }) {
                     </select>
                   </div>
                 )}
+                {type?.view === "dwg" && !it.done && <p className="text-[13px] text-mute">DWG도 캐드 없이 화면에서 바로 볼 수 있고, PDF로 내려받을 수 있어요.</p>}
                 {type && !type.view && !it.done && (
                   <p className="text-[13px] text-mute">{extOf(it.file.name).toUpperCase()}는 보관과 내려받기만 돼요. 설계사무소에 PDF로도 받아 두면 휴대폰에서 바로 볼 수 있어요.</p>
                 )}
