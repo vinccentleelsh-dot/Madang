@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EMPTY_MODEL, SHAPES, alignFile, centerOf, distToRing, editLot, fitHouse, followMap, groundAt, inRing, lotsOf, outline, ownerOf, sunAt, transform, type ComplexModel, type ModelFile, type Point } from "../complexModel";
+import { EMPTY_MODEL, SHAPES, alignFile, centerOf, distToRing, editLot, fitHouse, followMap, groundAt, inRing, isWing, lotsOf, outline, ownerOf, sunAt, transform, type ComplexModel, type ModelFile, type Point } from "../complexModel";
 import { modelFileSchema, modelSchema } from "../complexModelSchema";
 import type { ComplexMap } from "../parcels";
 
@@ -57,7 +57,7 @@ test("땅 하나 고치기: 집, 집 없음, 높이, 되돌리기", () => {
 test("돌리고 키워도 가운데는 그대로", () => {
   const h = fitHouse(lotsOf(map, units, EMPTY_MODEL)[0].rings, "two")!;
   const four = [1, 2, 3, 4].reduce((x) => transform(x, { turn: 90 }), h);
-  h.forEach((p, i) => { const q = four[i]; assert.ok(p.k !== "p" && q.k !== "p" && Math.hypot(p.x - q.x, p.y - q.y) < 0.1 && p.a === q.a); });
+  h.forEach((p, i) => { const q = four[i]; assert.ok(isWing(p) && isWing(q) && Math.hypot(p.x - q.x, p.y - q.y) < 0.1 && p.a === q.a); });
   const big = transform(h, { scale: 1.2 });
   assert.ok(Math.hypot(centerOf(big)[0] - centerOf(h)[0], centerOf(big)[1] - centerOf(h)[1]) < 0.05);
 });
@@ -112,4 +112,20 @@ test("저장 전 검사: 너무 먼 값과 모르는 모양은 거절", () => {
   const ok = (part: object) => modelSchema.safeParse({ ...EMPTY_MODEL, houses: [[part]] }).success;
   assert.ok(ok(wing));
   assert.ok(!ok({ ...wing, x: 99_999 }) && !ok({ ...wing, k: "z" }) && !ok({ ...wing, c: 99 }) && !ok({ ...wing, x: NaN }));
+});
+
+test("도면으로 만든 집과 땅: 옮기고 돌려도 높이는 그대로, 파일 맞추기에서도 함께 옮김", () => {
+  const box = { c: "#ffffff", p: [2, 0, 2, 8, 0, 2, 8, 5, 8], i: [0, 1, 2] };
+  const solid = { k: "m" as const, pts: [[2, 2], [8, 2], [8, 8], [2, 8]] as Point[], f: 2, c: 0, mesh: [box] };
+  const [moved] = transform([solid], { dx: 1, turn: 90 });
+  assert.ok(moved.k === "m");
+  assert.deepEqual(moved.mesh[0].p, [9, 0, 2, 9, 0, 8, 3, 5, 8]);
+  const lots = lotsOf(map, units, EMPTY_MODEL);
+  const file: ModelFile = { ...EMPTY_MODEL, houses: [[solid]], land: [box], lots: lots.slice(0, 6).map((l) => ({ name: l.name, mid: [l.mid[0] - 20, l.mid[1]] })) };
+  assert.ok(modelFileSchema.safeParse(file).success);
+  const { model } = alignFile(file, map, units)!;
+  assert.deepEqual(model.land?.[0].p, [22, 0, 2, 28, 0, 2, 28, 5, 8]);
+  assert.equal(lotsOf(map, units, model)[1].house?.[0].k, "m");
+  // 없는 꼭짓점을 가리키면 거절
+  assert.ok(!modelFileSchema.safeParse({ ...file, land: [{ ...box, i: [0, 1, 9] }] }).success);
 });

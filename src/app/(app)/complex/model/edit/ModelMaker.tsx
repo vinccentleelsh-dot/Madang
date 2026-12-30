@@ -7,7 +7,7 @@ import { ParcelMap } from "@/components/ParcelMap";
 import { Stage } from "@/components/model3d/Stage";
 import type { View } from "@/components/model3d/scene";
 import { boxOf, labelAt, pad, pathOf, type Anchor, type ComplexMap } from "@/lib/parcels";
-import { COLORS, MAX_PARTS, ROOFS, SHAPES, centerOf, editLot, fitHouse, largest, lotsOf, outline, ownerOf, transform, type ComplexModel, type House, type ModelLot, type Part, type Point, type Shape, type Wing } from "@/lib/complexModel";
+import { COLORS, MAX_PARTS, ROOFS, SHAPES, centerOf, editLot, fitHouse, isWing, largest, lotsOf, outline, ownerOf, transform, type ComplexModel, type House, type ModelLot, type Part, type Point, type Shape } from "@/lib/complexModel";
 import { cn } from "@/lib/util";
 import { readModelFile, saveModel } from "../actions";
 
@@ -108,7 +108,7 @@ export function ModelMaker({ map, units, mine, first, mapKey }: { map: ComplexMa
   function addPart() {
     if (!lot || (lot.house?.length ?? 0) >= MAX_PARTS) return;
     const [x, y] = lot.house ? centerOf(lot.house) : lot.mid;
-    const a = lot.house?.find((p): p is Wing => p.k !== "p")?.a ?? 0;
+    const a = lot.house?.find(isWing)?.a ?? 0;
     const house: House = [...(lot.house ?? []), { k: "g", x, y, l: 7, w: 5, a, f: 1, c: 0 }];
     setHouse(house, `add${house.length}`);
     setPart(house.length - 1);
@@ -141,6 +141,7 @@ export function ModelMaker({ map, units, mine, first, mapKey }: { map: ComplexMa
 
   const wings = lot?.house ?? [];
   const one = part === null ? undefined : wings[part];
+  const drawn = (one ? [one] : wings).some((p) => p.k === "m");
   const same = <T,>(f: (p: Part) => T) => { const v = (one ? [one] : wings).map(f); return v.every((x) => x === v[0]) ? v[0] : undefined; };
 
   return (
@@ -199,7 +200,7 @@ export function ModelMaker({ map, units, mine, first, mapKey }: { map: ComplexMa
                   {wings.length > 1 && wings.map((_, i) => <button key={i} type="button" className={part === i ? "chip-on" : "chip"} aria-pressed={part === i} onClick={() => setPart(i)}>{i + 1}동</button>)}
                   <button type="button" className="chip disabled:opacity-40" onClick={addPart} disabled={wings.length >= MAX_PARTS}><Plus size={16} strokeWidth={2} aria-hidden />동 더하기</button>
                 </Field>
-                {one && one.k !== "p" ? (
+                {one && isWing(one) ? (
                   <div className="space-y-2">
                     <Slide label="길이" unit="m" min={2} max={30} step={0.5} value={one.l} onChange={(l) => change("l", (p) => ({ ...p, l }) as Part)} />
                     <Slide label="폭" unit="m" min={2} max={20} step={0.5} value={one.w} onChange={(w) => change("w", (p) => ({ ...p, w }) as Part)} />
@@ -211,22 +212,23 @@ export function ModelMaker({ map, units, mine, first, mapKey }: { map: ComplexMa
                     <Step label="크기" down="작게" up="크게" onStep={(d) => setHouse(transform(wings, { scale: d > 0 ? 1.05 : 1 / 1.05 }), "scale")} />
                   </div>
                 ) : null}
-                <Field title="층수">
-                  {FLOORS.map((f) => <button key={f} type="button" className={same((p) => p.f) === f ? "chip-on" : "chip"} aria-pressed={same((p) => p.f) === f} onClick={() => change("f", (p) => ({ ...p, f }))}>{f === 1.5 ? "1층+다락" : f === 2.5 ? "2층+다락" : `${f}층`}</button>)}
-                </Field>
-                {(one ? one.k !== "p" : wings.some((p) => p.k !== "p")) && (
+                {drawn && <p className="text-[14px] text-mute">도면으로 만든 집이라 옮기고 돌리는 것만 할 수 있어요. 위에서 다른 모양을 고르면 새로 만들어요.</p>}
+                {!drawn && <Field title="층수">
+                  {FLOORS.map((f) => <button key={f} type="button" className={same((p) => p.f) === f ? "chip-on" : "chip"} aria-pressed={same((p) => p.f) === f} onClick={() => change("f", (p) => (p.k === "m" ? p : { ...p, f }))}>{f === 1.5 ? "1층+다락" : f === 2.5 ? "2층+다락" : `${f}층`}</button>)}
+                </Field>}
+                {(one ? isWing(one) : wings.some(isWing)) && (
                   <Field title="지붕">
-                    {ROOFS.map((r) => <button key={r.value} type="button" className={same((p) => p.k) === r.value ? "chip-on" : "chip"} aria-pressed={same((p) => p.k) === r.value} onClick={() => change("k", (p) => (p.k === "p" ? p : { ...p, k: r.value, s: undefined }))}>{r.label}</button>)}
+                    {ROOFS.map((r) => <button key={r.value} type="button" className={same((p) => p.k) === r.value ? "chip-on" : "chip"} aria-pressed={same((p) => p.k) === r.value} onClick={() => change("k", (p) => (isWing(p) ? { ...p, k: r.value, s: undefined } : p))}>{r.label}</button>)}
                   </Field>
                 )}
                 {one?.k === "g" || one?.k === "f" ? (
                   <Field title="태양광">
-                    {(one.k === "g" ? ([[undefined, "없음"], ["R", "한쪽"], ["L", "반대쪽"]] as const) : ([[undefined, "없음"], ["S", "있음"]] as const)).map(([s, label]) => <button key={label} type="button" className={one.s === s ? "chip-on" : "chip"} aria-pressed={one.s === s} onClick={() => change("s", (p) => (p.k === "p" ? p : { ...p, s }))}>{label}</button>)}
+                    {(one.k === "g" ? ([[undefined, "없음"], ["R", "한쪽"], ["L", "반대쪽"]] as const) : ([[undefined, "없음"], ["S", "있음"]] as const)).map(([s, label]) => <button key={label} type="button" className={one.s === s ? "chip-on" : "chip"} aria-pressed={one.s === s} onClick={() => change("s", (p) => (isWing(p) ? { ...p, s } : p))}>{label}</button>)}
                   </Field>
                 ) : null}
-                <Field title="지붕 색">
-                  {COLORS.map((c, i) => <button key={c.hex} type="button" className={cn("size-10 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.14)]", same((p) => p.c) === i && "outline-3 outline-offset-2 outline-ink")} style={{ background: c.hex }} aria-label={c.label} aria-pressed={same((p) => p.c) === i} onClick={() => change("c", (p) => ({ ...p, c: i }))} />)}
-                </Field>
+                {!drawn && <Field title="지붕 색">
+                  {COLORS.map((c, i) => <button key={c.hex} type="button" className={cn("size-10 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.14)]", same((p) => p.c) === i && "outline-3 outline-offset-2 outline-ink")} style={{ background: c.hex }} aria-label={c.label} aria-pressed={same((p) => p.c) === i} onClick={() => change("c", (p) => (p.k === "m" ? p : { ...p, c: i }))} />)}
+                </Field>}
                 {one && <button type="button" className="btn-ghost w-full" onClick={removePart}>이 동 지우기</button>}
               </>
             )}

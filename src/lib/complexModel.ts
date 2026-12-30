@@ -12,7 +12,12 @@ export type Point = [number, number];
 export type Wing = { k: "g" | "f" | "d"; x: number; y: number; l: number; w: number; a: number; f: number; c: number; s?: "L" | "R" | "S" };
 /** 네모가 아닌 동. 꼭짓점을 그대로 적어요 */
 export type Poly = { k: "p"; pts: Point[]; f: number; c: number };
-export type Part = Wing | Poly;
+/** 삼각형으로 그대로 적은 모양. p는 x, 높이, y를 이어 적은 꼭짓점이고 i는 그 번호. m: 유리·지붕·태양광·비치는 난간, s: 매끈하게, n: 그림자 없음 */
+export type Mesh = { c: string; m?: "g" | "r" | "p" | "t"; s?: 1; n?: 1; p: number[]; i: number[] };
+/** 도면으로 만든 집. pts는 위에서 본 테두리, mesh의 높이는 땅에서부터 */
+export type Solid = { k: "m"; pts: Point[]; f: number; c: number; mesh: Mesh[] };
+export type Part = Wing | Poly | Solid;
+export const isWing = (p: Part): p is Wing => p.k === "g" || p.k === "f" || p.k === "d";
 export type House = Part[];
 export type Thing = { k: "play" | "court"; pts: Point[] } | { k: "road"; rings: Point[][] } | { k: "stairs"; a: Point; b: Point };
 /** 땅의 높낮이를 바둑판으로 적은 것. 왼쪽 위(x, y)부터 step 미터 간격 */
@@ -28,8 +33,10 @@ export type ComplexModel = {
   bare: Point[];
   things: Thing[];
   terrain?: Terrain;
-  /** 둘레 숲의 나무: x, y, 크기 */
-  woods?: [number, number, number][];
+  /** 땅과 길, 옹벽을 그대로 적은 것. 있으면 바닥을 저절로 만들지 않아요 */
+  land?: Mesh[];
+  /** 나무: x, y, 크기, 종류(0 숲, 1 길가, 2 마당) */
+  woods?: ([number, number, number] | [number, number, number, number])[];
 };
 
 export const EMPTY_MODEL: ComplexModel = { v: 1, houses: [], levels: [], bare: [], things: [] };
@@ -89,7 +96,7 @@ export const largest = (rings: Ring[]) => rings.reduce((a, b) => (ringArea(b) > 
 
 /** 위에서 본 동의 테두리. 네모는 [뒤왼쪽, 앞왼쪽, 앞오른쪽, 뒤오른쪽] 순서로, 0→1이 용마루 방향 */
 export function outline(p: Part): Point[] {
-  if (p.k === "p") return p.pts;
+  if (!isWing(p)) return p.pts;
   const [ux, uy] = [Math.cos(rad(p.a)), Math.sin(rad(p.a))];
   return ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([s, t]) => [p.x + (ux * s * p.l) / 2 - (uy * t * p.w) / 2, p.y + (uy * s * p.l) / 2 + (ux * t * p.w) / 2]);
 }
@@ -99,6 +106,13 @@ export function centerOf(house: House): Point {
   return [b.x + b.w / 2, b.y + b.h / 2];
 }
 
+const moveMesh = (m: Mesh, go: (p: Point) => Point): Mesh => {
+  const p = [...m.p];
+  for (let i = 0; i < p.length; i += 3) [p[i], p[i + 2]] = go([p[i], p[i + 2]]);
+  return { ...m, p };
+};
+const movePlain = (p: Poly | Solid, go: (p: Point) => Point): Part => (p.k === "m" ? { ...p, pts: p.pts.map(go), mesh: p.mesh.map((m) => moveMesh(m, go)) } : { ...p, pts: p.pts.map(go) });
+
 /** 점 하나를 옮기고, 가운데(c)를 축으로 돌리고, 키우는 일을 집 전체에 */
 export function transform(house: House, o: { dx?: number; dy?: number; turn?: number; scale?: number; about?: Point }): House {
   const { dx = 0, dy = 0, turn = 0, scale = 1 } = o;
@@ -106,7 +120,7 @@ export function transform(house: House, o: { dx?: number; dy?: number; turn?: nu
   const [cos, sin] = [Math.cos(rad(turn)), Math.sin(rad(turn))];
   const go = ([x, y]: Point): Point => [r2(cx + ((x - cx) * cos - (y - cy) * sin) * scale + dx), r2(cy + ((x - cx) * sin + (y - cy) * cos) * scale + dy)];
   return house.map((p): Part => {
-    if (p.k === "p") return { ...p, pts: p.pts.map(go) };
+    if (!isWing(p)) return movePlain(p, go);
     const [x, y] = go([p.x, p.y]);
     return { ...p, x, y, l: r2(p.l * scale), w: r2(p.w * scale), a: r2((((p.a + turn) % 360) + 360) % 360) };
   });
@@ -174,6 +188,7 @@ export type ModelLot = {
   auto: boolean;
 };
 
+const AUTO_COLORS = [0, 1, 0, 2, 7];
 /** 이름이 건물인 공용 땅에는 집을 세워 둬요 */
 const HALL = /관리|회관|경비|사무/;
 
@@ -203,7 +218,11 @@ export function lotsOf(map: ComplexMap, units: { id: string; lotNo: string; occu
     if (l.house || bare.has(l)) continue;
     const unit = l.unitId ? byId.get(l.unitId) : undefined;
     if (unit ? !unit.occupied : !HALL.test(l.name)) continue;
-    l.house = fitHouse(l.rings, "one");
+    const pick = Math.round(l.mid[0] * 7 + l.mid[1] * 13);
+    const kind = SHAPES[(pick * 7) % 5 % SHAPES.length].value;
+    l.house = (unit ? fitHouse(l.rings, kind) : null) ?? fitHouse(l.rings, "one");
+    // 모양이 다 같으면 어느 집인지 알아보기 어려워서 자리마다 다르게 해요. 배치도가 같으면 늘 같은 모양이에요
+    if (l.house) l.house = l.house.map((p) => ({ ...p, c: AUTO_COLORS[pick % AUTO_COLORS.length] }));
     l.auto = Boolean(l.house);
   }
   return lots;
@@ -262,7 +281,7 @@ function move(m: ComplexModel, go: (p: Point) => Point, turn: number): ComplexMo
   return {
     ...m,
     houses: m.houses.map((h) => h.map((p): Part => {
-      if (p.k === "p") return { ...p, pts: p.pts.map(go) };
+      if (!isWing(p)) return movePlain(p, go);
       const [x, y] = go([p.x, p.y]);
       return { ...p, x, y, a: r2((((p.a + turn) % 360) + 360) % 360) };
     })),
@@ -270,7 +289,8 @@ function move(m: ComplexModel, go: (p: Point) => Point, turn: number): ComplexMo
     bare: m.bare.map(go),
     things: m.things.map((t): Thing => (t.k === "stairs" ? { ...t, a: go(t.a), b: go(t.b) } : t.k === "road" ? { ...t, rings: t.rings.map((r) => r.map(go)) } : { ...t, pts: t.pts.map(go) })),
     ...(m.terrain && { terrain: { ...m.terrain, x: tx, y: ty } }),
-    ...(m.woods && { woods: m.woods.map(([x, y, s]) => [...go([x, y]), s]) }),
+    ...(m.land && { land: m.land.map((x) => moveMesh(x, go)) }),
+    ...(m.woods && { woods: m.woods.map(([x, y, s, k = 0]) => [...go([x, y]), s, k] as [number, number, number, number]) }),
   };
 }
 
@@ -317,8 +337,8 @@ function alignBy(key: (s: string) => string, file: ModelFile, map: ComplexMap, u
   }
   const off = Math.max(...fit.err);
   if (off > 8 || Math.abs(fit.t) > 0.2) return null;
-  const { v, houses, levels, bare, things, terrain, woods } = file;
-  return { model: { ...move({ v, houses, levels, bare, things, terrain, woods }, fit.go, (fit.t * 180) / Math.PI), ...(map.at && { at: map.at }) }, matched: pairs.length, off: r2(off) };
+  const { v, houses, levels, bare, things, terrain, land, woods } = file;
+  return { model: { ...move({ v, houses, levels, bare, things, terrain, land, woods }, fit.go, (fit.t * 180) / Math.PI), ...(map.at && { at: map.at }) }, matched: pairs.length, off: r2(off) };
 }
 
 // ── 해 ───────────────────────────────────────────────────

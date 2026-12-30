@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { COLORS, FLOOR_M, distToRing, groundAt, inRing, largest, lotsOf, outline, placeOf, sunAt, type ComplexModel, type ModelLot, type Part, type Point, type Thing } from "@/lib/complexModel";
+import { COLORS, FLOOR_M, distToRing, groundAt, inRing, isWing, largest, lotsOf, outline, placeOf, sunAt, type ComplexModel, type Mesh, type ModelLot, type Part, type Point, type Thing } from "@/lib/complexModel";
 import type { ComplexMap } from "@/lib/parcels";
 
 /**
@@ -15,6 +15,8 @@ export type Scene3d = {
   view: (v: View | { lot: number }) => void;
   select: (lot: number | null) => void;
   labels: (on: boolean) => void;
+  /** 오른쪽 몇 픽셀을 단추판이 가리는지. 단지가 남은 자리 가운데에 오게 해요 */
+  cover: (px: number) => void;
   dispose: () => void;
 };
 
@@ -35,7 +37,7 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
   box.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#f4f5f7");
+  scene.background = new THREE.Color("#ffffff");
   const camera = new THREE.PerspectiveCamera(34, 1, 1, 4000);
   const controls = new OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enableDamping: !still, dampingFactor: 0.08, maxPolarAngle: 1.5, minDistance: 14 });
@@ -144,7 +146,21 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     if (pos.length) put(geoOf(pos), GLASS, lot, false);
   }
 
+  const LOOKS = { g: { roughness: 0.35, metalness: 0.1 }, r: { roughness: 0.55, metalness: 0.25 }, p: { roughness: 0.3, metalness: 0.4 }, t: { roughness: 0.2, transparent: true, opacity: 0.45 } } as const;
+  /** 삼각형으로 적은 모양 그대로 */
+  function mesh(m: Mesh, y: number, lot?: number) {
+    let g = geoOf(m.p.map((v, i) => (i % 3 === 1 ? v + y : v)), m.i);
+    if (!m.s) {
+      const flat = g.toNonIndexed();
+      g.dispose();
+      flat.computeVertexNormals();
+      g = flat;
+    }
+    put(g, mat(m.c, m.m && LOOKS[m.m]), lot, !m.n);
+  }
+
   function building(p: Part, y: number, lot: number) {
+    if (p.k === "m") return p.mesh.forEach((m) => mesh(m, y, lot));
     const base = outline(p);
     const top = y + p.f * FLOOR_M;
     const c: Point = [base.reduce((s, q) => s + q[0], 0) / base.length, base.reduce((s, q) => s + q[1], 0) / base.length];
@@ -158,7 +174,7 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
       if (p.k === "f" && p.s) for (const t of [-0.28, 0.05]) { const at = (s: number, u: number, yy: number): V3 => { const f = (i: 0 | 1) => base[0][i] + (base[1][i] - base[0][i]) * s + (base[3][i] - base[0][i]) * u; return [f(0), yy, f(1)]; }; quad(at(0.12, 0.5 + t, top + 0.75), at(0.88, 0.5 + t, top + 0.75), at(0.88, 0.5 + t + 0.22, top + 0.4), at(0.12, 0.5 + t + 0.22, top + 0.4), PANEL, lot); }
       return;
     }
-    if (p.k !== "g") return;
+    if (!isWing(p)) return;
     const h = p.w / 2;
     const [ux, uz] = [Math.cos((p.a * Math.PI) / 180), Math.sin((p.a * Math.PI) / 180)];
     const at = (s: number, t: number, yy: number): V3 => [p.x + ux * (s - p.l / 2) - uz * t, yy, p.y + uz * (s - p.l / 2) + ux * t];
@@ -249,6 +265,7 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     // 높이가 없는 단지는 땅이 길보다 한 뼘 올라오게만 해요
     const curb = hilly ? 0 : 0.25;
     const drop = model.terrain ? 0 : hilly ? 0.5 : 0;
+    const land = model.land;
     const ground = (p: Point) => groundAt(lots, model.terrain, p) - drop;
     const topAt = (p: Point) => { const l = lots.find((x) => !x.common && inRing(largest(x.rings), p)); return l ? l.h + curb : ground(p); };
 
@@ -264,13 +281,16 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const p: Point = [x0 + ((x1 - x0) * i) / (nx - 1), z0 + ((z1 - z0) * j) / (nz - 1)];
       const l = lots.find((q) => !q.common && inRing(largest(q.rings), p));
-      const y = l ? Math.min(ground(p), l.h - 0.4) : ground(p);
+      let y = l ? Math.min(ground(p), l.h - 0.4) : ground(p);
+      // 땅을 그대로 적은 모형에서는 배치도와 어긋난 틈만 메우게, 둘레에서 가장 낮은 높이보다 더 아래에 깔아요
+      if (land && T) for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) y = Math.min(y, ground([p[0] + dx * T.step, p[1] + dz * T.step]) - 0.4);
       low = Math.min(low, y);
       pos.push(p[0], y, p[1]);
       if (i && j) idx.push((j - 1) * nx + i - 1, j * nx + i - 1, j * nx + i, (j - 1) * nx + i - 1, j * nx + i, (j - 1) * nx + i);
     }
     put(geoOf(pos, idx), mat(T ? "#a9b98a" : "#dfe5d6"), undefined, false);
-    { // 받침의 옆면
+    land?.forEach((m) => mesh(m, 0));
+    if (!land) { // 받침의 옆면
       const edge = [...Array(nx).keys()].concat([...Array(nz).keys()].map((j) => j * nx + nx - 1), [...Array(nx).keys()].map((i) => nz * nx - 1 - i), [...Array(nz).keys()].map((j) => (nz - 1 - j) * nx));
       const s: number[] = [];
       for (let i = 1; i < edge.length; i++) { const [a, b] = [edge[i - 1] * 3, edge[i] * 3]; const f = low - 4; s.push(pos[a], f, pos[a + 2], pos[b], f, pos[b + 2], pos[b], pos[b + 1], pos[b + 2], pos[a], f, pos[a + 2], pos[b], pos[b + 1], pos[b + 2], pos[a], pos[a + 1], pos[a + 2]); }
@@ -279,7 +299,9 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
 
     rim = [];
     for (const l of lots) {
-      if (l.common && !l.house) {
+      if (l.common && !l.house && land) {
+        // 길은 land에 이미 있어요
+      } else if (l.common && !l.house) {
         // 길과 공용 땅은 바닥을 따라 얇게
         const dense = l.rings.map((r) => r.flatMap((p, i) => { const q = r[(i + 1) % r.length]; const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6)); return Array.from({ length: n }, (_, k): Point => [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]); }));
         const green = /놀이|공원|정원|녹지|화단/.test(l.name);
@@ -287,7 +309,7 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
         if (/놀이/.test(l.name) && !model.things.some((t) => t.k === "play")) thing({ k: "play", pts: disc(l.mid, 5) }, ground, ground);
       } else {
         const y = l.h + curb;
-        for (const r of l.rings) put(sideOf(r, (p) => Math.min(ground(p), y) - 0.6, y), CONCRETE, l.i);
+        for (const r of l.rings) put(sideOf(r, (p) => Math.min(ground(p), y) - (land ? 6 : 0.6), y), CONCRETE, l.i);
         put(topOf(l.rings, y), mat(l.common ? "#cfcac0" : l.house ? "#9dbb78" : "#d3cfa9"), l.i);
         for (const p of l.house ?? []) building(p, y, l.i);
       }
@@ -302,7 +324,7 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     b.getCenter(mid);
     radius = Math.max(30, b.getSize(v3(0, 0, 0)).length() / 2);
     controls.maxDistance = radius * 9;
-    scene.fog = T ? new THREE.Fog("#f4f5f7", radius * 6, radius * 14) : null;
+    scene.fog = T ? new THREE.Fog("#ffffff", radius * 6, radius * 14) : null;
     const s = radius * 1.15 + 15;
     Object.assign(light.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 10, far: radius * 8 });
     light.shadow.camera.updateProjectionMatrix();
@@ -323,15 +345,22 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
   }
 
   function trees(ground: (p: Point) => number, curb: number) {
-    const list: { x: number; y: number; z: number; s: number; wood: boolean }[] = (data!.model.woods ?? []).map(([x, z, s]) => ({ x, z, y: ground([x, z]), s, wood: true }));
-    for (const l of lots) {
+    const woods = data!.model.woods ?? [];
+    const list: { x: number; y: number; z: number; s: number; kind: number }[] = [];
+    for (const [x, z, s, kind = 0] of woods) {
+      const l = lots.find((q) => !q.common && inRing(largest(q.rings), [x, z]));
+      const parts = l?.house?.map(outline) ?? [];
+      if (!parts.some((o) => inRing(o, [x, z]) || distToRing(o, [x, z]) < 0.8)) list.push({ x, z, y: l ? l.h + curb : ground([x, z]), s, kind });
+    }
+    const planted = woods.some((t) => t[3] === 2);
+    for (const l of planted ? [] : lots) {
       if (l.common || !l.house) continue;
       const ring = largest(l.rings);
       const [xs, zs] = [ring.map((p) => p[0]), ring.map((p) => p[1])];
       for (let i = 0, n = 0; i < 40 && n < 3; i++) {
         const p: Point = [Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs)), Math.min(...zs) + rand() * (Math.max(...zs) - Math.min(...zs))];
         if (!inRing(ring, p) || distToRing(ring, p) < 1.2 || l.house.some((q) => { const o = outline(q); return inRing(o, p) || distToRing(o, p) < 1.5; })) continue;
-        list.push({ x: p[0], z: p[1], y: l.h + curb, s: 0.8 + rand() * 0.4, wood: false });
+        list.push({ x: p[0], z: p[1], y: l.h + curb, s: 0.8 + rand() * 0.4, kind: 2 });
         n++;
       }
     }
@@ -341,10 +370,10 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     const [m, q, col] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Color()];
     const [wood, yard] = [["#5f7f46", "#6d8d4e", "#7b9957", "#56753f", "#889f5c"], ["#7ea254", "#93b063", "#b06a4c", "#6d9450"]];
     list.forEach((t, i) => {
-      const [r, hh] = t.wood ? [2.5 * t.s, 4.2 * t.s] : [0.95 * t.s, 1.3 * t.s];
-      crown.setMatrixAt(i, m.compose(v3(t.x, t.y + hh, t.z), q.setFromEuler(new THREE.Euler(rand(), rand() * 6, 0)), v3(r, r * 1.15, r)));
+      const [r, hh] = ([[2.5, 4.2], [1.9, 3.6], [0.95, 1.3]] as const)[t.kind].map((v) => v * t.s);
+      crown.setMatrixAt(i, m.compose(v3(t.x, t.y + hh, t.z), q.setFromEuler(new THREE.Euler(rand(), rand() * 6, 0)), v3(r, r * (t.kind ? 1.05 : 1.25), r)));
       trunk.setMatrixAt(i, m.compose(v3(t.x, t.y + hh / 2 - 0.2, t.z), q.identity(), v3(1, hh, 1)));
-      const c = t.wood ? wood : yard;
+      const c = t.kind === 2 ? yard : wood;
       crown.setColorAt(i, col.set(c[Math.floor(rand() * c.length)]));
     });
     for (const o of [crown, trunk]) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; group.add(o); }
@@ -366,8 +395,11 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
 
   // ── 보는 자리 ──
   /** 단지가 화면에 꽉 차고 가운데 오는 자리 */
-  function frameAll(dir: THREE.Vector3): { target: THREE.Vector3; from: THREE.Vector3 } {
+  function frameAll(dir: THREE.Vector3): { target: THREE.Vector3; from: THREE.Vector3; d: number } {
     const cam = camera.clone();
+    cam.clearViewOffset();
+    cam.aspect = (box.clientWidth - covered) / box.clientHeight || 1;
+    cam.updateProjectionMatrix();
     const target = mid.clone();
     const p = v3(0, 0, 0);
     let d = radius;
@@ -386,7 +418,7 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
       const [right, ahead] = [cx * half * cam.aspect, (cy * half) / Math.max(0.3, dir.y)];
       target.add(v3(-fz * right + fx * ahead, 0, fx * right + fz * ahead));
     }
-    return { target: target.clone(), from: target.clone().addScaledVector(dir, d) };
+    return { target: target.clone(), from: target.clone().addScaledVector(dir, d), d };
   }
   function view(v: View | { lot: number }, jump = false) {
     const tall = camera.aspect < 1;
@@ -397,8 +429,10 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
       target = v3(home.mid[0], home.h + 2, home.mid[1]);
       from = target.clone().add(v3(-9, 28, 48).multiplyScalar((tall ? 1.35 : 1) * Math.max(0.9, Math.sqrt(home.m2 / 380))));
     } else {
-      const dir = (v === "top" ? v3(0, 1, 0.004) : v3(0.3, 0.8, 0.9)).normalize();
-      ({ target, from } = frameAll(dir));
+      // 비스듬히 보는 두 자리 가운데 단지가 더 크게 보이는 쪽 (세로로 긴 휴대폰 화면에서 달라져요)
+      const dirs = v === "top" ? [v3(0, 1, 0.004)] : tall ? [v3(0.3, 0.72, 0.93), v3(0.92, 0.95, 0.55)] : [v3(0.3, 0.72, 0.93)];
+      const seen = dirs.map((d) => frameAll(d.normalize()));
+      ({ target, from } = seen[1] && seen[1].d < seen[0].d * 0.88 ? seen[1] : seen[0]);
     }
     if (jump || still) {
       camera.position.copy(from);
@@ -441,13 +475,16 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
   controls.addEventListener("change", () => { dirty = true; });
 
   let sized = false;
+  let covered = 0;
   let last: View | { lot: number } = "all";
   function fit() {
     const [w, h] = [box.clientWidth, box.clientHeight];
     if (!w || !h) return;
     renderer.setSize(w, h);
     camera.aspect = w / h;
-    camera.fov = w < h ? 42 : 34;
+    camera.fov = w < h ? 40 : 32;
+    if (covered) camera.setViewOffset(w, h, covered / 2, 0, w, h);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     if (!sized && data) view(last, true);
     sized = true;
@@ -492,6 +529,12 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     },
     select,
     labels: (on) => { showLabels = on; labelBox.style.display = on ? "" : "none"; dirty = true; },
+    cover: (px) => {
+      if (px === covered) return;
+      covered = px;
+      fit();
+      if (sized) view(last, true);
+    },
     dispose: () => {
       cancelAnimationFrame(raf);
       watch.disconnect();
