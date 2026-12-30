@@ -16,6 +16,7 @@ import { connectOpenFor } from "@/lib/aiOauth";
 import { currentOf, getMemberships } from "@/lib/complex";
 import { isUsable } from "@/lib/complexChoice";
 import { isOperator, needsApproval } from "@/lib/operator";
+import { hasPlan } from "@/lib/planStore";
 import { REGISTER_FIELDS, fieldText } from "@/lib/register";
 
 export default async function MyPage({ searchParams }: { searchParams: Promise<{ error?: string; linked?: string }> }) {
@@ -34,6 +35,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
     .limit(6);
   const recent = await db.select().from(schema.timeline).where(eq(schema.timeline.homeId, home.id)).orderBy(desc(schema.timeline.date), desc(schema.timeline.createdAt)).limit(5);
   const [{ n: drawings }] = await db.select({ n: count() }).from(schema.drawings).where(and(eq(schema.drawings.homeId, home.id), isNotNull(schema.drawings.info)));
+  const plan = await hasPlan(home.id);
   // 비어 있는 칸은 null: 화면에 '적어 두기' 링크로 보여요
   const facts: [string, string | null][] = [
     ["주소", home.address],
@@ -122,6 +124,15 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             <span className="flex-1">
               <span className="block font-bold">우리 집 도면</span>
               <span className="text-[13px] text-mute">{drawings ? `${drawings}개 보관 중 · 내 암호로만 열려요` : "평면도, 배관도, 전기 도면을 암호로 잠가 보관해요"}</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+          </Link>
+
+          <Link href="/my/plan" className="card tap flex items-center gap-3.5 p-5">
+            <Art name="house" size={44} />
+            <span className="flex-1">
+              <span className="block font-bold">우리 집 그림</span>
+              <span className="text-[13px] text-mute">{plan ? "방을 눌러 제품을 보고, 입체로 돌려 봐요" : "도면을 따라 방을 그리면 평면과 입체로 볼 수 있어요"}</span>
             </span>
             <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
           </Link>

@@ -2,7 +2,7 @@
 //
 // dwg.wasm은 dwg-render(MIT)의 읽는 부분이에요. 밖에서 받는 함수가 하나도 없는 WebAssembly라
 // 네트워크나 저장소에 닿을 길이 없고, 받은 바이트로 셈만 해요 (scripts/copy-pdfjs.mjs가 확인하고 복사).
-import { cadToPdf, type Stamp, type Tools } from "./cadPdf";
+import { cadToPdf, unitsPerPt, type Stamp, type Tools } from "./cadPdf";
 import { findSheets, parseCad } from "./cadSheets";
 
 type Reader = { memory: WebAssembly.Memory; reserve(n: number): number; convert(at: number, n: number, name: number, nameN: number, tab: number, tabN: number, format: number, full: number): number; length(): number };
@@ -73,8 +73,8 @@ self.onmessage = async (e: MessageEvent<{ wasm: ArrayBuffer; file: Uint8Array }>
   try {
     const { svg, version } = await readDwg(e.data.wasm, e.data.file);
     const cad = parseCad(svg, version);
-    const pdf = await cadToPdf(cad, findSheets(cad), tools());
-    post({ pdf }, [pdf.buffer]);
+    const sheets = findSheets(cad), pdf = await cadToPdf(cad, sheets, tools());
+    post({ pdf, units: unitsPerPt(cad, sheets) }, [pdf.buffer]);
   } catch (err) {
     post({ error: err instanceof Error ? err.message : String(err) });
   }

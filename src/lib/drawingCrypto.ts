@@ -99,6 +99,11 @@ const partLabel = (id: string, n: number, count: number) => `madang:drawing:${id
 export const lockPart = (key: CryptoKey, id: string, n: number, count: number, data: ArrayBuffer) => lock(key, new Uint8Array(data), partLabel(id, n, count));
 export const unlockPart = (key: CryptoKey, id: string, n: number, count: number, box: Bytes) => unlock(key, box, partLabel(id, n, count));
 
+const planLabel = (homeId: string, part: string) => `madang:plan:${homeId}:${part}`;
+/** 우리 집 그림과 밑에 깐 도면 사진 (src/lib/planStore.ts) */
+export const lockPlan = (key: CryptoKey, homeId: string, part: string, data: Bytes) => lock(key, data, planLabel(homeId, part));
+export const unlockPlan = (key: CryptoKey, homeId: string, part: string, box: Bytes) => unlock(key, box, planLabel(homeId, part));
+
 export const lockInfo = async (key: CryptoKey, id: string, info: DrawingInfo) => toBase64(await lock(key, utf8(JSON.stringify(info)), `madang:info:${id}`));
 export async function unlockInfo(key: CryptoKey, id: string, box: string): Promise<DrawingInfo> {
   return JSON.parse(new TextDecoder().decode(await unlock(key, fromBase64(box), `madang:info:${id}`)));

@@ -6,12 +6,13 @@ import { Badge, Header } from "@/components/ui";
 import { DRAWING_ICON } from "@/components/icons";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { SubmitButton } from "@/components/SubmitButton";
-import { lockInfo, unlockInfo, unlockPart, type Vault } from "@/lib/drawingCrypto";
-import { DRAWING_KINDS, DRAWING_STAGES, LOCK_OVERHEAD, PART_SIZE, extOf, kindOr, partCount, sizeLabel, stageOr, typeOf, type DrawingInfo, type LockedDrawing } from "@/lib/drawings";
+import { lockInfo, unlockInfo, type Vault } from "@/lib/drawingCrypto";
+import { DRAWING_KINDS, DRAWING_STAGES, extOf, kindOr, sizeLabel, stageOr, typeOf, type DrawingInfo, type LockedDrawing } from "@/lib/drawings";
 import { dwgToPdf } from "@/lib/cadRead";
 import { labelOf } from "@/lib/constants";
 import { optStr, shortDate, str } from "@/lib/util";
 import { deleteDrawing, saveInfo } from "../actions";
+import { download } from "../download";
 import { VaultGate, keepFile, openedFile } from "../VaultGate";
 import { Viewer } from "./Viewer";
 
@@ -30,27 +31,6 @@ export function DrawingDetail(p: Props) {
       </main>
     </>
   );
-}
-
-async function download(key: CryptoKey, d: LockedDrawing, onRatio: (r: number) => void) {
-  const parts = partCount(d.size);
-  const res = await fetch(`/api/drawings/${d.id}`);
-  if (!res.ok || !res.body) throw new Error("도면을 받지 못했어요. 잠시 뒤 다시 열어 주세요.");
-  const all = new Uint8Array(d.size + parts * LOCK_OVERHEAD);
-  let got = 0;
-  for (const reader = res.body.getReader(); ; ) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (got + value.length > all.length) throw new Error("도면 파일이 온전하지 않아요.");
-    all.set(value, got);
-    got += value.length;
-    onRatio(got / all.length);
-  }
-  if (got !== all.length) throw new Error("도면을 받다가 끊겼어요. 다시 열어 주세요.");
-  const step = PART_SIZE + LOCK_OVERHEAD;
-  const plain = new Uint8Array(d.size);
-  for (let n = 0; n < parts; n++) plain.set(await unlockPart(key, d.id, n, parts, all.subarray(n * step, (n + 1) * step)), n * PART_SIZE);
-  return plain;
 }
 
 function saveAs(file: Uint8Array<ArrayBuffer>, name: string, mime?: string) {
@@ -115,7 +95,7 @@ function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing
   useEffect(() => {
     let live = true;
     const kept = openedFile(id);
-    (kept ? Promise.resolve(kept) : download(cryptoKey, { id, size, info: "", createdAt: "" }, (r) => live && setRatio(r))).then(
+    (kept ? Promise.resolve(kept) : download(cryptoKey, { id, size }, (r) => live && setRatio(r))).then(
       (f) => {
         keepFile(cryptoKey, id, f);
         if (live) setFile(f);

@@ -9,6 +9,7 @@ import { LOCK_OVERHEAD, MAX_DRAWING, MAX_HOME_DRAWINGS, partBytes, partCount, si
  * 도면 때문에 서비스가 멈추지 않게 여유를 두고 막아요. DRAWINGS_TOTAL_MB로 바꿀 수 있어요.
  */
 const TOTAL_MB = 300;
+export const totalCap = () => (Number(process.env.DRAWINGS_TOTAL_MB) || TOTAL_MB) * 1024 * 1024;
 
 const { drawings, drawingParts, drawingVaults } = schema;
 type Result<T> = ({ ok: true } & T) | { ok: false; status: number; error: string };
@@ -49,9 +50,8 @@ export async function startDrawing(homeId: string, size: number): Promise<Result
   if ((mine?.n ?? 0) + size > MAX_HOME_DRAWINGS) {
     return fail(400, `도면 보관함은 모두 ${sizeLabel(MAX_HOME_DRAWINGS)}까지예요. 안 쓰는 도면을 지우고 다시 올려 주세요.`);
   }
-  const cap = (Number(process.env.DRAWINGS_TOTAL_MB) || TOTAL_MB) * 1024 * 1024;
   const [all] = await db.select({ n: sum(drawings.size).mapWith(Number) }).from(drawings);
-  if ((all?.n ?? 0) + size > cap) return fail(507, "지금은 서비스의 도면 저장 공간이 가득 찼어요. 나중에 다시 올려 주세요.");
+  if ((all?.n ?? 0) + size > totalCap()) return fail(507, "지금은 서비스의 도면 저장 공간이 가득 찼어요. 나중에 다시 올려 주세요.");
   const [row] = await db.insert(drawings).values({ homeId, size }).returning({ id: drawings.id });
   return { ok: true, id: row.id };
 }

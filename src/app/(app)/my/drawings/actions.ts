@@ -16,6 +16,7 @@ const VaultShape = z.strictObject({ byPassphrase: Wrapped, byRecovery: Wrapped }
 function refresh() {
   revalidatePath("/my");
   revalidatePath("/my/drawings", "layout");
+  revalidatePath("/my/plan");
 }
 
 /** 처음 한 번만. 이미 있으면 덮어쓰지 않아요 (덮어쓰면 전에 올린 도면을 못 열어요). */
@@ -44,6 +45,7 @@ export async function resetVault() {
   const db = await getDb();
   await db.transaction(async (tx) => {
     await tx.delete(schema.drawings).where(eq(schema.drawings.homeId, home.id));
+    await tx.delete(schema.housePlanParts).where(eq(schema.housePlanParts.homeId, home.id)); // 같은 열쇠로 잠근 집 그림
     await tx.delete(schema.drawingVaults).where(eq(schema.drawingVaults.homeId, home.id));
   });
   refresh();

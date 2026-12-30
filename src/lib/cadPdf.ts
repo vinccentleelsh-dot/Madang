@@ -17,6 +17,16 @@ const latin = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 /** PDF 글자열: UTF-16BE */
 const text16 = (s: string) => `<FEFF${Array.from({ length: s.length }, (_, i) => s.charCodeAt(i).toString(16).padStart(4, "0")).join("").toUpperCase()}>`;
 
+/** 모든 장을 한눈에 보는 것은 무거워서 맨 끝에 */
+const pagesOf = (cad: Cad, sheets: Sheet[]): Sheet[] => [...sheets, { name: sheets.length ? "전체 한눈에 보기" : "도면", box: cad.box }];
+const withMargin = (f: Box): Box => {
+  const m = (f.x1 - f.x0) * 0.006;
+  return { x0: f.x0 - m, y0: f.y0 - m, x1: f.x1 + m, y1: f.y1 + m };
+};
+const scaleOf = (b: Box) => LONG / Math.max(b.x1 - b.x0, b.y1 - b.y0);
+/** 장마다 PDF의 1pt가 도면에서 얼마인지 (건축 도면은 대개 mm) */
+export const unitsPerPt = (cad: Cad, sheets: Sheet[]) => pagesOf(cad, sheets).map((s) => 1 / scaleOf(withMargin(s.box)));
+
 export async function cadToPdf(cad: Cad, sheets: Sheet[], tools: Tools): Promise<Uint8Array<ArrayBuffer>> {
   const chunks: Uint8Array[] = [latin("%PDF-1.5\n%\xe2\xe3\xcf\xd3\n")];
   let size = chunks[0].length;
@@ -57,8 +67,7 @@ export async function cadToPdf(cad: Cad, sheets: Sheet[], tools: Tools): Promise
     pictures.set(it.png, id);
   }
 
-  // 모든 장을 한눈에 보는 것은 무거워서 맨 끝에
-  const list: Sheet[] = [...sheets, { name: sheets.length ? "전체 한눈에 보기" : "도면", box: cad.box }];
+  const list = pagesOf(cad, sheets);
   const pageIds: number[] = [];
   for (const sheet of list) {
     const page = reserve(), body = reserve();
@@ -86,9 +95,7 @@ export async function cadToPdf(cad: Cad, sheets: Sheet[], tools: Tools): Promise
 }
 
 function drawSheet(cad: Cad, frame: Box, stampOf: (t: string) => { id: number; s: Stamp } | null, pictures: Map<string, number>) {
-  const m = (frame.x1 - frame.x0) * 0.006;
-  const box: Box = { x0: frame.x0 - m, y0: frame.y0 - m, x1: frame.x1 + m, y1: frame.y1 + m };
-  const bw = box.x1 - box.x0, bh = box.y1 - box.y0, k = LONG / Math.max(bw, bh), w = bw * k, h = bh * k;
+  const box = withMargin(frame), k = scaleOf(box), w = (box.x1 - box.x0) * k, h = (box.y1 - box.y0) * k;
   const X = (x: number) => num((x - box.x0) * k), Y = (y: number) => num(h - (y - box.y0) * k);
   const ops: string[] = ["1 J 1 j"], used = new Set<number>(), alphas = new Set<number>([100]);
   let stroke = "", fill = "", width = "", alpha = 100;
