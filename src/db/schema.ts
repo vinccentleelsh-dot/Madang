@@ -15,6 +15,7 @@ import {
 import type { Grant } from "../lib/aiGrants";
 import type { WrappedKey } from "../lib/drawingCrypto";
 import type { ComplexMap } from "../lib/parcels";
+import type { ComplexModel } from "../lib/complexModel";
 import type { PushKeys } from "../lib/pushText";
 import type { Building } from "../lib/register";
 import { seal, sealBytes, unseal, unsealBytes } from "../lib/seal";
@@ -665,6 +666,17 @@ export const complexMaps = pgTable("complex_maps", {
     .unique()
     .references(() => complexes.id, { onDelete: "cascade" }),
   data: encJson<ComplexMap>("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}).enableRLS();
+
+// 3D 모형: 집 모양과 땅 높이 (lib/complexModel.ts). 배치도를 다시 만들어도 남게 따로 둡니다
+export const complexModels = pgTable("complex_models", {
+  id: id(),
+  complexId: text("complex_id")
+    .notNull()
+    .unique()
+    .references(() => complexes.id, { onDelete: "cascade" }),
+  data: encJson<ComplexModel>("data").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }).enableRLS();
 

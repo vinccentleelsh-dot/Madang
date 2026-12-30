@@ -1,0 +1,77 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Scene3d, SceneData, View } from "./scene";
+import { cn } from "@/lib/util";
+
+type Props = {
+  data: SceneData;
+  selected: number | null;
+  onPick: (lot: number | null) => void;
+  month: number;
+  hour: number;
+  labels: boolean;
+  /** 값이 바뀔 때마다 그 자리로 옮겨 가요. n은 같은 버튼을 또 눌렀을 때 구분용 */
+  look?: { to: View | { lot: number }; n: number };
+  className?: string;
+};
+
+/** 3D 화면 한 칸. three.js는 이 칸이 보일 때 불러옵니다. */
+export function Stage({ data, selected, onPick, month, hour, labels, look, className }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const names = useRef<HTMLDivElement>(null);
+  const scene = useRef<Scene3d>(undefined);
+  const pick = useRef(onPick);
+  const latest = useRef({ data, selected, month, hour, labels });
+  const drawn = useRef<SceneData>(undefined);
+  const [state, setState] = useState<"wait" | "on" | "fail">("wait");
+
+  useEffect(() => {
+    pick.current = onPick;
+    latest.current = { data, selected, month, hour, labels };
+  });
+
+  useEffect(() => {
+    let gone = false;
+    import("./scene")
+      .then(({ createScene }) => {
+        if (gone || !box.current || !names.current) return;
+        const s = createScene(box.current, names.current, (i) => pick.current(i));
+        const now = latest.current;
+        scene.current = s;
+        drawn.current = now.data;
+        s.set(now.data);
+        s.sun(now.month, now.hour);
+        s.labels(now.labels);
+        s.select(now.selected);
+        setState("on");
+      })
+      .catch(() => !gone && setState("fail"));
+    return () => {
+      gone = true;
+      scene.current?.dispose();
+      scene.current = undefined;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!scene.current || drawn.current === data) return;
+    drawn.current = data;
+    scene.current.set(data, true);
+  }, [data]);
+  useEffect(() => { scene.current?.sun(month, hour); }, [month, hour]);
+  useEffect(() => { scene.current?.labels(labels); }, [labels]);
+  useEffect(() => { scene.current?.select(selected); }, [selected]);
+  useEffect(() => { if (look) scene.current?.view(look.to); }, [look]);
+
+  return (
+    <div ref={box} className={cn("relative overflow-hidden rounded-[var(--radius-card)] bg-sand", className)} role="img" aria-label="단지 3D 모형. 끌면 돌아가고, 땅을 누르면 정보가 나와요.">
+      <div ref={names} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden />
+      {state !== "on" && (
+        <p className="absolute inset-0 grid place-items-center px-6 text-center text-[14px] text-mute" role="status">
+          {state === "wait" ? "단지를 세우는 중이에요" : "3D 화면을 열지 못했어요. 새로고침하거나 다른 브라우저로 열어 보세요."}
+        </p>
+      )}
+    </div>
+  );
+}
