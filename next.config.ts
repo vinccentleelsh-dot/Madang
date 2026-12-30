@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "8mb" },
   },
+  // 정원은 '관리'에서 '내 집'으로 옮겼어요. 예전 주소로 저장해 둔 링크도 열리게
+  async redirects() {
+    return [{ source: "/care/:page(spots|plants)/:rest*", destination: "/my/garden/:page/:rest*", permanent: false }];
+  },
   // 다른 사이트가 마당을 투명하게 겹쳐 놓고 'AI 연결하기' 같은 버튼을 누르게 하지 못하도록
   async headers() {
     return [

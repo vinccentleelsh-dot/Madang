@@ -84,7 +84,7 @@ export async function tasksForMonth(home: Home, year: number, month: number): Pr
         source: "photo",
         area: "garden",
         done: r.done || done.has(key),
-        href: `/care/spots/${s.id}/shoot`,
+        href: `/my/garden/spots/${s.id}/shoot`,
       });
     }
   }

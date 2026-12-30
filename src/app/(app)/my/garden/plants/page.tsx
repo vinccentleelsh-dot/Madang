@@ -4,7 +4,7 @@ import { requireHome } from "@/lib/auth";
 import { CARE_LABEL, SPECIES } from "@/content/plants";
 import { Header } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
-import { addPlant, removePlant } from "../actions";
+import { addPlant, removePlant } from "./actions";
 import { plantIcon } from "@/components/icons";
 
 export default async function PlantsPage() {
@@ -13,7 +13,7 @@ export default async function PlantsPage() {
   const plants = await db.select().from(schema.plants).where(eq(schema.plants.homeId, home.id));
   return (
     <>
-      <Header title="내 정원 식물" back="/care" />
+      <Header title="내 정원 식물" back="/my/garden" />
       <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-[320px_minmax(0,1fr)] pc:items-start pc:gap-8 pc:space-y-0">
         <form action={addPlant} className="card space-y-3 p-4">
           <p className="font-bold">식물 추가</p>

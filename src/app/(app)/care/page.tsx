@@ -1,17 +1,15 @@
 import Link from "next/link";
-import { and, asc, desc, eq, like } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { tasksForMonth } from "@/lib/tasks";
 import { CHECKLISTS, seasonOf } from "@/content/season";
-import { CARE_LABEL, SPECIES } from "@/content/plants";
 import { Art } from "@/components/art";
 import { Header } from "@/components/ui";
 import { TaskRow } from "@/components/TaskRow";
-import { cn, imgSrc, nowKST, todayKST } from "@/lib/util";
+import { cn, nowKST, todayKST } from "@/lib/util";
 import { addCustomTask, toggleCheck } from "./actions";
-import { Camera, Check } from "lucide-react";
-import { plantIcon } from "@/components/icons";
+import { Check, ChevronRight } from "lucide-react";
 
 export default async function CarePage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const { home } = await requireHome();
@@ -29,15 +27,6 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
   );
   const items = CHECKLISTS[season.key];
   const doneCount = items.filter((i) => checked.has(prefix + i.key)).length;
-  const plants = await db.select().from(schema.plants).where(eq(schema.plants.homeId, home.id));
-  const spots = await db.select().from(schema.gardenSpots).where(eq(schema.gardenSpots.homeId, home.id)).orderBy(asc(schema.gardenSpots.createdAt));
-  const spotPhotos = spots.length
-    ? await db
-        .select({ spotId: schema.gardenPhotos.spotId, imageId: schema.gardenPhotos.imageId, takenOn: schema.gardenPhotos.takenOn })
-        .from(schema.gardenPhotos)
-        .where(eq(schema.gardenPhotos.homeId, home.id))
-        .orderBy(desc(schema.gardenPhotos.takenOn))
-    : [];
   const months = [-1, 0, 1, 2].map((d) => {
     const dt = new Date(Date.UTC(now.year, now.month - 1 + d, 1));
     return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1 };
@@ -47,7 +36,7 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Header title="집 관리" />
-      <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-2 pc:grid-rows-[auto_auto_1fr_auto] pc:items-start pc:gap-x-8 pc:gap-y-10 pc:space-y-0">
+      <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-2 pc:grid-rows-[auto_auto_1fr] pc:items-start pc:gap-x-8 pc:gap-y-10 pc:space-y-0">
         <div className="flex gap-2 pc:col-span-2">
           {months.map((x) => {
             const on = x.y === year && x.m === month;
@@ -107,75 +96,14 @@ export default async function CarePage({ searchParams }: { searchParams: Promise
           </div>
         </section>
 
-        <section>
-          <div className="mb-2 flex items-end justify-between">
-            <h2 className="section-title">내 정원</h2>
-            <Link href="/care/plants" className="text-[13px] font-semibold text-ink">식물 관리 ›</Link>
-          </div>
-          {plants.length === 0 ? (
-            <Link href="/care/plants" className="card tap flex items-start gap-3 p-4 text-[14px] text-mute">
-              <Art name="leaf" size={44} />
-              <span className="flex-1">소나무, 배롱나무, 잔디처럼 이름만 적으면 가지치기·방제·비료 시기를 할 일에 넣어 드려요.</span>
-            </Link>
-          ) : (
-            <ul className="card divide-y divide-line">
-              {plants.map((p) => {
-                const sp = SPECIES.find((s) => s.key === p.speciesKey);
-                const next = sp?.care
-                  .map(([cm, k]) => ({ m: cm, k, d: (cm - month + 12) % 12 }))
-                  .sort((a, b) => a.d - b.d)[0];
-                return (
-                  <li key={p.id} className="flex items-center gap-3 px-4 py-3">
-                    {(() => { const Icon = plantIcon(sp?.key); return <span className="icon-tile size-10"><Icon size={20} strokeWidth={1.8} aria-hidden /></span>; })()}
-                    <div className="flex-1">
-                      <p className="font-semibold">{p.name}</p>
-                      <p className="text-[13px] text-mute">{p.location ?? "위치 미정"}</p>
-                    </div>
-                    {next && <span className="text-[12px] text-ink">다음: {next.m}월 {CARE_LABEL[next.k]}</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section className="pc:col-span-2">
-          <div className="mb-2 flex items-end justify-between">
-            <h2 className="section-title">정원 사진 기록</h2>
-            <Link href="/care/spots" className="text-[13px] font-semibold text-ink">전체 보기 ›</Link>
-          </div>
-          {spots.length === 0 ? (
-            <Link href="/care/spots" className="card tap flex items-start gap-3 p-4 text-[14px] text-mute">
-              <span className="icon-tile size-10"><Camera size={20} strokeWidth={1.8} aria-hidden /></span>
-              <span className="flex-1">앞마당, 단풍나무 앞처럼 자리를 정해 두고 해마다 같은 자리에서 찍어 보세요. 지난 사진을 겹쳐 보며 같은 각도로 찍고, 해마다 바뀐 모습을 나란히 비교해요.</span>
-            </Link>
-          ) : (
-            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pc:mx-0 pc:grid pc:grid-cols-4 pc:gap-3 pc:px-0">
-              {spots.map((sp) => {
-                const mine = spotPhotos.filter((p) => p.spotId === sp.id);
-                const years = new Set(mine.map((p) => p.takenOn.slice(0, 4))).size;
-                return (
-                  <li key={sp.id} className="w-36 shrink-0 pc:w-auto">
-                    <Link href={`/care/spots/${sp.id}`} className="card tap block overflow-hidden">
-                      <div className="grid aspect-[4/3] place-items-center bg-sand text-faint">
-                        {mine[0] ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={imgSrc(mine[0].imageId)!} alt="" className="size-full object-cover" />
-                        ) : (
-                          <Camera size={22} strokeWidth={1.6} aria-hidden />
-                        )}
-                      </div>
-                      <div className="px-2.5 py-2">
-                        <p className="truncate text-[14px] font-semibold">{sp.name}</p>
-                        <p className="text-[12px] text-mute">{mine.length ? `${years}년 · ${mine.length}장` : "사진 없음"}</p>
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+        <Link href="/my/garden" className="card tap flex items-center gap-3.5 p-5">
+          <Art name="leaf" size={44} />
+          <span className="flex-1">
+            <span className="block font-bold">우리 집 정원</span>
+            <span className="text-[13px] text-mute">정원 사진과 심은 식물을 모아 둬요. 식물 돌볼 때가 되면 할 일에 나와요</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+        </Link>
       </main>
     </>
   );

@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { HEATING, HOUSE_TYPES, STRUCTURES, TIMELINE_KINDS, labelOf } from "@/lib/constants";
 import { Art } from "@/components/art";
+import { GardenSummary } from "@/components/Garden";
 import { Badge, Header } from "@/components/ui";
 import { cn, shortDate } from "@/lib/util";
 import { logout } from "@/app/(auth)/actions";
@@ -128,6 +129,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
 
         {/* PC에서는 오른쪽 넓은 칸 */}
         <div className="space-y-5 pc:col-start-2 pc:row-span-2 pc:row-start-1 pc:space-y-8">
+          <GardenSummary homeId={home.id} />
+
           <section>
             <div className="mb-2 flex items-end justify-between">
               <h3 className="section-title">설비·마감재</h3>

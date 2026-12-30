@@ -33,13 +33,13 @@ export default async function SpotPage({ params, searchParams }: { params: Promi
   const pair = defaultPair(photos);
   const years = groupByYear(photos);
   const just = saved ? photos.find((p) => p.id === saved) : undefined;
-  const shoot = `/care/spots/${spot.id}/shoot`;
+  const shoot = `/my/garden/spots/${spot.id}/shoot`;
 
   return (
     <>
       <Header
         title={spot.name}
-        back="/care/spots"
+        back="/my/garden/spots"
         right={<Link href={shoot} className="inline-flex items-center gap-1 rounded-full bg-ink px-3.5 py-2 text-[13px] font-semibold text-white transition active:scale-95"><Camera size={15} strokeWidth={2} aria-hidden />올리기</Link>}
       />
       <main className="reveal space-y-5 p-4">
