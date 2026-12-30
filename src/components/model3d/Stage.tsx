@@ -13,22 +13,24 @@ type Props = {
   labels: boolean;
   /** 값이 바뀔 때마다 그 자리로 옮겨 가요. n은 같은 버튼을 또 눌렀을 때 구분용 */
   look?: { to: View | { lot: number }; n: number };
+  /** 오른쪽에서 단추판이 가리는 너비(px) */
+  cover?: number;
   className?: string;
 };
 
 /** 3D 화면 한 칸. three.js는 이 칸이 보일 때 불러옵니다. */
-export function Stage({ data, selected, onPick, month, hour, labels, look, className }: Props) {
+export function Stage({ data, selected, onPick, month, hour, labels, look, cover = 0, className }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const names = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene3d>(undefined);
   const pick = useRef(onPick);
-  const latest = useRef({ data, selected, month, hour, labels });
+  const latest = useRef({ data, selected, month, hour, labels, cover });
   const drawn = useRef<SceneData>(undefined);
   const [state, setState] = useState<"wait" | "on" | "fail">("wait");
 
   useEffect(() => {
     pick.current = onPick;
-    latest.current = { data, selected, month, hour, labels };
+    latest.current = { data, selected, month, hour, labels, cover };
   });
 
   useEffect(() => {
@@ -40,6 +42,7 @@ export function Stage({ data, selected, onPick, month, hour, labels, look, class
         const now = latest.current;
         scene.current = s;
         drawn.current = now.data;
+        s.cover(now.cover);
         s.set(now.data);
         s.sun(now.month, now.hour);
         s.labels(now.labels);
@@ -62,10 +65,11 @@ export function Stage({ data, selected, onPick, month, hour, labels, look, class
   useEffect(() => { scene.current?.sun(month, hour); }, [month, hour]);
   useEffect(() => { scene.current?.labels(labels); }, [labels]);
   useEffect(() => { scene.current?.select(selected); }, [selected]);
+  useEffect(() => { scene.current?.cover(cover); }, [cover]);
   useEffect(() => { if (look) scene.current?.view(look.to); }, [look]);
 
   return (
-    <div ref={box} className={cn("relative overflow-hidden rounded-[var(--radius-card)] bg-sand", className)} role="img" aria-label="단지 3D 모형. 끌면 돌아가고, 땅을 누르면 정보가 나와요.">
+    <div ref={box} className={cn("relative isolate overflow-hidden rounded-[var(--radius-card)] bg-white shadow-[inset_0_0_0_1px_var(--color-line)]", className)} role="img" aria-label="단지 3D 모형. 끌면 돌아가고, 땅을 누르면 정보가 나와요.">
       <div ref={names} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden />
       {state !== "on" && (
         <p className="absolute inset-0 grid place-items-center px-6 text-center text-[14px] text-mute" role="status">
