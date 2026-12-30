@@ -20,7 +20,7 @@ export default async function SpotsPage() {
 
   return (
     <>
-      <Header title="정원 사진 기록" back="/care" />
+      <Header title="정원 사진 기록" back="/my/garden" />
       <main className="reveal page-wide space-y-5 p-4">
         <Notice>
           정원에서 자리를 몇 군데 정해 두고, 해마다 같은 자리에서 사진을 올려 보세요. 찍을 때 지난 사진이 반투명하게 겹쳐 보여서 같은 각도로 찍기 쉽고,
@@ -37,7 +37,7 @@ export default async function SpotsPage() {
               const lastYearPhoto = mine.filter((p) => Number(p.takenOn.slice(0, 4)) === year - 1).pop();
               return (
                 <li key={s.id} className="card overflow-hidden">
-                  <Link href={`/care/spots/${s.id}`} className="block">
+                  <Link href={`/my/garden/spots/${s.id}`} className="block">
                     <div className="relative aspect-[4/3] bg-sand">
                       {last ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -64,7 +64,7 @@ export default async function SpotsPage() {
                     </div>
                   </Link>
                   <div className="border-t border-line px-4 py-2.5">
-                    <Link href={`/care/spots/${s.id}/shoot`} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink"><Camera size={16} strokeWidth={1.9} aria-hidden />이 자리 사진 올리기</Link>
+                    <Link href={`/my/garden/spots/${s.id}/shoot`} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink"><Camera size={16} strokeWidth={1.9} aria-hidden />이 자리 사진 올리기</Link>
                   </div>
                 </li>
               );

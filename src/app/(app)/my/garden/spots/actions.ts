@@ -20,10 +20,12 @@ async function dropImages(db: Awaited<ReturnType<typeof getDb>>, userId: string,
 }
 
 function refresh(spotId?: string) {
+  revalidatePath("/my");
+  revalidatePath("/my/garden");
   revalidatePath("/care");
-  revalidatePath("/care/spots");
+  revalidatePath("/my/garden/spots");
   revalidatePath("/home");
-  if (spotId) revalidatePath(`/care/spots/${spotId}`);
+  if (spotId) revalidatePath(`/my/garden/spots/${spotId}`);
 }
 
 async function ownSpot(id: string) {
@@ -34,7 +36,7 @@ async function ownSpot(id: string) {
     .from(schema.gardenSpots)
     .where(and(eq(schema.gardenSpots.id, id), eq(schema.gardenSpots.homeId, home.id)))
     .limit(1);
-  if (!spot) redirect("/care/spots");
+  if (!spot) redirect("/my/garden/spots");
   return { user, home, spot, db };
 }
 
@@ -48,7 +50,7 @@ export async function createSpot(fd: FormData) {
     .values({ homeId: home.id, name, memo: optStr(fd, "memo")?.slice(0, 200) ?? null })
     .returning({ id: schema.gardenSpots.id });
   refresh();
-  redirect(`/care/spots/${row.id}/shoot?first=1`);
+  redirect(`/my/garden/spots/${row.id}/shoot?first=1`);
 }
 
 export async function updateSpot(id: string, fd: FormData) {
@@ -68,7 +70,7 @@ export async function deleteSpot(id: string) {
   }
   await db.delete(schema.gardenSpots).where(eq(schema.gardenSpots.id, spot.id));
   refresh();
-  redirect("/care/spots");
+  redirect("/my/garden/spots");
 }
 
 export type PhotoState = { error?: string } | undefined;
@@ -91,7 +93,7 @@ export async function addSpotPhoto(id: string, _prev: PhotoState, fd: FormData):
     .returning({ id: schema.gardenPhotos.id });
   await db.insert(schema.timeline).values({ homeId: home.id, kind: "garden", title: `${spot.name} 사진 기록`, detail: optStr(fd, "memo"), refId: row.id, date: takenOn });
   refresh(spot.id);
-  redirect(`/care/spots/${spot.id}?saved=${row.id}`);
+  redirect(`/my/garden/spots/${spot.id}?saved=${row.id}`);
 }
 
 export async function deleteSpotPhoto(photoId: string) {

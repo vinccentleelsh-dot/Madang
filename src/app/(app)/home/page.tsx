@@ -25,7 +25,7 @@ type Shortcut = { href: string; art: ArtName; label: string };
 const shortcuts = (complex: boolean): Shortcut[] => [
   { href: "/products", art: "lamp", label: "제품 기록" },
   { href: "/care", art: "pin", label: "집 관리" },
-  { href: "/care/plants", art: "leaf", label: "정원" },
+  { href: "/my/garden", art: "leaf", label: "정원" },
   { href: "/neighbors?tab=tools", art: "drill", label: "공구 나눔" },
   { href: "/complex", art: "map", label: "단지" },
   { href: "/my/drawings", art: "book", label: "도면" },
