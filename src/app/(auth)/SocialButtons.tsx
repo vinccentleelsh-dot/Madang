@@ -1,15 +1,14 @@
-import type { Provider } from "@/lib/oauth";
+import { withNext, type Provider } from "@/lib/oauth";
 
 /** 구글·카카오 버튼. 서버 경로(/auth/...)로 바로 이동하므로 일반 링크를 씁니다. */
-export function SocialButtons({ providers, verb = "시작하기" }: { providers: Provider[]; verb?: string }) {
+export function SocialButtons({ providers, verb = "시작하기", next }: { providers: Provider[]; verb?: string; next?: string | null }) {
   if (providers.length === 0) return null;
   return (
     <div className="space-y-2.5">
       {providers.includes("kakao") && (
         // 서버 경로가 외부 로그인 화면으로 보내므로 Link(클라이언트 이동)가 아니라 일반 링크
-        // eslint-disable-next-line @next/next/no-html-link-for-pages
         <a
-          href="/auth/kakao"
+          href={withNext("/auth/kakao", next)}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FEE500] text-[15px] font-semibold text-black/85"
         >
           <KakaoSymbol />
@@ -18,9 +17,8 @@ export function SocialButtons({ providers, verb = "시작하기" }: { providers:
       )}
       {providers.includes("google") && (
         // 서버 경로가 외부 로그인 화면으로 보내므로 Link(클라이언트 이동)가 아니라 일반 링크
-        // eslint-disable-next-line @next/next/no-html-link-for-pages
         <a
-          href="/auth/google"
+          href={withNext("/auth/google", next)}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white text-[15px] font-semibold text-ink"
         >
           <GoogleLogo />

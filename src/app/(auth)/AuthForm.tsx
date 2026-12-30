@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { withNext } from "@/lib/oauth";
 import { login, signup, type FormState } from "./actions";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: string | null }) {
   const [state, action, pending] = useActionState<FormState, FormData>(mode === "login" ? login : signup, undefined);
   return (
     <form action={action} className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       {mode === "signup" && (
         <div>
           <label className="label" htmlFor="nickname">이웃에게 보일 이름</label>
@@ -36,9 +38,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </button>
       <p className="text-center text-[14px] text-mute">
         {mode === "login" ? (
-          <>처음이세요? <Link href="/signup" className="font-semibold text-ink">1분 가입</Link></>
+          <>처음이세요? <Link href={withNext("/signup", next)} className="font-semibold text-ink">1분 가입</Link></>
         ) : (
-          <>이미 가입했어요 · <Link href="/login" className="font-semibold text-ink">로그인</Link></>
+          <>이미 가입했어요 · <Link href={withNext("/login", next)} className="font-semibold text-ink">로그인</Link></>
         )}
       </p>
     </form>

@@ -8,6 +8,18 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "8mb" },
   },
+  // 다른 사이트가 마당을 투명하게 겹쳐 놓고 'AI 연결하기' 같은 버튼을 누르게 하지 못하도록
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

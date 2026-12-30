@@ -11,6 +11,7 @@ import { LOGIN_ERRORS, PROVIDER_LABEL, enabledProviders, isProvider } from "@/li
 import { linkedProviders } from "@/lib/socialAuth";
 import { ChevronRight, ShieldCheck } from "lucide-react";
 import { aiEnabled } from "@/lib/ai";
+import { connectOpenFor } from "@/lib/aiOauth";
 import { currentOf, getMemberships } from "@/lib/complex";
 import { isUsable } from "@/lib/complexChoice";
 import { isOperator, needsApproval } from "@/lib/operator";
@@ -191,6 +192,17 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             </span>
             <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
           </Link>
+
+          {connectOpenFor(user.id) && (
+            <Link href="/my/ai" className="card tap flex items-center gap-3.5 p-5">
+              <Art name="chat" size={44} />
+              <span className="flex-1">
+                <span className="block font-bold">내 AI 연결</span>
+                <span className="text-[13px] text-mute">Claude에게 물어보면 마당 기록을 찾고 새로 남겨요</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+            </Link>
+          )}
 
           {needsApproval() && isOperator(user.id) && (
             <Link href="/operator" className="card tap flex items-center gap-3.5 p-5">

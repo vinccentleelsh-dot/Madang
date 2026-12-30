@@ -23,9 +23,11 @@ declare global {
 export function OnboardingForm({
   defaults,
   submitLabel = "준비 완료",
+  next,
 }: {
   defaults?: Partial<Addr> & { houseType?: string; structure?: string; name?: string };
   submitLabel?: string;
+  next?: string | null;
 }) {
   const [state, action, pending] = useActionState(saveHome, undefined);
   const [step, setStep] = useState(defaults?.address ? 2 : 1);
@@ -151,6 +153,7 @@ export function OnboardingForm({
         <label className="label mt-5" htmlFor="name">집 이름 (선택)</label>
         <input id="name" name="name" className="input" placeholder="예: 흰둥이네 집" defaultValue={defaults?.name} maxLength={30} />
 
+        {next && <input type="hidden" name="next" value={next} />}
         <input type="hidden" name="address" value={addr.address} />
         <input type="hidden" name="sido" value={addr.sido} />
         <input type="hidden" name="sigungu" value={addr.sigungu} />

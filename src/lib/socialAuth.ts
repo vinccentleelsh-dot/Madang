@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { PROFILE_URL, TOKEN_URL, tokenRequestBody, parseProfile, type Provider, type ProviderConfig, type SocialProfile } from "./oauth";
+import { PROFILE_URL, TOKEN_URL, sameEmailPlan, tokenRequestBody, parseProfile, type Provider, type ProviderConfig, type SocialProfile } from "./oauth";
 import { emailColumns, findUserByEmail } from "./userEmail";
 
 type CodeInput = { code: string; redirectUri: string; codeVerifier?: string };
@@ -37,13 +37,13 @@ export async function fetchProfile(p: Provider, cfg: ProviderConfig, o: CodeInpu
   return parseProfile(p, await profRes.json());
 }
 
-export type SignInResult = { userId: string; isNew: boolean } | { error: "taken" };
+export type SignInResult = { userId: string; isNew: boolean } | { error: "taken" | "exists" };
 
 /**
  * 소셜 계정으로 들어온 사람을 마당 사용자와 잇습니다.
  * 1) 이미 연결된 계정이면 그 사용자
  * 2) 로그인한 채로 '연결하기'를 눌렀으면 지금 사용자에 연결
- * 3) 확인된 이메일이 기존 가입자와 같으면 그 사용자에 연결
+ * 3) 확인된 이메일이 기존 가입자와 같으면 그 사용자에 연결 (비밀번호 가입이면 이메일 주인이 넘겨받음, sameEmailPlan)
  * 4) 아니면 새로 가입
  */
 export async function signInWithProfile(profile: SocialProfile, currentUserId: string | null): Promise<SignInResult> {
@@ -69,6 +69,15 @@ export async function signInWithProfile(profile: SocialProfile, currentUserId: s
   if (profile.email) {
     const same = await findUserByEmail(profile.email);
     if (same) {
+      const others = await db.select({ id: schema.oauthAccounts.id }).from(schema.oauthAccounts).where(eq(schema.oauthAccounts.userId, same.id));
+      const plan = sameEmailPlan({ hasPassword: Boolean(same.passwordHash), otherLinks: others.length });
+      if (plan === "refuse") return { error: "exists" };
+      if (plan === "claim") {
+        await db.update(schema.users).set({ passwordHash: null }).where(eq(schema.users.id, same.id));
+        await db.delete(schema.sessions).where(eq(schema.sessions.userId, same.id));
+        await db.delete(schema.aiCodes).where(eq(schema.aiCodes.userId, same.id));
+        await db.delete(schema.aiConnections).where(eq(schema.aiConnections.userId, same.id));
+      }
       await link(same.id);
       return { userId: same.id, isNew: false };
     }

@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { createSession, getHome, getUser, requireHome } from "@/lib/auth";
-import { OAUTH_COOKIE, callbackUrl, isProvider, providerConfig } from "@/lib/oauth";
+import { OAUTH_COOKIE, callbackUrl, isProvider, providerConfig, withNext } from "@/lib/oauth";
 import { sendMemo, type MemoResult } from "@/lib/kakaoMessage";
 import { openCard } from "@/lib/shareCard";
 import { exchangeCode, fetchProfile, signInWithProfile } from "@/lib/socialAuth";
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ provider: s
 
   if (current) redirect(`/my?linked=${provider}`);
   await createSession(result.userId);
-  if (!(await getHome(result.userId))) redirect("/onboarding");
+  if (!(await getHome(result.userId))) redirect(withNext("/onboarding", saved.n));
   redirect(saved.n ?? "/home");
 }
 
