@@ -11,7 +11,7 @@ import { DRAWING_KINDS, DRAWING_STAGES, LOCK_OVERHEAD, PART_SIZE, extOf, kindOr,
 import { labelOf } from "@/lib/constants";
 import { optStr, shortDate, str } from "@/lib/util";
 import { deleteDrawing, saveInfo } from "../actions";
-import { VaultGate } from "../VaultGate";
+import { VaultGate, keepFile, openedFile } from "../VaultGate";
 import { Viewer } from "./Viewer";
 
 type Props = { homeId: string; vault: Vault; drawing: LockedDrawing };
@@ -54,7 +54,7 @@ async function download(key: CryptoKey, d: LockedDrawing, onRatio: (r: number) =
 
 function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing: LockedDrawing; onTitle: (t: string) => void }) {
   const [info, setInfo] = useState<DrawingInfo | null>(null);
-  const [file, setFile] = useState<Uint8Array<ArrayBuffer> | null>(null);
+  const [file, setFile] = useState(() => openedFile(drawing.id));
   const [ratio, setRatio] = useState(0);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState(false);
@@ -73,12 +73,16 @@ function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing
     };
   }, [cryptoKey, drawing.id, drawing.info, onTitle]);
 
-  // 이름을 고쳐도 파일은 다시 받지 않게 따로 받아요
+  // 이름을 고쳐도 파일은 다시 받지 않게 따로 받아요. 잠기기 전에 한 번 연 도면은 그대로 써요
   const { id, size } = drawing;
   useEffect(() => {
     let live = true;
-    download(cryptoKey, { id, size, info: "", createdAt: "" }, (r) => live && setRatio(r)).then(
-      (f) => live && setFile(f),
+    const kept = openedFile(id);
+    (kept ? Promise.resolve(kept) : download(cryptoKey, { id, size, info: "", createdAt: "" }, (r) => live && setRatio(r))).then(
+      (f) => {
+        keepFile(cryptoKey, id, f);
+        if (live) setFile(f);
+      },
       (e) => live && setErr(e instanceof Error && e.message ? e.message : "도면 파일을 풀지 못했어요."),
     );
     return () => {
@@ -86,7 +90,7 @@ function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing
     };
   }, [cryptoKey, id, size]);
 
-  if (!info) return <p className="py-10 text-center text-[14px] text-mute" role={err ? "alert" : undefined}>{err || "도면을 푸는 중…"}</p>;
+  if (!info) return <p className="py-10 text-center text-[14px] text-mute" role={err ? "alert" : undefined}>{err || "도면을 불러오는 중…"}</p>;
   const type = typeOf(info.fileName);
   const view = type?.view ?? null;
   const ext = extOf(info.fileName).toUpperCase();
@@ -112,7 +116,7 @@ function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing
       {err ? (
         <p role="alert" className="card p-5 text-[14px] text-warn">{err}</p>
       ) : !file ? (
-        <div className="card grid h-48 place-items-center p-6 text-center text-[14px] text-mute">잠긴 도면을 받아 푸는 중… {Math.round(ratio * 100)}%</div>
+        <div className="card grid h-48 place-items-center p-6 text-center text-[14px] text-mute">도면을 불러오는 중… {Math.round(ratio * 100)}%</div>
       ) : view ? (
         <Viewer file={file} mime={type!.mime} view={view} title={info.title} />
       ) : null}

@@ -43,7 +43,7 @@ function Opened({ cryptoKey, rows }: { cryptoKey: CryptoKey; rows: LockedDrawing
       </Empty>
     );
   }
-  if (!items) return <p className="py-10 text-center text-[14px] text-mute">도면 이름을 푸는 중…</p>;
+  if (!items) return <p className="py-10 text-center text-[14px] text-mute">도면 이름을 불러오는 중…</p>;
 
   const groups = DRAWING_KINDS.map((k) => ({
     ...k,
