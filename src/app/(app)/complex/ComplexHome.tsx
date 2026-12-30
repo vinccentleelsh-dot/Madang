@@ -165,6 +165,7 @@ export async function ComplexHome(trace: Trace = passThrough) {
             <section>
               <SectionHead title="단지 배치도" href="/complex/units" link="집 찾기" />
               <ComplexMap home map={map.data} units={lots} mine={member.unitId} found={null} mapKey={mapKey} />
+              <Link href="/complex/model" className="btn-soft mt-3 w-full">3D 모형으로 보기</Link>
             </section>
           ) : officer && mapKey ? (
             <section className="space-y-4 rounded-[var(--radius-card)] bg-sand p-5 pc:p-7">
