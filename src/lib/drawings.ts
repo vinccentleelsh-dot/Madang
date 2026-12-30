@@ -24,13 +24,13 @@ export const MAX_HOME_DRAWINGS = 100 * MB;
 /** Vercel 함수는 요청 본문을 4.5MB까지만 받아서, 파일을 이만큼씩 나눠 올려요. */
 export const PART_SIZE = 3 * MB;
 
-const TYPES: Record<string, { mime: string; view: "pdf" | "image" | null }> = {
+const TYPES: Record<string, { mime: string; view: "pdf" | "image" | "dwg" | null }> = {
   pdf: { mime: "application/pdf", view: "pdf" },
   jpg: { mime: "image/jpeg", view: "image" },
   jpeg: { mime: "image/jpeg", view: "image" },
   png: { mime: "image/png", view: "image" },
   webp: { mime: "image/webp", view: "image" },
-  dwg: { mime: "application/octet-stream", view: null },
+  dwg: { mime: "application/octet-stream", view: "dwg" },
   dxf: { mime: "application/octet-stream", view: null },
 };
 export const ACCEPT = Object.keys(TYPES).map((e) => `.${e}`).join(",");

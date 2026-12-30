@@ -42,6 +42,8 @@ next-env.d.ts
 
 # pdf.js 실행 파일 (scripts/copy-pdfjs.mjs가 복사)
 /public/pdfjs/
+# DWG 읽기 (같은 스크립트가 복사)
+/public/cad/
 
 # local data (PGlite dev database)
 /data/

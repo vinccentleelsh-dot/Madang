@@ -8,6 +8,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { SubmitButton } from "@/components/SubmitButton";
 import { lockInfo, unlockInfo, unlockPart, type Vault } from "@/lib/drawingCrypto";
 import { DRAWING_KINDS, DRAWING_STAGES, LOCK_OVERHEAD, PART_SIZE, extOf, kindOr, partCount, sizeLabel, stageOr, typeOf, type DrawingInfo, type LockedDrawing } from "@/lib/drawings";
+import { dwgToPdf } from "@/lib/cadRead";
 import { labelOf } from "@/lib/constants";
 import { optStr, shortDate, str } from "@/lib/util";
 import { deleteDrawing, saveInfo } from "../actions";
@@ -50,6 +51,42 @@ async function download(key: CryptoKey, d: LockedDrawing, onRatio: (r: number) =
   const plain = new Uint8Array(d.size);
   for (let n = 0; n < parts; n++) plain.set(await unlockPart(key, d.id, n, parts, all.subarray(n * step, (n + 1) * step)), n * PART_SIZE);
   return plain;
+}
+
+function saveAs(file: Uint8Array<ArrayBuffer>, name: string, mime?: string) {
+  const url = URL.createObjectURL(new Blob([file], { type: mime }));
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** DWG는 이 기기 안에서 PDF로 바꿔 보여요. 바꾼 것도 도면처럼 잠글 때까지만 남겨 둬요 */
+function DwgViewer({ cryptoKey, id, file, title, pdfName }: { cryptoKey: CryptoKey; id: string; file: Uint8Array<ArrayBuffer>; title: string; pdfName: string }) {
+  const [pdf, setPdf] = useState(() => openedFile(`${id}.pdf`));
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const kept = openedFile(`${id}.pdf`);
+    (kept ? Promise.resolve(kept) : dwgToPdf(file)).then(
+      (p) => {
+        keepFile(cryptoKey, `${id}.pdf`, p);
+        if (live) setPdf(p);
+      },
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [cryptoKey, id, file]);
+
+  if (failed) return <p role="alert" className="card p-5 text-[14px] text-warn">이 DWG는 이 기기에서 그리지 못했어요. 오토캐드 2000보다 오래된 파일이거나 파일이 깨졌을 수 있어요. 원본은 아래에서 내려받을 수 있어요.</p>;
+  if (!pdf) return <div className="card grid h-48 place-items-center p-6 text-center text-[14px] text-mute" role="status">DWG를 볼 수 있게 바꾸는 중…</div>;
+  return (
+    <div className="space-y-3">
+      <Viewer file={pdf} mime="application/pdf" view="pdf" title={title} />
+      <button type="button" className="btn-primary w-full" onClick={() => saveAs(pdf, pdfName, "application/pdf")}><Download size={17} strokeWidth={2} aria-hidden />PDF로 내려받기</button>
+      <p className="text-[12px] text-mute">DWG를 이 기기에서 PDF로 바꿔 보여 드려요. 글꼴과 선 굵기는 원본과 조금 다를 수 있어요. 공사할 때는 치수를 원본과 맞춰 보세요.</p>
+    </div>
+  );
 }
 
 function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing: LockedDrawing; onTitle: (t: string) => void }) {
@@ -104,12 +141,7 @@ function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing
     setSaved(true);
   }
 
-  function saveFile() {
-    if (!file || !info) return;
-    const url = URL.createObjectURL(new Blob([file], { type: type?.mime }));
-    Object.assign(document.createElement("a"), { href: url, download: info.fileName }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  }
+  const pdfName = info.fileName.replace(/\.[^.]+$/, "") + ".pdf";
 
   return (
     <>
@@ -117,6 +149,8 @@ function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing
         <p role="alert" className="card p-5 text-[14px] text-warn">{err}</p>
       ) : !file ? (
         <div className="card grid h-48 place-items-center p-6 text-center text-[14px] text-mute">도면을 불러오는 중… {Math.round(ratio * 100)}%</div>
+      ) : view === "dwg" ? (
+        <DwgViewer cryptoKey={cryptoKey} id={drawing.id} file={file} title={info.title} pdfName={pdfName} />
       ) : view ? (
         <Viewer file={file} mime={type!.mime} view={view} title={info.title} />
       ) : null}
@@ -134,7 +168,7 @@ function Opened({ cryptoKey, drawing, onTitle }: { cryptoKey: CryptoKey; drawing
         </div>
         {info.memo && <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{info.memo}</p>}
         {!view && <p className="text-[13px] text-mute">{ext}는 이 화면에서 바로 볼 수 없어요. 내려받아 CAD 프로그램에서 열어 주세요.</p>}
-        <button type="button" disabled={!file} onClick={saveFile} className="btn-ghost w-full"><Download size={17} strokeWidth={2} aria-hidden />내려받기</button>
+        <button type="button" disabled={!file} onClick={() => file && saveAs(file, info.fileName, type?.mime)} className="btn-ghost w-full"><Download size={17} strokeWidth={2} aria-hidden />{view === "dwg" ? "DWG 원본 내려받기" : "내려받기"}</button>
         <p className="text-[12px] text-mute">내려받은 파일은 잠기지 않은 원본이에요. 다 쓰면 지워 주세요.</p>
       </section>
 
