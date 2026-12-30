@@ -7,7 +7,7 @@ import { sealOn } from "@/lib/seal";
 export const metadata: Metadata = { title: "개인정보처리방침 · 마당" };
 
 const EFFECTIVE = "2026년 12월 17일";
-const UPDATED = "2026년 12월 29일"; // 새 단지는 운영자 승인 없이 바로 열림
+const UPDATED = "2026년 12월 30일"; // 데이터베이스 위치를 실제대로 고침
 
 export default async function PrivacyPage() {
   await connection(); // 문의 이메일을 Vercel 환경 변수에서 요청 때 읽음
@@ -106,7 +106,7 @@ export default async function PrivacyPage() {
             </thead>
             <tbody className="divide-y divide-line">
               <Row who="Vercel Inc." what="웹사이트 운영(서버)" />
-              <Row who="Supabase Inc." what="데이터베이스 보관 (서울 리전)" />
+              <Row who="Supabase Inc." what="데이터베이스 보관 (싱가포르 리전)" />
               <Row who="카카오" what="카카오 로그인, 주소 검색, 주소 → 좌표 변환, 집 정보 링크를 카카오톡으로 보내기(버튼을 누를 때만)" />
               <Row who="Google LLC" what="구글 로그인" />
               <Row who="Anthropic, PBC" what="이용자가 AI 읽기를 고른 파일의 내용 읽기 (건축물대장 사진·PDF, AI로 읽는 엑셀 표의 내용)" />
