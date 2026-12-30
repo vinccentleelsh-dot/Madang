@@ -108,7 +108,7 @@ function Setup({ onMade }: { onMade: (m: { key: CryptoKey; recoveryCode: string 
   return (
     <Card icon={KeyRound} title="도면 암호 정하기">
       <p className="text-[14px] leading-relaxed text-mute">
-        도면은 올리기 전에 이 기기에서 암호로 잠가요. 마당 서버에는 잠긴 채로만 남아서, 서버 자료가 유출돼도 이 암호 없이는 열 수 없어요. 로그인 비밀번호와 다르게 정해 주세요.
+        도면과 집 그림은 올리기 전에 이 기기에서 암호로 잠가요. 마당 서버에는 잠긴 채로만 남아서, 서버 자료가 유출돼도 이 암호 없이는 열 수 없어요. 로그인 비밀번호와 다르게 정해 주세요.
       </p>
       <NewPassphrase
         busy={busy}
@@ -141,9 +141,9 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
       <CopyButton text={code} label="코드 복사" className="btn-ghost w-full" />
       <label className="flex items-start gap-2 text-[14px]">
         <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="mt-1 size-4 accent-ink" />
-        코드를 적어 뒀어요. 암호와 이 코드를 모두 잃으면 도면을 되살릴 수 없어요.
+        코드를 적어 뒀어요. 암호와 이 코드를 모두 잃으면 도면과 집 그림을 되살릴 수 없어요.
       </label>
-      <button type="button" className="btn-primary w-full" disabled={!sure} onClick={onDone}>도면 보관함 열기</button>
+      <button type="button" className="btn-primary w-full" disabled={!sure} onClick={onDone}>계속하기</button>
     </Card>
   );
 }
@@ -189,8 +189,8 @@ function Recover({ vault, onOpen, onBack }: { vault: Vault; onOpen: (k: CryptoKe
       <details className="border-t border-line pt-3">
         <summary className="cursor-pointer text-[13px] font-semibold text-mute">복구 코드도 없어요</summary>
         <form action={resetVault} className="mt-2 space-y-2">
-          <p className="text-[13px] text-mute">잠긴 도면은 누구도 열 수 없어요. 올려 둔 도면을 모두 지우고 처음부터 다시 시작할 수 있어요.</p>
-          <ConfirmButton className="text-[13px] font-semibold text-warn" message={"보관한 도면을 모두 지울까요?\n되돌릴 수 없어요."}>도면을 모두 지우고 다시 시작</ConfirmButton>
+          <p className="text-[13px] text-mute">잠긴 도면과 집 그림은 누구도 열 수 없어요. 모두 지우고 처음부터 다시 시작할 수 있어요.</p>
+          <ConfirmButton className="text-[13px] font-semibold text-warn" message={"보관한 도면과 집 그림을 모두 지울까요?\n되돌릴 수 없어요."}>도면을 모두 지우고 다시 시작</ConfirmButton>
         </form>
       </details>
     </Card>

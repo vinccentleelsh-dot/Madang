@@ -11,7 +11,8 @@ import { Camera, ChevronRight, ClipboardPaste, FileSpreadsheet, Link2, PencilLin
 type Mode = "link" | "barcode" | "quick";
 const MODE_ICON = { link: Link2, barcode: ScanBarcode, quick: PencilLine } as const;
 
-export function Composer({ initialMode = "link" }: { initialMode?: Mode }) {
+/** place: 집 그림에서 방을 누르고 왔을 때 미리 채울 공간 */
+export function Composer({ initialMode = "link", place }: { initialMode?: Mode; place?: string }) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [text, setText] = useState("");
   const [filled, setFilled] = useState<{ init: ProductInit; note: string } | null>(null);
@@ -56,7 +57,7 @@ export function Composer({ initialMode = "link" }: { initialMode?: Mode }) {
     return (
       <div className="space-y-3">
         <button className="text-[14px] text-mute" onClick={() => setFilled(null)}>‹ 다른 방법으로</button>
-        <ProductForm init={filled.init} action={createProduct} filledNote={filled.note} compact />
+        <ProductForm init={{ ...filled.init, place: place ?? filled.init.place }} action={createProduct} filledNote={filled.note} compact />
       </div>
     );
   }
@@ -104,7 +105,7 @@ export function Composer({ initialMode = "link" }: { initialMode?: Mode }) {
 
       {mode === "quick" && (
         <div className="card p-4">
-          <ProductForm action={createProduct} compact />
+          <ProductForm init={{ place }} action={createProduct} compact />
         </div>
       )}
 

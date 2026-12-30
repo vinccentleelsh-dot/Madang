@@ -336,6 +336,22 @@ export const drawingParts = pgTable(
   (t) => [primaryKey({ columns: [t.drawingId, t.n] })],
 ).enableRLS();
 
+// ── 우리 집 그림 ────────────────────────────────────────
+/** 도면과 같은 열쇠로 브라우저가 잠가 보낸 것. part는 plan(그림) 또는 trace-<층>(밑에 깐 도면 사진) */
+export const housePlanParts = pgTable(
+  "house_plan_parts",
+  {
+    homeId: text("home_id")
+      .notNull()
+      .references(() => homes.id, { onDelete: "cascade" }),
+    part: text("part").notNull(),
+    data: bytea("data").notNull(),
+    rev: integer("rev").notNull().default(1), // 고칠 때마다 1씩. 다른 기기에서 고친 것을 덮어쓰지 않게
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.homeId, t.part] })],
+).enableRLS();
+
 // ── 커뮤니티 ────────────────────────────────────────────
 export const posts = pgTable(
   "posts",
