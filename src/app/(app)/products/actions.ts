@@ -9,6 +9,7 @@ import { requireHome } from "@/lib/auth";
 import { fetchLinkInfo, shopFromUrl, type LinkInfo } from "@/lib/linkPreview";
 import { PRODUCT_CATEGORIES } from "@/lib/constants";
 import { MAX_IMPORT } from "@/lib/productImport";
+import { insertProduct } from "@/lib/records";
 import { optInt, optStr, str, todayKST } from "@/lib/util";
 
 export async function previewLink(text: string): Promise<LinkInfo> {
@@ -54,20 +55,10 @@ function fields(fd: FormData) {
 }
 
 export async function createProduct(_: { error?: string } | undefined, fd: FormData) {
-  const { user, home } = await requireHome();
+  const { home } = await requireHome();
   const f = fields(fd);
   if (!f.name) return { error: "제품 이름을 적어 주세요" };
-  f.purchasedAt ??= todayKST();
-  const db = await getDb();
-  const [p] = await db.insert(schema.products).values({ ...f, homeId: home.id, userId: user.id }).returning();
-  await db.insert(schema.timeline).values({
-    homeId: home.id,
-    kind: "purchase",
-    title: p.name,
-    detail: [p.place, p.shop].filter(Boolean).join(" · ") || null,
-    refId: p.id,
-    date: p.purchasedAt ?? todayKST(),
-  });
+  const p = await insertProduct(home, f);
   revalidatePath("/products");
   redirect(`/products/${p.id}?saved=1`);
 }

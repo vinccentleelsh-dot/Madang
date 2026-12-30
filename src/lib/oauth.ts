@@ -142,14 +142,32 @@ export function cleanName(name: string | null | undefined): string | null {
 
 /** 로그인 뒤 돌아갈 곳은 우리 사이트 안 경로만 허용합니다. */
 export function safeNext(next: string | null | undefined): string | null {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
-  return next.slice(0, 300);
+  // 브라우저는 주소 속 줄바꿈·탭을 빼고 읽어서, "/\t/evil.com"도 밖으로 나갑니다
+  if (!next || next.length > 1500 || !/^\/(?![/\\])[^\u0000-\u001f\\]*$/.test(next)) return null;
+  return next;
 }
+
+/** 돌아갈 곳을 붙인 주소 */
+export const withNext = (path: string, next: string | null | undefined) => {
+  const n = safeNext(next);
+  return n ? `${path}${path.includes("?") ? "&" : "?"}next=${encodeURIComponent(n)}` : path;
+};
+
+/**
+ * 확인된 이메일이 이미 있는 계정과 같을 때 어떻게 할지.
+ * 비밀번호 가입은 이메일이 본인 것인지 확인하지 않으므로, 남이 미리 만들어 둔 계정일 수 있습니다.
+ * - link: 이메일을 확인하고 만든 계정이라 그대로 잇기
+ * - claim: 이메일 주인이 넘겨받기. 예전 비밀번호와 로그인, AI 연결을 끊습니다
+ * - refuse: 다른 소셜 계정까지 붙어 있으면 누구 것인지 알 수 없어, 그 계정으로 로그인해서 연결하게 합니다
+ */
+export const sameEmailPlan = (o: { hasPassword: boolean; otherLinks: number }): "link" | "claim" | "refuse" =>
+  !o.hasPassword ? "link" : o.otherLinks === 0 ? "claim" : "refuse";
 
 export const LOGIN_ERRORS: Record<string, string> = {
   cancel: "로그인을 취소했어요.",
   state: "로그인 시간이 지났어요. 다시 눌러 주세요.",
   failed: "로그인 중 문제가 생겼어요. 잠시 뒤 다시 해 주세요.",
   off: "이 로그인은 아직 준비 중이에요.",
+  exists: "같은 이메일로 만든 계정이 이미 있어요. 쓰던 방법으로 로그인한 뒤 내 집 > 로그인 방법에서 연결해 주세요.",
   taken: "이 계정은 이미 다른 마당 계정에 연결되어 있어요.",
 };

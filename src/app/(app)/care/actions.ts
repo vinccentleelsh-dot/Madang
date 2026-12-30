@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { findSpecies, SPECIES } from "@/content/plants";
+import { finishTask, insertTask, unfinishTask } from "@/lib/records";
 import { optStr, str, todayKST } from "@/lib/util";
 
 function refresh() {
@@ -14,16 +15,8 @@ function refresh() {
 
 export async function toggleTask(key: string, title: string, area: string) {
   const { home } = await requireHome();
-  const db = await getDb();
-  const [row] = await db.select().from(schema.taskDone).where(and(eq(schema.taskDone.homeId, home.id), eq(schema.taskDone.taskKey, key))).limit(1);
-  if (row) {
-    await db.delete(schema.taskDone).where(eq(schema.taskDone.id, row.id));
-    await db.delete(schema.timeline).where(and(eq(schema.timeline.homeId, home.id), eq(schema.timeline.refId, key)));
-  } else {
-    await db.insert(schema.taskDone).values({ homeId: home.id, taskKey: key });
-    // 완료하면 집 기록에 자동 저장
-    await db.insert(schema.timeline).values({ homeId: home.id, kind: area === "garden" ? "garden" : "task", title, refId: key, date: todayKST() });
-  }
+  // 마치면 집 기록에 자동 저장, 이미 마친 일이면 되돌리기
+  if (!(await finishTask(home, { key, title, area }))) await unfinishTask(home, key);
   refresh();
 }
 
@@ -41,8 +34,7 @@ export async function addCustomTask(fd: FormData) {
   const title = str(fd, "title");
   const dueDate = str(fd, "dueDate") || todayKST();
   if (!title) return;
-  const db = await getDb();
-  await db.insert(schema.customTasks).values({ homeId: home.id, title: title.slice(0, 100), note: optStr(fd, "note"), dueDate });
+  await insertTask(home, { title, note: optStr(fd, "note"), dueDate });
   refresh();
 }
 

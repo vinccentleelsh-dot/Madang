@@ -8,6 +8,7 @@ import { getDb, schema } from "@/db";
 import { tokenHash } from "@/lib/seal";
 import { requireHome } from "@/lib/auth";
 import { HEATING, TIMELINE_KINDS } from "@/lib/constants";
+import { insertRecord } from "@/lib/records";
 import { optInt, optNum, optStr, str, todayKST } from "@/lib/util";
 
 export async function saveDetails(fd: FormData) {
@@ -31,14 +32,7 @@ export async function addRecord(fd: FormData) {
   const kind = str(fd, "kind");
   const title = str(fd, "title");
   if (!title) return;
-  const db = await getDb();
-  await db.insert(schema.timeline).values({
-    homeId: home.id,
-    kind: kind in TIMELINE_KINDS ? kind : "note",
-    title: title.slice(0, 120),
-    detail: optStr(fd, "detail"),
-    date: str(fd, "date") || todayKST(),
-  });
+  await insertRecord(home, { kind: kind in TIMELINE_KINDS ? kind : "note", title, detail: optStr(fd, "detail"), date: str(fd, "date") || todayKST() });
   revalidatePath("/my/timeline");
 }
 

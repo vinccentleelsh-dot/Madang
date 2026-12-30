@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { geocode } from "@/lib/geo";
 import { HOUSE_TYPES, STRUCTURES } from "@/lib/constants";
 import { optStr, roughPos, str } from "@/lib/util";
+import { safeNext } from "@/lib/oauth";
 import { fillRegion } from "@/lib/address";
 
 export async function saveHome(_: { error?: string } | undefined, fd: FormData) {
@@ -41,5 +42,5 @@ export async function saveHome(_: { error?: string } | undefined, fd: FormData) 
   const [existing] = await db.select({ id: schema.homes.id }).from(schema.homes).where(eq(schema.homes.ownerId, user.id)).limit(1);
   if (existing) await db.update(schema.homes).set(values).where(eq(schema.homes.id, existing.id));
   else await db.insert(schema.homes).values(values);
-  redirect(existing ? "/my" : "/onboarding/ready");
+  redirect(existing ? "/my" : (safeNext(str(fd, "next")) ?? "/onboarding/ready"));
 }

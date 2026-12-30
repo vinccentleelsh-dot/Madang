@@ -12,6 +12,7 @@ import {
   primaryKey,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { Grant } from "../lib/aiGrants";
 import type { WrappedKey } from "../lib/drawingCrypto";
 import type { ComplexMap } from "../lib/parcels";
 import type { PushKeys } from "../lib/pushText";
@@ -533,6 +534,77 @@ export const serverKeys = pgTable("server_keys", {
   createdAt: createdAt(),
 }).enableRLS();
 
+
+// ── 잠깐 막기 (비밀번호 여러 번 틀림, AI 호출 횟수) ───────────────────
+/** 정해진 시간 안의 횟수. 누구인지는 되돌릴 수 없는 값으로만 남기고, 시간이 지나면 지웁니다 (lib/rateLimit.ts) */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  n: integer("n").notNull(),
+  until: timestamp("until", { withTimezone: true }).notNull(),
+}).enableRLS();
+
+// ── 개인 AI 연결 (Claude 등이 마당 기록을 찾고 남기는 통로) ─────────────
+/** 이용자가 허락한 연결 하나. 지우면 그 AI는 바로 아무것도 볼 수 없습니다. */
+export const aiConnections = pgTable(
+  "ai_connections",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clientId: text("client_id").notNull(),
+    clientName: text("client_name").notNull(),
+    grants: jsonb("grants").$type<Grant[]>().notNull(), // 허락한 종류 (lib/aiGrants.ts)
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_connections_user_idx").on(t.userId)],
+).enableRLS();
+
+/** 허락 직후 한 번만 쓰는 교환 번호. 5분 뒤 못 쓰게 됩니다. */
+export const aiCodes = pgTable("ai_codes", {
+  hash: text("hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  clientId: text("client_id").notNull(),
+  clientName: text("client_name").notNull(),
+  redirectUri: text("redirect_uri").notNull(),
+  challenge: text("challenge").notNull(),
+  grants: jsonb("grants").$type<Grant[]>().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  connectionId: text("connection_id").references(() => aiConnections.id, { onDelete: "set null" }),
+}).enableRLS();
+
+/** AI에게 준 출입증. 원래 값은 남기지 않고 해시만 저장합니다. */
+export const aiTokens = pgTable(
+  "ai_tokens",
+  {
+    hash: text("hash").primaryKey(),
+    connectionId: text("connection_id")
+      .notNull()
+      .references(() => aiConnections.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // access | refresh
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }), // refresh를 새것으로 바꾼 때
+  },
+  (t) => [index("ai_tokens_connection_idx").on(t.connectionId)],
+).enableRLS();
+
+/** AI가 언제 무엇을 찾고 남겼는지. 이용자가 '내 집 > 내 AI 연결'에서 봅니다. */
+export const aiCalls = pgTable(
+  "ai_calls",
+  {
+    id: id(),
+    connectionId: text("connection_id")
+      .notNull()
+      .references(() => aiConnections.id, { onDelete: "cascade" }),
+    what: encText("what").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_calls_connection_idx").on(t.connectionId, t.createdAt)],
+).enableRLS();
 
 // ── 단지 (가입 승인형 단지 공간) ───────────────────────────
 export type ComplexAccount = { label: string; bank: string; number: string; holder: string; fund?: string };

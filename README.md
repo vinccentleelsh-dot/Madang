@@ -10,12 +10,13 @@
 - **공구 나눔**: 사진 1장 등록 또는 제품 기록에서 '빌려줄 수 있음' 켜기 → 날짜 요청 → 수락 → 채팅 → 건네받기 사진 → 반납 사진 → 확인 → 후기. 동네/단지 모드
 - **단지**: 운영진 승인형 가입·역할, 주소로 배치도 초안 만들기(연속지적도의 땅 모양과 건축물대장의 집 유무·도로명, `src/lib/parcels.ts`), 세대 배치(번지·지번·도로명·별명 주소 찾기), 공지(읽음 확인, 새로 온 세대용 고정, 로그인 없는 단톡방 공유 링크), 안건(세대당·필지당 돈 계산 → 견적 비교 → 세대당 한 표 투표 → 결정 기록장 → 완료 시 장부·업체 수첩 자동 기록), 관리비 장부(입주민/조합 통장 구분, 영수증, 세대별 납부 체크. 앱은 돈을 보내거나 보관하지 않음), 단지 백과·업체 수첩·공용 장비·자료 행방·할 일, 카톡 대화 가져오기(대화는 브라우저에서만 읽고 비밀번호·계좌·전화·이름을 가린 후보만 저장)
 - **내 집**: 집 프로필, 도면 보관함(PDF·사진·DWG·DXF, 브라우저에서 암호로 잠가 저장), 건축물대장 사진·PDF를 올리면 AI가 읽어 채우기(확인 후 저장, 파일과 소유자 정보는 저장하지 않음. `src/lib/register.ts`), 설비·마감재, 집 기록 타임라인, 수리 기사님용 집 정보 카드(로그인 없이 7일 링크)
+- **내 AI 연결**: Claude 같은 개인 AI가 내 제품·할 일·집 기록·단지 공지를 찾고 새 기록을 남기는 MCP 서버(`/mcp`, 도구는 `src/lib/aiTools.ts`). 허락 화면에서 보여 줄 것을 고르고(`/oauth/authorize`), 언제든 끊음. OAuth 2.1 + PKCE, 출입증은 해시로만 저장(`src/lib/aiConnect.ts`), 받아 주는 AI 앱은 `src/lib/aiOauth.ts`의 `KNOWN_CLIENTS`. 도면·주소·이메일·세대 명단·장부·이웃 글은 볼 수 없고, 지우기와 고치기 도구는 없음
 
 ## 기술 스택
 
 - Next.js 16 (App Router, Server Actions) + TypeScript + Tailwind CSS 4
 - Drizzle ORM + PostgreSQL. `DATABASE_URL`이 없으면 내장 PGlite(`./data/pglite`)로 바로 동작
-- 이메일·비밀번호 로그인 (세션 쿠키, bcrypt) + 구글·카카오 로그인 (OAuth 인가 코드, 라이브러리 없이 `src/lib/oauth.ts`)
+- 이메일·비밀번호 로그인 (세션 쿠키, bcrypt, 여러 번 틀리면 잠시 막음 `src/lib/rateLimit.ts`) + 구글·카카오 로그인 (OAuth 인가 코드, 라이브러리 없이 `src/lib/oauth.ts`)
 - 사진은 브라우저에서 줄여 DB(bytea)에 저장 (MVP. 이후 오브젝트 스토리지로 이전)
 - 도면은 브라우저에서 AES-256-GCM으로 잠근 뒤 3MB씩 나눠 DB에 저장(`src/lib/drawingCrypto.ts`). 열쇠는 도면 암호와 복구 코드로 각각 감싸 두고, 암호·코드는 서버로 보내지 않아 둘 다 잃으면 아무도 못 엶. PDF는 pdf.js로 화면에서 그림(`scripts/copy-pdfjs.mjs`가 실행 파일을 복사). 파일 30MB, 집마다 100MB, 서비스 전체 300MB까지
 
@@ -51,6 +52,7 @@ npm run dev        # http://localhost:3000
 | `ANTHROPIC_API_KEY` | 선택 | Claude API 키. 있으면 AI 읽기가 켜짐 (`src/lib/ai.ts`) |
 | `AI_DAILY_CAP` | 선택 | 서비스 전체 하루 AI 호출 최대 횟수. 기본 500 |
 | `DRAWINGS_TOTAL_MB` | 선택 | 서비스 전체 도면 용량 상한(MB). 기본 300. DB 요금제를 올리면 함께 늘림 |
+| `AI_CONNECT` | 선택 | 개인 AI 연결(`/my/ai`, 연결 주소 `/mcp`)을 쓸 회원 번호. 여러 명이면 쉼표로 나누고, `all`이면 모두. 비우면 꺼짐. 번호는 `/my/ai`에 나옴 |
 | `CRON_SECRET` | 선택 | 있으면 `/api/cron/*`을 이 값을 보낸 Vercel Cron만 부를 수 있음. 없어도 정해진 시각에 하루 한 번만 보냄 |
 | `KAKAO_ADMIN_KEY` | 선택 | 카카오 어드민 키. 있으면 회원 탈퇴 때 카카오 연결 끊기를 서버에서 호출. 없으면 건너뜀 |
 
@@ -59,6 +61,8 @@ npm run dev        # http://localhost:3000
 ```
 src/app/(auth)      로그인·가입
 src/app/auth        구글·카카오 로그인 시작·돌아오기 (/auth/google, /auth/kakao)
+src/app/mcp         개인 AI가 부르는 MCP 서버
+src/app/oauth       개인 AI 연결의 허락 화면과 출입증
 src/app/onboarding  1분 집 등록 (다음 우편번호 서비스)
 src/app/(app)       하단 탭 화면: home, products, care, neighbors, my
 src/app/card        기사님용 공개 카드
