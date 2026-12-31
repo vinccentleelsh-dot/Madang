@@ -7,7 +7,7 @@ import { PlanApp } from "./PlanApp";
 
 export const metadata = { title: "우리 집 그림" };
 
-export default async function PlanPage() {
+export default async function PlanPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { home } = await requireHome();
   const db = await getDb();
   const p = schema.products;
@@ -20,7 +20,7 @@ export default async function PlanPage() {
     <>
       <Header title="우리 집 그림" back="/my" />
       <main className="page-wide p-4">
-        <PlanApp homeId={home.id} vault={vault} drawings={drawings} products={products} />
+        <PlanApp homeId={home.id} vault={vault} drawings={drawings} products={products} start={(await searchParams).view === "3d" ? "3d" : "view"} />
       </main>
     </>
   );

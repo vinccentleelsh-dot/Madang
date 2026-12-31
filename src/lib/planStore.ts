@@ -17,9 +17,11 @@ const MAX_TRACES = 8;
 
 const mine = (homeId: string, part: string) => and(eq(t.homeId, homeId), eq(t.part, part));
 
-export async function hasPlan(homeId: string) {
+/** 그려 둔 그림의 번호. 없으면 0 */
+export async function planRev(homeId: string) {
   const db = await getDb();
-  return (await db.select({ part: t.part }).from(t).where(mine(homeId, "plan")).limit(1)).length > 0;
+  const [r] = await db.select({ rev: t.rev }).from(t).where(mine(homeId, "plan")).limit(1);
+  return r?.rev ?? 0;
 }
 
 export async function getPlanPart(homeId: string, part: string) {

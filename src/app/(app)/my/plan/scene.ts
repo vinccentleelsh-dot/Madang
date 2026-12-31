@@ -20,7 +20,8 @@ type High = [number, number, number];
 
 export type HouseScene = { show: (plan: HousePlan, view: string) => void; dispose: () => void };
 
-export function createScene(canvas: HTMLCanvasElement, labelBox: HTMLElement): HouseScene {
+/** inPage: 다른 내용과 함께 있는 화면에 넣을 때. 위아래로 밀거나 휠을 굴리면 화면이 넘어가고, 옆으로 밀면 집이 돌아요 */
+export function createScene(canvas: HTMLCanvasElement, labelBox: HTMLElement, { inPage = false } = {}): HouseScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
   renderer.shadowMap.enabled = true;
@@ -28,6 +29,10 @@ export function createScene(canvas: HTMLCanvasElement, labelBox: HTMLElement): H
   scene.background = new THREE.Color("#ffffff");
   const cam = new THREE.PerspectiveCamera(28, 1, 0.5, 600), ctl = new OrbitControls(cam, canvas);
   ctl.maxPolarAngle = 1.5;
+  if (inPage) {
+    ctl.enableZoom = ctl.enablePan = false;
+    canvas.style.touchAction = "pan-y";
+  }
   scene.add(new THREE.HemisphereLight("#ffffff", "#e4e4e2", 1.75));
   const sun = new THREE.DirectionalLight("#ffffff", 1.75);
   sun.castShadow = true;
@@ -82,10 +87,18 @@ export function createScene(canvas: HTMLCanvasElement, labelBox: HTMLElement): H
       const dir = (view === "all" ? new THREE.Vector3(-0.42, 0.42, 1) : new THREE.Vector3(-0.2, 1.25, 1)).normalize();
       const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), up = dir.clone().cross(right), tan = Math.tan((cam.fov * Math.PI) / 360);
       let far = 4;
-      for (const x of [x0, x1]) for (const y of [y0, y1]) for (const h of [lo, hi]) {
-        const c = new THREE.Vector3(x, h, y).multiplyScalar(M).sub(mid);
+      const fit = (c: THREE.Vector3) => {
+        c.sub(mid);
         far = Math.max(far, c.dot(dir) + Math.max(Math.abs(c.dot(up)), Math.abs(c.dot(right)) / aspect) / tan);
-      }
+      };
+      if (inPage) {
+        // 화면 한쪽에 작게 들어가니 상자가 아니라 집 모양에 바짝 맞춰요
+        root.updateMatrixWorld(true);
+        root.traverse((o) => {
+          const at = o instanceof THREE.Mesh && o.material !== m.ground && !(o.material instanceof THREE.ShadowMaterial) && o.geometry.attributes.position;
+          if (at) for (let i = 0; i < at.count; i++) fit(new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld));
+        });
+      } else for (const x of [x0, x1]) for (const y of [y0, y1]) for (const h of [lo, hi]) fit(new THREE.Vector3(x, h, y).multiplyScalar(M));
       ctl.target.copy(mid);
       cam.position.copy(mid).addScaledVector(dir, far * 1.06);
       ctl.minDistance = size * 0.2;
