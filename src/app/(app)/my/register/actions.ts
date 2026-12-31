@@ -4,8 +4,12 @@ import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { readWithAi } from "@/lib/ai";
+import { RegisterError, lookupRegister, type RegisterFailure } from "@/lib/buildingRegister";
+import { landOf } from "@/lib/geo";
+import { pnuOf } from "@/lib/parcels";
+import { hit } from "@/lib/rateLimit";
 import { requireHome } from "@/lib/auth";
-import { buildingOf, homePatch, isEmptyDraft, otherAddress, tidyDraft, type RegisterDraft } from "@/lib/register";
+import { buildingOf, draftFromApi, homePatch, isEmptyDraft, otherAddress, tidyDraft, type RegisterDraft } from "@/lib/register";
 import { REGISTER_SYSTEM, registerSchema } from "@/lib/registerScan";
 
 const IMAGE = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -16,6 +20,29 @@ const MAX_BYTES = 4 * 1024 * 1024; // Vercel 함수가 받는 본문은 4.5MB까
 const REF = "register";
 
 export type ScanResult = { ok: true; draft: RegisterDraft; otherAddress: string | null } | { ok: false; message: string };
+
+const LOOKUP_MESSAGES: Record<RegisterFailure, string> = {
+  off: "건축물대장 연결을 아직 켜지 않았어요.",
+  apply: "건축물대장 정보 신청이 아직 끝나지 않았어요.",
+  limit: "오늘 건축물대장을 볼 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요.",
+  down: "건축물대장이 응답하지 않아요. 잠시 뒤 다시 해 주세요.",
+};
+export type LookupResult = ScanResult | { ok: false; pick: true; message: string };
+
+/** 주소로 건축물대장을 불러와 값만 돌려줍니다. place가 없으면 등록한 집 주소로 찾고, 지번을 모르면 주소를 골라 달라고 합니다. */
+export async function lookupHome(place?: { bcode: string; jibun: string }): Promise<LookupResult> {
+  const { user, home } = await requireHome();
+  if (!(await hit(`register:${user.id}`, 30, 3600e3))) return { ok: false, message: "너무 자주 불러왔어요. 한 시간 뒤에 다시 해 주세요." };
+  const pnu = place ? pnuOf(String(place.bcode), String(place.jibun)) : await landOf(home.address);
+  if (!pnu) return { ok: false, pick: true, message: place ? "고른 주소에서 지번을 찾지 못했어요. 다른 주소로 골라 주세요." : "우리 집 주소를 한 번만 골라 주세요. 지번을 알아야 대장을 찾을 수 있어요." };
+  try {
+    const got = draftFromApi(await lookupRegister(pnu));
+    if (!got) return { ok: false, pick: true, message: "이 주소에 등록된 건축물대장이 없어요. 주소가 맞는지 보고 다시 골라 주세요." };
+    return { ok: true, draft: got.draft, otherAddress: otherAddress(home.address, got.road) ? got.road : null };
+  } catch (e) {
+    return { ok: false, message: LOOKUP_MESSAGES[e instanceof RegisterError ? e.reason : "down"] };
+  }
+}
 
 /** 건축물대장 사진·PDF를 읽어 값만 돌려줍니다. 파일은 저장하지 않습니다. */
 export async function scanRegister(fd: FormData): Promise<ScanResult> {

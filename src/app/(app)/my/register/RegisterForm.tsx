@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { FileText, ScanLine } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, FileText, MapPin, ScanLine } from "lucide-react";
+import { AddressPicker } from "@/components/AddressPicker";
 import { STRUCTURES, labelOf } from "@/lib/constants";
 import { REGISTER_FIELDS, homePatch, tidyDraft, timelineOf, type RegisterChange, type RegisterDraft } from "@/lib/register";
 import { fitFiles } from "@/lib/shrinkImage";
 import { cn } from "@/lib/util";
-import { saveRegister, scanRegister } from "./actions";
+import { lookupHome, saveRegister, scanRegister, type LookupResult } from "./actions";
 
 const MAX_FILES = 4;
 const LIMIT = 4 * 1024 * 1024 - 64 * 1024;
@@ -15,15 +16,42 @@ const EMPTY = tidyDraft({});
 
 type Home = { builtYear: number | null; areaM2: number | null; structure: string; structureLabel: string };
 
-export function RegisterForm({ canScan, saved, home }: { canScan: boolean; saved: RegisterDraft | null; home: Home }) {
+/** autoLoad: 내 집에서 단추를 눌러 왔으면 바로 불러와요 */
+export function RegisterForm({ canScan, canLoad, autoLoad, address, saved, home }: { canScan: boolean; canLoad: boolean; autoLoad: boolean; address: string; saved: RegisterDraft | null; home: Home }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState<RegisterDraft | null>(saved ?? (canScan ? null : EMPTY));
-  const [scanned, setScanned] = useState(false);
+  const [draft, setDraft] = useState<RegisterDraft | null>(saved ?? (canScan || canLoad ? null : EMPTY));
+  const [scanned, setScanned] = useState<"file" | "address" | false>(false);
+  const [pick, setPick] = useState("");
   const [other, setOther] = useState<string | null>(null);
   const [skip, setSkip] = useState<string[]>([]); // 타임라인에 넣지 않을 줄
-  const [busy, setBusy] = useState<"scan" | "save" | null>(null);
+  const [busy, setBusy] = useState<"load" | "scan" | "save" | null>(canLoad && autoLoad ? "load" : null);
   const [err, setErr] = useState("");
+
+  function put(r: LookupResult & { ok: true }, from: "file" | "address") {
+    setDraft(r.draft);
+    setOther(r.otherAddress);
+    setSkip([]);
+    setScanned(from);
+  }
+
+  async function load(place?: { bcode: string; jibun: string }) {
+    setErr("");
+    setPick("");
+    setBusy("load");
+    try {
+      const r = await lookupHome(place);
+      if (r.ok) put(r, "address");
+      else if ("pick" in r) setPick(r.message);
+      else setErr(r.message);
+    } catch {
+      setErr("불러오지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.");
+    } finally {
+      setBusy(null);
+    }
+  }
+  const first = useRef(() => canLoad && autoLoad && load());
+  useEffect(() => void first.current(), []);
 
   async function scan(list: FileList | null) {
     const files = Array.from(list ?? []);
@@ -40,10 +68,7 @@ export function RegisterForm({ canScan, saved, home }: { canScan: boolean; saved
       for (const f of fitted) fd.append("file", f);
       const r = await scanRegister(fd);
       if (!r.ok) return setErr(r.message);
-      setDraft(r.draft);
-      setOther(r.otherAddress);
-      setSkip([]);
-      setScanned(true);
+      put(r, "file");
     } catch {
       setErr("읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.");
     } finally {
@@ -81,16 +106,40 @@ export function RegisterForm({ canScan, saved, home }: { canScan: boolean; saved
 
   return (
     <>
+      {canLoad && (
+        <section className="card space-y-3 p-5">
+          <div className="flex items-start gap-3.5">
+            <span className="icon-tile size-11"><MapPin size={21} strokeWidth={1.8} aria-hidden /></span>
+            <div className="min-w-0">
+              <p className="font-bold">우리 집 주소로 불러오기</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-mute">{address}</p>
+            </div>
+          </div>
+          {pick ? (
+            <>
+              <p role="status" className="text-[14px] leading-relaxed">{pick}</p>
+              <AddressPicker q={address} label="주소 고르기" disabled={busy != null} onPick={(p) => load({ bcode: p.bcode, jibun: p.jibun })} />
+            </>
+          ) : (
+            <button type="button" className={cn(draft ? "btn-ghost" : "btn-primary", "w-full")} disabled={busy != null} onClick={() => load()}>
+              <Download size={18} strokeWidth={1.9} aria-hidden />
+              {busy === "load" ? "건축물대장을 불러오는 중…" : draft ? "다시 불러오기" : "건축물대장 불러오기"}
+            </button>
+          )}
+          <p className="text-[13px] leading-relaxed text-mute">국토교통부 건축물대장에서 준공일, 면적, 구조, 층별 용도를 가져와요. 소유자 이름은 가져오지 않아요.</p>
+        </section>
+      )}
+
       {canScan && (
         <section className="card space-y-3 p-5">
           <div className="flex items-start gap-3.5">
             <span className="icon-tile size-11"><FileText size={21} strokeWidth={1.8} aria-hidden /></span>
             <div>
-              <p className="font-bold">{draft ? "대장을 다시 읽기" : "올리면 집 정보를 채워 드려요"}</p>
+              <p className="font-bold">{canLoad ? "사진이나 PDF로 읽기" : draft ? "대장을 다시 읽기" : "올리면 집 정보를 채워 드려요"}</p>
               <p className="mt-1 text-[14px] leading-relaxed text-mute">준공일, 면적, 구조, 지붕, 층별 용도까지 읽어요. 저장하기 전에 고칠 수 있어요.</p>
             </div>
           </div>
-          <button type="button" className={cn(draft ? "btn-ghost" : "btn-primary", "w-full")} disabled={busy != null} onClick={() => input.current?.click()}>
+          <button type="button" className={cn(draft || canLoad ? "btn-ghost" : "btn-primary", "w-full")} disabled={busy != null} onClick={() => input.current?.click()}>
             <ScanLine size={18} strokeWidth={1.9} aria-hidden />
             {busy === "scan" ? "읽는 중이에요. 30초쯤 걸려요" : "사진이나 PDF 고르기"}
           </button>
@@ -104,8 +153,8 @@ export function RegisterForm({ canScan, saved, home }: { canScan: boolean; saved
       {err && <p role="alert" className="rounded-xl bg-sand px-4 py-3 text-[14px] font-semibold text-warn">{err}</p>}
 
       {draft && (
-        <section className={cn("space-y-5", busy === "scan" && "pointer-events-none opacity-50")}>
-          {scanned && <p role="status" className="rounded-xl bg-ink px-4 py-3 text-[14px] font-semibold text-white">대장을 읽었어요. 원본과 맞는지 보고 저장해 주세요.</p>}
+        <section className={cn("space-y-5", (busy === "scan" || busy === "load") && "pointer-events-none opacity-50")}>
+          {scanned && <p role="status" className="rounded-xl bg-ink px-4 py-3 text-[14px] font-semibold text-white">{scanned === "address" ? "건축물대장을 불러왔어요. 우리 집이 맞는지 보고 아래에서 저장해 주세요." : "대장을 읽었어요. 원본과 맞는지 보고 저장해 주세요."}</p>}
           {other && <p className="rounded-xl bg-sand px-4 py-3 text-[14px] text-warn">대장의 주소가 등록한 집 주소와 달라요. 우리 집 대장이 맞는지 확인해 주세요. 대장 주소: {other}</p>}
 
           <div className="card grid grid-cols-2 gap-x-3 gap-y-4 p-5">
@@ -116,7 +165,7 @@ export function RegisterForm({ canScan, saved, home }: { canScan: boolean; saved
                   id={f.key}
                   className="input"
                   inputMode={f.kind === "text" ? undefined : f.kind === "int" ? "numeric" : f.kind === "number" ? "decimal" : undefined}
-                  placeholder={f.kind === "date" ? "2019-05-14" : scanned ? "못 읽었어요" : undefined}
+                  placeholder={scanned ? (scanned === "file" ? "못 읽었어요" : "대장에 없어요") : f.kind === "date" ? "2019-05-14" : undefined}
                   maxLength={80}
                   value={draft[f.key]}
                   onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}

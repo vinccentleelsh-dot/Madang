@@ -35,6 +35,12 @@ export function pnuFromPostcode(d: Record<string, string | undefined>): string |
   return b ? b[1] + (b[2] === "1" ? "2" : "1") + b[3] : null;
 }
 
+/** 법정동코드 + "120-15"나 "산 12-3" → 필지 고유번호. 모양이 다르면 null */
+export function pnuOf(bcode: string, jibun: string): string | null {
+  const m = /^(산\s*)?(\d{1,4})(?:-(\d{1,4}))?$/.exec(jibun.trim());
+  return /^\d{10}$/.test(bcode) && m ? bcode + (m[1] ? "2" : "1") + m[2].padStart(4, "0") + (m[3] ?? "").padStart(4, "0") : null;
+}
+
 /** 2611010100 1 0120 0015 → "120-15", 산이면 "산 12-3" */
 export function jibunOf(pnu: string): string {
   const bon = Number(pnu.slice(11, 15));
