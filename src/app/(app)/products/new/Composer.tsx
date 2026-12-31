@@ -1,35 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ProductForm, type ProductInit } from "@/components/ProductForm";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { createProduct, lookupBarcode, previewLink } from "../actions";
+import { readShared } from "@/lib/sharedText";
 import { cn } from "@/lib/util";
+import { NaverHelp } from "./NaverHelp";
 import { Camera, ChevronRight, ClipboardPaste, FileSpreadsheet, Link2, PencilLine, ScanBarcode, Users } from "lucide-react";
 
 type Mode = "link" | "barcode" | "quick";
 const MODE_ICON = { link: Link2, barcode: ScanBarcode, quick: PencilLine } as const;
 
-/** place: 집 그림에서 방을 누르고 왔을 때 미리 채울 공간 */
-export function Composer({ initialMode = "link", place }: { initialMode?: Mode; place?: string }) {
+/** 즐겨찾기 단추가 상품 화면에서 읽어 온 값 */
+type Seen = { price: number | null; imageUrl: string | null; brand: string | null };
+
+/** place: 집 그림에서 방을 누르고 왔을 때 미리 채울 공간. shared: 다른 앱이나 즐겨찾기 단추에서 가져온 상품 */
+export function Composer({ initialMode = "link", place, shared }: { initialMode?: Mode; place?: string; shared?: { text: string; seen?: Seen } }) {
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(shared?.text ?? "");
   const [filled, setFilled] = useState<{ init: ProductInit; note: string } | null>(null);
   const [pending, start] = useTransition();
   const [code, setCode] = useState("");
   const [scanning, setScanning] = useState(false);
 
-  function fromLink(t = text) {
+  function fromLink(t = text, seen?: Seen) {
     if (!t.trim()) return;
     start(async () => {
-      const info = await previewLink(t);
+      const got = await previewLink(t);
+      const info = seen ? { ...got, name: readShared(t).name ?? got.name, price: seen.price ?? got.price, imageUrl: seen.imageUrl ?? got.imageUrl, brand: seen.brand ?? got.brand } : got;
       setFilled({
         init: { name: info.name, brand: info.brand, model: info.model, price: info.price, imageUrl: info.imageUrl, shop: info.shop, url: info.url },
-        note: info.ok ? "자동으로 채웠어요 · 고칠 수 있어요" : `${info.shop ?? "이 쇼핑몰"}은(는) 자동으로 못 읽었어요. 이름만 적어 주세요.`,
+        note: info.ok || (info.name && info.price)
+          ? "자동으로 채웠어요 · 고칠 수 있어요"
+          : info.name ? "이름을 채웠어요. 가격은 이 쇼핑몰이 알려 주지 않아서 필요하면 적어 주세요." : "이 쇼핑몰은 링크만으로 내용을 읽을 수 없어요. 이름을 적거나, 뒤로 가서 다른 방법을 써 보세요.",
       });
     });
   }
+
+  const first = useRef(() => shared && fromLink(shared.text, shared.seen));
+  useEffect(() => void first.current(), []);
 
   async function paste() {
     try {
@@ -85,6 +96,7 @@ export function Composer({ initialMode = "link", place }: { initialMode?: Mode; 
               {pending ? "읽는 중…" : "제품 정보 가져오기"}
             </button>
           </div>
+          <NaverHelp />
         </div>
       )}
 

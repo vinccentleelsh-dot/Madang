@@ -1,5 +1,6 @@
 import "server-only";
 import { lookup } from "node:dns/promises";
+import { isProductName, readShared, trimShopName } from "./sharedText";
 
 export type LinkInfo = {
   url: string;
@@ -122,9 +123,10 @@ async function safeFetch(url: string, init: RequestInit) {
 
 /** 쇼핑몰 상품 링크에서 제품 정보를 최대한 뽑습니다. 막힌 쇼핑몰은 ok=false로 돌려줍니다. */
 export async function fetchLinkInfo(raw: string): Promise<LinkInfo> {
-  const urlMatch = raw.match(/https?:\/\/[^\s"'<>]+/);
-  const url = urlMatch?.[0] ?? raw.trim();
-  const base: LinkInfo = { url, name: null, brand: null, model: null, price: null, imageUrl: null, shop: shopFromUrl(url), ok: false };
+  // 공유 글에 제품명과 가격이 같이 붙어 오는 경우 (예: "[쿠팡] 제품명 https://...")
+  const shared = readShared(raw);
+  const url = shared.url || raw.trim();
+  const base: LinkInfo = { url, name: shared.name, brand: null, model: null, price: shared.price, imageUrl: null, shop: shopFromUrl(url), ok: false };
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -132,10 +134,6 @@ export async function fetchLinkInfo(raw: string): Promise<LinkInfo> {
     return base;
   }
   if (!/^https?:$/.test(parsed.protocol) || isPrivateHost(parsed.hostname)) return base;
-
-  // 공유 텍스트에 제품명이 같이 붙어 오는 경우 (예: "[쿠팡] 제품명 https://...")
-  const shared = raw.replace(url, "").replace(/\[[^\]]*\]/g, "").trim();
-  if (shared.length > 3) base.name = shared.slice(0, 120);
 
   try {
     const { res: r, finalUrl } = await safeFetch(url, {
@@ -152,17 +150,18 @@ export async function fetchLinkInfo(raw: string): Promise<LinkInfo> {
     const ld = jsonLdProduct(html);
     const offers = Array.isArray(ld?.offers) ? ld?.offers[0] : ld?.offers;
     const title = ld?.name ?? meta(html, "og:title") ?? meta(html, "twitter:title") ?? decode(html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? "");
-    const name = title?.replace(/\s*[-|:]\s*(쿠팡|11번가|G마켓|옥션|네이버.*|오늘의집|SSG.*|롯데ON.*)!?\s*$/i, "").trim() || null;
+    const name = title && isProductName(title) ? trimShopName(title, finalUrl) || null : null;
+    if (!name) return base; // 막힌 화면
     const img = ld?.image ? (typeof ld.image === "string" ? ld.image : Array.isArray(ld.image) ? ld.image[0] : ld.image.url) : meta(html, "og:image");
     return {
       url: finalUrl.length < 600 ? finalUrl : url,
-      name: name ?? base.name,
+      name,
       brand: (typeof ld?.brand === "string" ? ld.brand : ld?.brand?.name) ?? meta(html, "product:brand") ?? null,
       model: ld?.model ?? ld?.mpn ?? null,
-      price: toPrice(offers && "price" in offers ? offers.price : undefined) ?? toPrice(meta(html, "product:price:amount")) ?? toPrice(meta(html, "og:price:amount")),
+      price: toPrice(offers && "price" in offers ? offers.price : undefined) ?? toPrice(meta(html, "product:price:amount")) ?? toPrice(meta(html, "og:price:amount")) ?? base.price,
       imageUrl: img ? new URL(img, finalUrl).toString() : null,
       shop: base.shop,
-      ok: Boolean(name),
+      ok: true,
     };
   } catch {
     return base;
