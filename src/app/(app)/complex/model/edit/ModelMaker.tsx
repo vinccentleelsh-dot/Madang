@@ -7,7 +7,7 @@ import { ParcelMap } from "@/components/ParcelMap";
 import { Stage } from "@/components/model3d/Stage";
 import type { View } from "@/components/model3d/scene";
 import { boxOf, labelAt, pad, pathOf, type Anchor, type ComplexMap } from "@/lib/parcels";
-import { COLORS, MAX_PARTS, ROOFS, SHAPES, centerOf, editLot, fitHouse, isWing, largest, lotsOf, outline, ownerOf, transform, type ComplexModel, type House, type ModelLot, type Part, type Point, type Shape } from "@/lib/complexModel";
+import { COLORS, MAX_PARTS, ROOFS, SHAPES, centerOf, editLot, fitHouse, isWing, largest, lotsOf, outline, ownerOf, transform, wrongModelFile, type ComplexModel, type House, type ModelLot, type Part, type Point, type Shape } from "@/lib/complexModel";
 import { cn } from "@/lib/util";
 import { readModelFile, saveModel } from "../actions";
 
@@ -130,7 +130,8 @@ export function ModelMaker({ map, units, mine, first, mapKey }: { map: ComplexMa
   const open = (file: File | undefined) =>
     file &&
     start(async () => {
-      if (file.size > 3_000_000) return setMessage({ bad: true, text: "파일이 너무 커요. 모형 파일이 맞는지 봐 주세요." });
+      const wrong = wrongModelFile(file);
+      if (wrong) return setMessage({ bad: true, text: wrong });
       const res = await readModelFile(await file.text());
       if (!res.ok) return setMessage({ bad: true, text: res.message });
       commit(res.model, "file");
@@ -247,10 +248,10 @@ export function ModelMaker({ map, units, mine, first, mapKey }: { map: ComplexMa
             </ol>
             <p className="text-mute">다 맞추지 않아도 저장할 수 있어요. 나중에 이어서 고치면 돼요.</p>
             <details className="card p-4">
-              <summary className="cursor-pointer font-bold">모형 파일이 있어요</summary>
-              <p className="mt-2 text-[14px] text-mute">번지를 보고 우리 배치도에 맞춰 넣어요. 지금 화면의 집 모양은 파일의 것으로 바뀌고, 저장하기 전에는 되돌릴 수 있어요.</p>
+              <summary className="cursor-pointer font-bold">모형 파일(.json)이 있어요</summary>
+              <p className="mt-2 text-[14px] text-mute">이름이 .json으로 끝나는 마당 모형 파일만 올릴 수 있어요. PDF, 사진, 캐드 도면은 안 돼요. 번지를 보고 우리 배치도에 맞춰 넣어요. 지금 화면의 집 모양은 파일의 것으로 바뀌고, 저장하기 전에는 되돌릴 수 있어요.</p>
               <label className="btn-soft mt-3 w-full cursor-pointer">
-                {busy ? "읽는 중…" : "파일 고르기"}
+                {busy ? "읽는 중…" : ".json 파일 고르기"}
                 <input type="file" accept=".json,application/json" className="sr-only" disabled={busy} onChange={(e) => { open(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
             </details>

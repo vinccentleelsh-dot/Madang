@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EMPTY_MODEL, SHAPES, alignFile, centerOf, distToRing, editLot, fitHouse, followMap, groundAt, inRing, isWing, lotsOf, outline, ownerOf, sunAt, transform, type ComplexModel, type ModelFile, type Point } from "../complexModel";
+import { EMPTY_MODEL, SHAPES, alignFile, centerOf, distToRing, editLot, fitHouse, followMap, groundAt, inRing, isWing, lotsOf, outline, ownerOf, sunAt, transform, wrongModelFile, type ComplexModel, type ModelFile, type Point } from "../complexModel";
 import { modelFileSchema, modelSchema } from "../complexModelSchema";
 import type { ComplexMap } from "../parcels";
 
@@ -128,4 +128,11 @@ test("도면으로 만든 집과 땅: 옮기고 돌려도 높이는 그대로, �
   assert.equal(lotsOf(map, units, model)[1].house?.[0].k, "m");
   // 없는 꼭짓점을 가리키면 거절
   assert.ok(!modelFileSchema.safeParse({ ...file, land: [{ ...box, i: [0, 1, 9] }] }).success);
+});
+
+test("모형 파일이 아닌 파일은 형식을 알려 줌", () => {
+  assert.equal(wrongModelFile({ name: "마을 모형 (1).JSON", size: 10 }), null);
+  assert.match(wrongModelFile({ name: "배치도.pdf", size: 9_000_000 })!, /\.json.*\.pdf/);
+  assert.match(wrongModelFile({ name: "모형", size: 10 })!, /\.json/);
+  assert.match(wrongModelFile({ name: "a.json", size: 9_000_000 })!, /너무 커요/);
 });

@@ -299,6 +299,13 @@ function move(m: ComplexModel, go: (p: Point) => Point, turn: number): ComplexMo
 /** 다른 곳에서 만든 모형. lots의 번지와 자리로 우리 배치도에 맞춰 넣어요 */
 export type ModelFile = Omit<ComplexModel, "at"> & { lots: { name: string; mid: Point }[] };
 
+/** 고른 파일이 모형 파일일 수 없으면 까닭을 알려 줍니다. 서버로 보내기 전에 봐요 */
+export function wrongModelFile(file: { name: string; size: number }): string | null {
+  const ext = /\.([a-z0-9]+)$/i.exec(file.name)?.[1].toLowerCase();
+  if (ext !== "json") return `이름이 .json으로 끝나는 모형 파일만 올릴 수 있어요.${ext ? ` 고른 파일은 .${ext} 파일이에요.` : ""}`;
+  return file.size > 3_000_000 ? "파일이 너무 커요. 모형 파일이 맞는지 봐 주세요." : null;
+}
+
 /** 번지가 같은 땅끼리 겹치도록 옮기고 돌립니다. 맞는 땅이 적거나 어긋나면 null */
 export function alignFile(file: ModelFile, map: ComplexMap, units: { id: string; lotNo: string; occupied: boolean }[]) {
   const plain = (s: string) => s.replace(/\s|번지/g, "");
