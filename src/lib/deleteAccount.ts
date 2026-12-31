@@ -12,10 +12,11 @@ export async function deletionSummary(userId: string) {
   const [home] = await db.select({ id: schema.homes.id }).from(schema.homes).where(eq(schema.homes.ownerId, userId)).limit(1);
   const n = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
   const homeId = home?.id ?? "";
-  const [products, drawings, gardenPhotos, posts, tools, images] = await Promise.all([
+  const [products, drawings, gardenPhotos, plantLogs, posts, tools, images] = await Promise.all([
     n(db.select({ n: count() }).from(schema.products).where(eq(schema.products.homeId, homeId))),
     n(db.select({ n: count() }).from(schema.drawings).where(and(eq(schema.drawings.homeId, homeId), isNotNull(schema.drawings.info)))),
     n(db.select({ n: count() }).from(schema.gardenPhotos).where(eq(schema.gardenPhotos.homeId, homeId))),
+    n(db.select({ n: count() }).from(schema.plantLogs).where(eq(schema.plantLogs.homeId, homeId))),
     n(db.select({ n: count() }).from(schema.posts).where(eq(schema.posts.userId, userId))),
     n(db.select({ n: count() }).from(schema.tools).where(eq(schema.tools.ownerId, userId))),
     n(db.select({ n: count() }).from(schema.images).where(eq(schema.images.userId, userId))),
@@ -27,7 +28,7 @@ export async function deletionSummary(userId: string) {
     }),
   );
   return {
-    counts: { products, drawings, gardenPhotos, posts, tools, images },
+    counts: { products, drawings, gardenPhotos, plantLogs, posts, tools, images },
     complexes,
   };
 }

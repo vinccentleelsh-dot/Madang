@@ -10,6 +10,7 @@ import { optStr, str, todayKST } from "@/lib/util";
 function refresh() {
   revalidatePath("/care");
   revalidatePath("/home");
+  revalidatePath("/my");
 }
 
 export async function toggleTask(key: string, title: string, area: string) {
