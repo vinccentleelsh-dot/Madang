@@ -11,7 +11,10 @@ import { imgSrc, nowKST, todayKST } from "@/lib/util";
 import { addPlant, addPlants } from "./actions";
 import { PlantedFields } from "./PlantedFields";
 
-export default async function PlantsPage() {
+/** ?list= 로 열면 '여러 식물 한 번에 적기'에 그 목록을 미리 채워 둡니다. 저장은 단추를 눌러야 됩니다 */
+export default async function PlantsPage({ searchParams }: { searchParams: Promise<{ list?: string | string[] }> }) {
+  const { list } = await searchParams;
+  const filled = typeof list === "string" ? list.slice(0, 5000) : "";
   const { home } = await requireHome();
   const { plants } = await getGarden(home.id, nowKST().month);
   const today = todayKST();
@@ -34,11 +37,11 @@ export default async function PlantsPage() {
             <SubmitButton pendingText="추가 중…">추가하기</SubmitButton>
             <p className="text-[12px] text-mute">아는 이름이면 가지치기·방제·비료 시기가 관리의 할 일에 나와요. 지원 {SPECIES.length}종.</p>
           </form>
-          <details className="card p-4">
+          <details className="card p-4" open={Boolean(filled)}>
             <summary className="cursor-pointer text-[14px] font-semibold">여러 식물 한 번에 적기</summary>
             <form action={addPlants} key={plants.length} className="mt-3 space-y-3">
-              <p className="text-[13px] text-mute">한 줄에 하나씩, 이름, 위치, 수량, 심은 해를 쉼표로 나눠 적어 주세요. 이름만 적어도 돼요.</p>
-              <textarea name="list" className="input min-h-32" required maxLength={5000} placeholder={"배롱나무, 앞마당, 1주, 2021\n장미, 대문 옆, 10주\n잔디"} aria-label="식물 목록" />
+              <p className="text-[13px] text-mute">한 줄에 하나씩, 이름, 위치, 수량, 심은 해를 쉼표로 나눠 적어 주세요. 이름만 적어도 돼요. 이름과 위치가 같은 식물이 이미 있으면 건너뛰어요.</p>
+              <textarea name="list" className={filled ? "input min-h-80" : "input min-h-32"} defaultValue={filled} required maxLength={5000} placeholder={"배롱나무, 앞마당, 1주, 2021\n장미, 대문 옆, 10주\n잔디"} aria-label="식물 목록" />
               <SubmitButton pendingText="추가 중…">모두 추가하기</SubmitButton>
             </form>
           </details>

@@ -45,9 +45,14 @@ export async function addPlant(fd: FormData) {
 /** 여러 식물 한 번에: 한 줄에 하나 */
 export async function addPlants(fd: FormData) {
   const { home } = await requireHome();
-  const rows = parsePlantLines(str(fd, "list"), todayKST());
-  if (!rows.length) return;
+  const listed = parsePlantLines(str(fd, "list"), todayKST());
+  if (!listed.length) return;
   const db = await getDb();
+  // 두 번 눌러도 겹치지 않게, 이름과 위치가 같은 식물은 건너뜀
+  const same = (p: { name: string; location: string | null }) => `${p.name}\n${p.location ?? ""}`;
+  const have = new Set((await db.select({ name: schema.plants.name, location: schema.plants.location }).from(schema.plants).where(eq(schema.plants.homeId, home.id))).map(same));
+  const rows = listed.filter((r) => !have.has(same(r)));
+  if (!rows.length) redirect("/my/garden/plants");
   // 적은 순서가 목록 순서가 되게 만든 때를 조금씩 벌립니다
   const now = Date.now();
   await db.insert(schema.plants).values(rows.map((r, i) => ({ ...r, homeId: home.id, speciesKey: findSpecies(r.name)?.key ?? null, createdAt: new Date(now + i) })));
@@ -58,6 +63,7 @@ export async function addPlants(fd: FormData) {
     date: todayKST(),
   });
   refresh();
+  redirect("/my/garden/plants");
 }
 
 export async function updatePlant(id: string, fd: FormData) {
