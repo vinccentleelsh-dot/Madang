@@ -94,13 +94,14 @@ export async function lookupRegister(pnu: string): Promise<RegisterRows> {
 export const canLookup = () => Boolean(serviceKey());
 
 /** 배포 확인용: 누구나 아는 큰 건물이 있는 땅(강남구 역삼동 737)으로 연결과, 채워지는 칸을 봅니다 */
-export async function registerStatus(): Promise<{ status: "ok" | RegisterFailure; rows?: number; filled?: string[]; floors?: number }> {
+export async function registerStatus(): Promise<{ status: "ok" | RegisterFailure; rows?: number; filled?: string[]; floors?: number; floorRows?: number | RegisterFailure }> {
   try {
     const key = serviceKey();
     if (!key) return { status: "off" };
-    const rows = await lookupRegister("1168010100107370000");
+    const land = "1168010100107370000";
+    const [rows, floorRows] = await Promise.all([lookupRegister(land), getPage(key, land, 1, "getBrFlrOulnInfo").then((p) => p.total, (e): RegisterFailure => (e instanceof RegisterError ? e.reason : "down"))]);
     const got = draftFromApi(rows)?.draft;
-    return { status: "ok", rows: rows.titles.length, filled: got ? REGISTER_FIELDS.filter((f) => got[f.key]).map((f) => f.key) : [], floors: got?.floors.length };
+    return { status: "ok", rows: rows.titles.length, filled: got ? REGISTER_FIELDS.filter((f) => got[f.key]).map((f) => f.key) : [], floors: got?.floors.length, floorRows };
   } catch (e) {
     return { status: e instanceof RegisterError ? e.reason : "down" };
   }

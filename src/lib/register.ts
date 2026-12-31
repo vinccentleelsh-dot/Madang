@@ -169,10 +169,11 @@ export function draftFromApi(rows: RegisterRows): { draft: RegisterDraft; road: 
     return /지하/.test(val(r.flrGbCdNm)) || val(r.flrGbCd) === "10" ? -Math.abs(n) : /옥탑/.test(val(r.flrGbCdNm)) ? 1000 + n : n;
   };
   const floors = rows.floors
-    .filter((r) => names.has(val(r.mgmBldrgstPk)))
+    // 건물이 하나면 층은 모두 그 건물 것이에요 (관리번호가 다르게 적혀 와도)
+    .filter((r) => titles.length === 1 || names.has(val(r.mgmBldrgstPk)))
     .sort((a, b) => order.indexOf(val(a.mgmBldrgstPk)) - order.indexOf(val(b.mgmBldrgstPk)) || level(a) - level(b))
     .map((r) => ({
-      building: names.get(val(r.mgmBldrgstPk)),
+      building: names.get(val(r.mgmBldrgstPk)) ?? "",
       floor: val(r.flrNoNm).replace(/^지하?\s*(\d+)층?$/, "지하 $1층") || (level(r) < 0 ? `지하 ${-level(r)}층` : `${level(r)}층`),
       structure: detailed(r.strctCdNm, r.etcStrct),
       use: val(r.etcPurps) || val(r.mainPurpsCdNm),
