@@ -16,16 +16,19 @@ type Props = {
   look?: { to: View | { lot: number }; n: number };
   /** 오른쪽에서 단추판이 가리는 너비(px) */
   cover?: number;
+  /** 글과 함께 있는 화면 속에 넣을 때: 휠과 세로로 미는 손가락은 화면을 넘겨요. 처음 값만 봐요 */
+  inPage?: boolean;
   className?: string;
 };
 
 /** 3D 화면 한 칸. three.js는 이 칸이 보일 때 불러옵니다. */
-export function Stage({ data, selected, onPick, month, hour, labels, look, cover = 0, className }: Props) {
+export function Stage({ data, selected, onPick, month, hour, labels, look, cover = 0, inPage = false, className }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const names = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene3d>(undefined);
   const pick = useRef(onPick);
   const latest = useRef({ data, selected, month, hour, labels, cover });
+  const embedded = useRef(inPage);
   const drawn = useRef<SceneData>(undefined);
   const [drag, setDrag] = useState<"turn" | "move">("turn");
   const [state, setState] = useState<"wait" | "on" | "fail">("wait");
@@ -40,7 +43,7 @@ export function Stage({ data, selected, onPick, month, hour, labels, look, cover
     import("./scene")
       .then(({ createScene }) => {
         if (gone || !box.current || !names.current) return;
-        const s = createScene(box.current, names.current, (i) => pick.current(i));
+        const s = createScene(box.current, names.current, (i) => pick.current(i), embedded.current);
         const now = latest.current;
         scene.current = s;
         drawn.current = now.data;
