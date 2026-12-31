@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildingOf, dateText, draftOf, homePatch, isEmptyDraft, numberText, otherAddress, structureOf, tidyDraft, timelineOf } from "../register";
+import { buildingOf, dateText, draftFromApi, draftOf, homePatch, isEmptyDraft, numberText, otherAddress, structureOf, tidyDraft, timelineOf } from "../register";
 
 test("면적·층수 글자에서 숫자만 뽑는다", () => {
   assert.equal(numberText("1,024.50㎡"), "1024.5");
@@ -66,4 +66,32 @@ test("등록한 주소와 대장 주소가 다른 집인지 본다", () => {
   assert.equal(otherAddress("경기 양평군 서종면 솔내길 12", "경기도 양평군 서종면 솔내길 14"), true);
   assert.equal(otherAddress("경기 양평군 솔내로12번길 3", "경기도 양평군 솔내로12번길 3"), false);
   assert.equal(otherAddress("경기 양평군 문호리 123-4", "경기도 양평군 솔내길 14"), false);
+});
+
+// 공공데이터포털 응답 모양 (값은 지어낸 것)
+const title = { mgmBldrgstPk: "1", mainAtchGbCd: "0", mainAtchGbCdNm: "주건축물", mainPurpsCdNm: "단독주택", etcPurps: "단독주택", newPlatPlc: " 경기도 양평군 양서면 시험길 6", strctCdNm: "철근콘크리트구조", etcStrct: "철근콘크리트구조", roofCdNm: "기타지붕", etcRoof: "경사지붕(징크)", platArea: 330, archArea: 95.5, bcRat: 28.94, totArea: 180.25, vlRat: 45.1, heit: 0, grndFlrCnt: 2, ugrndFlrCnt: 1, indrAutoUtcnt: 1, oudrAutoUtcnt: 1, useAprDay: "20200915", pmsDay: "20190402", stcnsDay: " " };
+test("주소로 불러온 대장을 앱의 칸으로 옮긴다", () => {
+  const got = draftFromApi({
+    titles: [{ mgmBldrgstPk: "2", mainAtchGbCd: "1", mainPurpsCdNm: "창고", totArea: 500 }, title],
+    floors: [
+      { mgmBldrgstPk: "1", flrGbCdNm: "지상", flrNo: 2, flrNoNm: "2층", strctCdNm: "철근콘크리트구조", etcPurps: "단독주택", area: 60 },
+      { mgmBldrgstPk: "1", flrGbCdNm: "지하", flrNo: 1, flrNoNm: "지1", strctCdNm: "철근콘크리트구조", etcPurps: "주차장", area: 40.1 },
+      { mgmBldrgstPk: "2", flrGbCdNm: "지상", flrNo: 1, flrNoNm: "1층", mainPurpsCdNm: "창고", area: 10 },
+      { mgmBldrgstPk: "9", flrNo: 1, flrNoNm: "1층", area: 99 },
+    ],
+    zones: [{ jijiguGbCd: "2", jijiguCdNm: "경관지구" }, { jijiguGbCd: "1", jijiguGbCdNm: "용도지역코드", jijiguCdNm: "제1종전용주거지역", reprYn: "1" }],
+    septic: [{ mgmBldrgstPk: "1", modeCdNm: "부패탱크방법", capaPsper: 10 }],
+  })!;
+  const { floors, changes, ...rest } = got.draft;
+  assert.deepEqual(rest, {
+    approvalDate: "2020-09-15", totalArea: "180.25", mainStructure: "철근콘크리트구조", roof: "경사지붕(징크)", floorsUp: "2", floorsDown: "1", siteArea: "330", buildingArea: "95.5",
+    coverage: "28.94", floorAreaRatio: "45.1", height: "", mainUse: "단독주택", zoning: "제1종전용주거지역", septic: "부패탱크방법 10인용", parking: "2", permitDate: "2019-04-02", startDate: "",
+  });
+  assert.deepEqual(floors.map((f) => [f.building, f.floor, f.use, f.area]), [["주1", "지하 1층", "주차장", "40.1"], ["주1", "2층", "단독주택", "60"], ["부1", "1층", "창고", "10"]]);
+  assert.deepEqual(changes, []);
+  assert.equal(got.road, "경기도 양평군 양서면 시험길 6");
+});
+test("건물이 하나면 어느 건물인지 적지 않고, 건물이 없으면 null", () => {
+  assert.equal(draftFromApi({ titles: [title], floors: [{ mgmBldrgstPk: "1", flrNo: 1, flrNoNm: "1층", area: 60 }], zones: [], septic: [] })!.draft.floors[0].building, "");
+  assert.equal(draftFromApi({ titles: [], floors: [], zones: [], septic: [] }), null);
 });

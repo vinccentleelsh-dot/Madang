@@ -1,12 +1,14 @@
 import "server-only";
 import { blockOf, readBuildings, type Building } from "./parcels";
+import { REGISTER_FIELDS, draftFromApi, type RegisterRows } from "./register";
 
 /**
- * 건축물대장 표제부 조회 (공공데이터포털 '국토교통부_건축HUB_건축물대장정보 서비스').
+ * 건축물대장 조회 (공공데이터포털 '국토교통부_건축HUB_건축물대장정보 서비스').
  * 키는 계정마다 하나라, 같은 계정에서 활용신청을 했다면 기상청 키를 그대로 씁니다.
- * 소유자 정보는 이 API에 없고, 받은 값도 도로명·용도만 씁니다.
+ * 소유자 정보는 이 API에 없습니다.
  */
-const URL_ = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo";
+const URL_ = "https://apis.data.go.kr/1613000/BldRgstHubService/";
+type Op = "getBrTitleInfo" | "getBrFlrOulnInfo" | "getBrJijiguInfo" | "getBrWclfInfo";
 const ROWS = 100;
 const MAX_PAGES = 10;
 export const MAX_BLOCKS = 80;
@@ -23,10 +25,11 @@ const serviceKey = () => process.env.BUILDING_SERVICE_KEY || process.env.KMA_SER
 type Page = { items: Record<string, unknown>[]; total: number };
 
 /** 첫 연결이 가끔 끊겨서(실서비스에서 6번에 1~2번), 응답이 없을 때만 두 번 더 해 봅니다 */
-async function getPage(key: string, block: string, page: number): Promise<Page> {
+/** land: 본번까지 15자리거나, 부번까지 19자리 */
+async function getPage(key: string, land: string, page: number, op: Op = "getBrTitleInfo"): Promise<Page> {
   for (let left = 2; ; left--) {
     try {
-      return await requestPage(key, block, page);
+      return await requestPage(key, land, page, op);
     } catch (e) {
       if (!left || !(e instanceof RegisterError) || e.reason !== "down") throw e;
       await new Promise((r) => setTimeout(r, 300));
@@ -34,11 +37,11 @@ async function getPage(key: string, block: string, page: number): Promise<Page> 
   }
 }
 
-async function requestPage(key: string, block: string, page: number): Promise<Page> {
-  const url = new URL(URL_);
+async function requestPage(key: string, land: string, page: number, op: Op): Promise<Page> {
+  const url = new URL(op, URL_);
   url.search = new URLSearchParams({
     serviceKey: key, _type: "json", numOfRows: String(ROWS), pageNo: String(page),
-    sigunguCd: block.slice(0, 5), bjdongCd: block.slice(5, 10), platGbCd: block[10] === "2" ? "1" : "0", bun: block.slice(11, 15),
+    sigunguCd: land.slice(0, 5), bjdongCd: land.slice(5, 10), platGbCd: land[10] === "2" ? "1" : "0", bun: land.slice(11, 15), ...(land.length > 15 && { ji: land.slice(15) }),
   }).toString();
   let text = "";
   let status = 0;
@@ -80,12 +83,24 @@ export async function lookupBuildings(pnus: string[]): Promise<Map<string, Build
   return new Map([...readBuildings(items)].filter(([pnu]) => wanted.has(pnu)));
 }
 
-/** 배포 확인용: 누구나 아는 큰 건물이 있는 땅(강남구 역삼동 737)으로 연결만 봅니다 */
-export async function registerStatus(): Promise<{ status: "ok" | RegisterFailure; rows?: number }> {
+/** 땅 하나의 대장. 표제부만 꼭 있어야 하고, 층·지역·오수정화시설은 못 받아도 비워 둡니다 */
+export async function lookupRegister(pnu: string): Promise<RegisterRows> {
+  const key = serviceKey();
+  if (!key) throw new RegisterError("off");
+  const more = (op: Op) => getPage(key, pnu, 1, op).then((p) => p.items, () => []);
+  const [titles, floors, zones, septic] = await Promise.all([getPage(key, pnu, 1).then((p) => p.items), more("getBrFlrOulnInfo"), more("getBrJijiguInfo"), more("getBrWclfInfo")]);
+  return { titles, floors, zones, septic };
+}
+export const canLookup = () => Boolean(serviceKey());
+
+/** 배포 확인용: 누구나 아는 큰 건물이 있는 땅(강남구 역삼동 737)으로 연결과, 채워지는 칸을 봅니다 */
+export async function registerStatus(): Promise<{ status: "ok" | RegisterFailure; rows?: number; filled?: string[]; floors?: number }> {
   try {
     const key = serviceKey();
     if (!key) return { status: "off" };
-    return { status: "ok", rows: (await getPage(key, "116801010010737", 1)).total };
+    const rows = await lookupRegister("1168010100107370000");
+    const got = draftFromApi(rows)?.draft;
+    return { status: "ok", rows: rows.titles.length, filled: got ? REGISTER_FIELDS.filter((f) => got[f.key]).map((f) => f.key) : [], floors: got?.floors.length };
   } catch (e) {
     return { status: e instanceof RegisterError ? e.reason : "down" };
   }

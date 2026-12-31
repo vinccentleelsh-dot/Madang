@@ -138,3 +138,69 @@ export function otherAddress(mine: string, theirs: string): boolean {
 export function fieldText(f: (typeof REGISTER_FIELDS)[number], v: string) {
   return "unit" in f ? `${v}${f.unit}` : f.kind === "date" ? v.replaceAll("-", ".") : v;
 }
+
+// ── 공공데이터포털 건축물대장 → 앱의 칸 ─────────────────────────────
+
+export type RegisterRows = { titles: Record<string, unknown>[]; floors: Record<string, unknown>[]; zones: Record<string, unknown>[]; septic: Record<string, unknown>[] };
+
+const val = (v: unknown) => (v == null ? "" : String(v).replace(/\s+/g, " ").trim());
+/** 대장에 비어 있는 숫자 칸은 0으로 와요 */
+const amount = (v: unknown) => (Number(v) > 0 ? String(Number(v)) : "");
+/** "기타지붕"처럼 갈래만 있으면 자세히 적은 칸을 써요 */
+const detailed = (kind: unknown, etc: unknown) => (val(etc) && (!val(kind) || /^기타/.test(val(kind))) ? val(etc) : val(kind));
+const attached = (r: Record<string, unknown>) => val(r.mainAtchGbCd) === "1" || /부속/.test(val(r.mainAtchGbCdNm));
+
+/** 한 땅의 대장에서 집(주건축물)의 값을 뽑습니다. 건물이 없으면 null. 층은 부속 건물 것까지 모두 */
+export function draftFromApi(rows: RegisterRows): { draft: RegisterDraft; road: string } | null {
+  const homey = (r: Record<string, unknown>) => (/주택/.test(val(r.mainPurpsCdNm) + val(r.etcPurps)) ? 1 : 0);
+  const titles = [...rows.titles].sort((a, b) => Number(attached(a)) - Number(attached(b)) || homey(b) - homey(a) || Number(b.totArea ?? 0) - Number(a.totArea ?? 0));
+  const t = titles[0];
+  if (!t) return null;
+  const parking = ["indrMechUtcnt", "oudrMechUtcnt", "indrAutoUtcnt", "oudrAutoUtcnt"].reduce((n, k) => n + (Number(t[k]) || 0), 0);
+  // 건물이 둘 이상일 때만 어느 건물인지 적어요. 대장처럼 주1, 부1
+  const count = { 주: 0, 부: 0 };
+  const names = new Map(titles.map((r) => {
+    const k = attached(r) ? "부" : "주";
+    return [val(r.mgmBldrgstPk), titles.length > 1 ? `${k}${++count[k]}` : ""];
+  }));
+  const order = [...names.keys()];
+  const level = (r: Record<string, unknown>) => {
+    const n = Number(r.flrNo) || 0;
+    return /지하/.test(val(r.flrGbCdNm)) || val(r.flrGbCd) === "10" ? -Math.abs(n) : /옥탑/.test(val(r.flrGbCdNm)) ? 1000 + n : n;
+  };
+  const floors = rows.floors
+    .filter((r) => names.has(val(r.mgmBldrgstPk)))
+    .sort((a, b) => order.indexOf(val(a.mgmBldrgstPk)) - order.indexOf(val(b.mgmBldrgstPk)) || level(a) - level(b))
+    .map((r) => ({
+      building: names.get(val(r.mgmBldrgstPk)),
+      floor: val(r.flrNoNm).replace(/^지하?\s*(\d+)층?$/, "지하 $1층") || (level(r) < 0 ? `지하 ${-level(r)}층` : `${level(r)}층`),
+      structure: detailed(r.strctCdNm, r.etcStrct),
+      use: val(r.etcPurps) || val(r.mainPurpsCdNm),
+      area: amount(r.area),
+    }));
+  const zones = rows.zones.filter((r) => val(r.jijiguGbCd) === "1" || /지역/.test(val(r.jijiguGbCdNm)));
+  const zone = zones.find((r) => val(r.reprYn) === "1") ?? zones[0];
+  const w = rows.septic.find((r) => val(r.mgmBldrgstPk) === val(t.mgmBldrgstPk)) ?? rows.septic[0];
+  const draft = tidyDraft({
+    approvalDate: val(t.useAprDay),
+    totalArea: amount(t.totArea),
+    mainStructure: detailed(t.strctCdNm, t.etcStrct),
+    roof: detailed(t.roofCdNm, t.etcRoof),
+    floorsUp: val(t.grndFlrCnt),
+    floorsDown: val(t.ugrndFlrCnt),
+    siteArea: amount(t.platArea),
+    buildingArea: amount(t.archArea),
+    coverage: amount(t.bcRat),
+    floorAreaRatio: amount(t.vlRat),
+    height: amount(t.heit),
+    mainUse: val(t.mainPurpsCdNm),
+    zoning: zone ? detailed(zone.jijiguCdNm, zone.etcJijigu) : "",
+    septic: w ? [detailed(w.modeCdNm, w.etcMode), amount(w.capaPsper) && `${amount(w.capaPsper)}인용`].filter(Boolean).join(" ") : "",
+    parking: parking ? String(parking) : "",
+    permitDate: val(t.pmsDay),
+    startDate: val(t.stcnsDay),
+    floors,
+    changes: [],
+  });
+  return { draft, road: val(t.newPlatPlc) };
+}

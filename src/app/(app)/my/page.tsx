@@ -14,6 +14,7 @@ import { linkedProviders } from "@/lib/socialAuth";
 import { ChevronRight, ShieldCheck } from "lucide-react";
 import { HouseModel } from "./HouseModel";
 import { aiEnabled } from "@/lib/ai";
+import { canLookup } from "@/lib/buildingRegister";
 import { connectOpenFor } from "@/lib/aiOauth";
 import { currentOf, getMemberships } from "@/lib/complex";
 import { isUsable } from "@/lib/complexChoice";
@@ -107,11 +108,11 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
               </div>
             </section>
           ) : (
-            <Link href="/my/register" className="card tap flex items-center gap-3.5 p-5">
+            <Link href={canLookup() ? "/my/register?load=1" : "/my/register"} className="card tap flex items-center gap-3.5 p-5">
               <Art name="folder" size={44} />
               <span className="flex-1">
-                <span className="block font-bold">{aiEnabled() ? "건축물대장으로 채우기" : "건축물대장 정보 적기"}</span>
-                <span className="text-[13px] text-mute">{aiEnabled() ? "사진이나 PDF를 올리면 면적·구조·지붕을 읽어 와요" : "면적·구조·지붕을 적어 두면 견적 받을 때 편해요"}</span>
+                <span className="block font-bold">{canLookup() ? "건축물대장 불러오기" : aiEnabled() ? "건축물대장으로 채우기" : "건축물대장 정보 적기"}</span>
+                <span className="text-[13px] text-mute">{canLookup() ? "우리 집 주소로 준공일·면적·구조·층수를 채워요" : aiEnabled() ? "사진이나 PDF를 올리면 면적·구조·지붕을 읽어 와요" : "면적·구조·지붕을 적어 두면 견적 받을 때 편해요"}</span>
               </span>
               <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
             </Link>
