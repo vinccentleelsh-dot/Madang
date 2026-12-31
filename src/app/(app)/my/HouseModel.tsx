@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Art } from "@/components/art";
 import type { Vault } from "@/lib/drawingCrypto";
 import { dropCopies, readCopy, saveCopy, type HouseCopy } from "@/lib/houseCopy";
+import type { GardenPlant } from "@/lib/gardenPlan";
 import { isEmpty, type HousePlan } from "@/lib/housePlan";
 import { cn } from "@/lib/util";
 import { UnlockForm, useVaultKey } from "./drawings/VaultGate";
@@ -16,7 +17,7 @@ const Blank = ({ children }: { children: React.ReactNode }) => <div className={`
 const HouseCanvas = dynamic(() => import("./plan/House3D").then((m) => m.HouseCanvas), { ssr: false, loading: () => <Blank>집을 세우는 중…</Blank> });
 
 /** 내 집 화면 맨 위의 3D 모형. 그림은 도면 암호로 잠겨 있어서, '암호 없이 보기'를 켠 기기가 아니면 그 자리에서 암호를 받아요 */
-export function HouseModel({ homeId, vault, rev }: { homeId: string; vault: Vault; rev: number }) {
+export function HouseModel({ homeId, vault, rev, plants }: { homeId: string; vault: Vault; rev: number; plants: GardenPlant[] }) {
   const key = useVaultKey(homeId);
   /** 이 기기에 남긴 것. 아직 안 봤으면 undefined */
   const [copy, setCopy] = useState<HouseCopy | null>();
@@ -90,7 +91,7 @@ export function HouseModel({ homeId, vault, rev }: { homeId: string; vault: Vaul
       </div>
       {shown ? (
         <>
-          <Model plan={shown.plan} />
+          <Model plan={shown.plan} plants={plants} />
           <div className="mt-3">{box}</div>
         </>
       ) : key && fresh === "failed" ? (
@@ -118,14 +119,17 @@ export function HouseModel({ homeId, vault, rev }: { homeId: string; vault: Vaul
   );
 }
 
-function Model({ plan }: { plan: HousePlan }) {
+function Model({ plan, plants }: { plan: HousePlan; plants: GardenPlant[] }) {
   if (isEmpty(plan)) return <Blank><Link href="/my/plan" className="underline">아직 그린 방이 없어요. 방을 그리면 여기에 집이 세워져요.</Link></Blank>;
   return (
     <>
-      <HouseCanvas plan={plan} inPage className={SIZE} />
+      <HouseCanvas plan={plan} plants={plants} inPage className={SIZE} />
       <div className="mt-2 flex items-start justify-between gap-3 text-[13px]">
         <p className="text-mute">옆으로 밀면 집이 돌아가요.</p>
-        <Link href="/my/plan" className="shrink-0 font-semibold">방별 제품 보기 ›</Link>
+        <span className="flex shrink-0 gap-3 font-semibold">
+          {plants.length > 0 && <Link href="/my/plan?view=garden">정원 옮기기 ›</Link>}
+          <Link href="/my/plan">방별 제품 보기 ›</Link>
+        </span>
       </div>
     </>
   );

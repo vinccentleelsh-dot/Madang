@@ -20,7 +20,7 @@ import { currentOf, getMemberships } from "@/lib/complex";
 import { isUsable } from "@/lib/complexChoice";
 import { isOperator, needsApproval } from "@/lib/operator";
 import { getVault } from "@/lib/drawingStore";
-import { planRev } from "@/lib/planStore";
+import { planRev, plantsForPlan } from "@/lib/planStore";
 import { REGISTER_FIELDS, fieldText } from "@/lib/register";
 
 export default async function MyPage({ searchParams }: { searchParams: Promise<{ error?: string; linked?: string }> }) {
@@ -41,7 +41,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
   const [{ n: drawings }] = await db.select({ n: count() }).from(schema.drawings).where(and(eq(schema.drawings.homeId, home.id), isNotNull(schema.drawings.info)));
   // 그려 둔 집이 있을 때만 맨 위에 3D 모형을 보여요
   const rev = await planRev(home.id);
-  const vault = rev ? await getVault(home.id) : null;
+  const [vault, plants] = rev ? await Promise.all([getVault(home.id), plantsForPlan(home.id)]) : [null, []];
   // 비어 있는 칸은 null: 화면에 '적어 두기' 링크로 보여요
   const facts: [string, string | null][] = [
     ["주소", home.address],
@@ -60,7 +60,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
     <>
       <Header title="내 집" right={<Link href="/my/edit" className="text-[14px] font-semibold text-ink">고치기</Link>} />
       <main className="reveal page-wide space-y-5 p-4 pc:space-y-8">
-        {vault ? <HouseModel homeId={home.id} vault={vault} rev={rev} /> : <ForgetHouse />}
+        {vault ? <HouseModel homeId={home.id} vault={vault} rev={rev} plants={plants} /> : <ForgetHouse />}
         <div className="space-y-5 pc:grid pc:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] pc:grid-rows-[auto_1fr] pc:gap-x-8 pc:gap-y-5 pc:space-y-0">
         <div className="space-y-5">
           <section className="card p-4">

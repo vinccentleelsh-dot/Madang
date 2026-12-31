@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { GardenPlant } from "@/lib/gardenPlan";
 import { isEmpty, type HousePlan } from "@/lib/housePlan";
 import { Notice } from "@/components/ui";
 import { cn } from "@/lib/util";
 import { createScene, type HouseScene } from "./scene";
 
 /** 입체 그림이 들어갈 칸. 모양과 크기는 className으로 */
-export function HouseCanvas({ plan, view = "all", inPage = false, className }: { plan: HousePlan; view?: string; inPage?: boolean; className: string }) {
+export function HouseCanvas({ plan, plants, view = "all", inPage = false, className }: { plan: HousePlan; plants: GardenPlant[]; view?: string; inPage?: boolean; className: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLDivElement>(null), scene = useRef<HouseScene | null>(null);
   const [broken, setBroken] = useState(false);
 
@@ -23,7 +24,7 @@ export function HouseCanvas({ plan, view = "all", inPage = false, className }: {
       scene.current = null;
     };
   }, [inPage]);
-  useEffect(() => scene.current?.show(plan, view), [plan, view, inPage]);
+  useEffect(() => scene.current?.show(plan, view, plants), [plan, plants, view, inPage]);
 
   if (broken) return <Notice>이 기기나 브라우저에서는 입체 그림을 그릴 수 없어요. 다른 브라우저로 열어 보세요.</Notice>;
   return (
@@ -34,7 +35,7 @@ export function HouseCanvas({ plan, view = "all", inPage = false, className }: {
   );
 }
 
-export function House3D({ plan }: { plan: HousePlan }) {
+export function House3D({ plan, plants }: { plan: HousePlan; plants: GardenPlant[] }) {
   const [view, setView] = useState("all");
   if (isEmpty(plan)) return <Notice>아직 그린 방이 없어요. &lsquo;고치기&rsquo;에서 방을 넣으면 여기에 입체로 세워져요.</Notice>;
   return (
@@ -42,7 +43,7 @@ export function House3D({ plan }: { plan: HousePlan }) {
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 pc:mx-0 pc:px-0">
         {[{ id: "all", name: "집 전체" }, ...[...plan.floors].reverse()].map((f) => <button key={f.id} type="button" aria-pressed={view === f.id} className={view === f.id ? "chip-on" : "chip"} onClick={() => setView(f.id)}>{f.name}</button>)}
       </div>
-      <HouseCanvas plan={plan} view={view} className="h-[min(64dvh,560px)] pc:h-[clamp(420px,calc(100dvh-270px),760px)]" />
+      <HouseCanvas plan={plan} plants={plants} view={view} className="h-[min(64dvh,560px)] pc:h-[clamp(420px,calc(100dvh-270px),760px)]" />
       <p className="text-[13px] text-mute">한 손가락으로 돌리고, 두 손가락으로 벌리거나 밀어요. PC에서는 끌어서 돌리고 휠로 크게 봐요.</p>
     </div>
   );

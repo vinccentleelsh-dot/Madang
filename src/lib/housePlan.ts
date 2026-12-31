@@ -95,6 +95,11 @@ const FloorShape = z.object({
 const ON = z.array(z.string().max(40)).max(12);
 const RoofShape = z.object({ /** 용마루와 나란한 변이 0→1 */ rect: z.tuple([pt, pt, pt, pt]), eave: num, ridge: num, on: ON });
 const SolidShape = z.object({ poly: z.array(pt).min(3).max(200), holes: z.array(z.array(pt).min(3).max(200)).max(20).optional(), z0: num, z1: num, m: z.string().max(12), side: z.string().max(12).optional(), on: ON });
+/** 정원: 식물 기록장의 '위치'마다 땅의 자리 하나, 그 자리에 심은 식물의 점. 손대지 않은 것은 적지 않고 그때그때 알아서 놓아요 (gardenPlan.ts) */
+const GardenShape = z.object({
+  zones: z.array(z.object({ name: z.string().max(60), poly: z.array(pt).length(4), /** 위층에 있는 자리. 없으면 땅 */ floor: z.string().max(40).optional() })).max(60),
+  plants: z.array(z.object({ /** 기록장의 식물 */ id: z.string().max(60), /** 점을 놓을 때의 위치. 기록장에서 위치를 바꾸면 새로 놓아요 */ loc: z.string().max(60), at: z.array(pt).max(60), s: z.number().min(0.3).max(3).optional() })).max(300),
+});
 const PlanShape = z.object({
   v: z.literal(1),
   floors: z.array(FloorShape).min(1).max(8),
@@ -103,6 +108,7 @@ const PlanShape = z.object({
   roofs: z.array(RoofShape).max(20).optional(),
   solids: z.array(SolidShape).max(1500).optional(),
   ground: z.array(pt).min(3).max(100).optional(),
+  garden: GardenShape.optional(),
 });
 
 export type Room = z.infer<typeof RoomShape>;
@@ -113,6 +119,7 @@ export type Trace = z.infer<typeof TraceShape>;
 export type Floor = z.infer<typeof FloorShape>;
 export type Roof = z.infer<typeof RoofShape>;
 export type Solid = z.infer<typeof SolidShape>;
+export type GardenPlan = z.infer<typeof GardenShape>;
 export type HousePlan = z.infer<typeof PlanShape>;
 
 /** 저장해 둔 것이나 파일에서 읽은 것. 모양이 다르면 null */
