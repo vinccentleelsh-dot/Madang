@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Maximize, Minimize, X } from "lucide-react";
-import { lotsOf, placeOf, sunAt, type ComplexModel } from "@/lib/complexModel";
+import { lotsOf, placeOf, sunAt, wrongModelFile, type ComplexModel } from "@/lib/complexModel";
 import type { ComplexMap } from "@/lib/parcels";
 import { cn } from "@/lib/util";
 import { readModelFile, saveModel } from "@/app/(app)/complex/model/actions";
@@ -63,7 +63,8 @@ export function ModelView({ map, units, mine, model: stored, saved, officer }: {
     file &&
     start(async () => {
       setError(null);
-      if (file.size > 3_000_000) return setError("파일이 너무 커요. 모형 파일이 맞는지 봐 주세요.");
+      const wrong = wrongModelFile(file);
+      if (wrong) return setError(wrong);
       const res = await readModelFile(await file.text());
       if (!res.ok) return setError(res.message);
       setDraft(res);
@@ -94,8 +95,8 @@ export function ModelView({ map, units, mine, model: stored, saved, officer }: {
       ) : (
         officer && !saved && (
           <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-sand p-4">
-            <p className="mr-auto text-[15px]"><b>지금 보이는 집은 땅 크기에 맞춰 저절로 세운 집이에요.</b><br />실제 지붕과 땅 높이로 만든 모형 파일이 있으면 올려 주세요.</p>
-            <FileButton className="btn-primary" busy={busy} onFile={open}>모형 파일 올리기</FileButton>
+            <p className="mr-auto text-[15px] pc:max-w-[720px]"><b>지금 보이는 집은 땅 크기에 맞춰 저절로 세운 집이에요.</b><br />실제 지붕과 땅 높이로 만든 <b>모형 파일(.json)</b>이 있으면 올려 주세요. PDF, 사진, 캐드 도면은 여기에 올릴 수 없어요. 파일이 없으면 위의 &lsquo;집 모양 고치기&rsquo;에서 직접 맞추면 돼요.</p>
+            <FileButton className="btn-primary" busy={busy} onFile={open}>모형 파일(.json) 올리기</FileButton>
           </div>
         )
       )}
@@ -131,7 +132,7 @@ export function ModelView({ map, units, mine, model: stored, saved, officer }: {
               {unit && <Link href={`/complex/units?unit=${unit.id}`} className="btn-ghost w-full">이 집 정보</Link>}
             </section>
           ) : (
-            <p className="text-[14px] text-mute">끌면 돌아가고, 두 손가락이나 휠로 키워요. 땅을 누르면 번지와 넓이가 나와요.</p>
+            <p className="text-[14px] text-mute">왼쪽 아래 &lsquo;돌리기&rsquo;와 &lsquo;옮기기&rsquo;를 고른 뒤 끌어 보세요. <span className="max-pc:hidden">마우스 오른쪽 단추로 끌어도 옮겨지고, 휠을 굴리면 커져요.</span><span className="pc:hidden">두 손가락으로 벌리면 커져요.</span> 땅을 누르면 번지와 넓이가 나와요.</p>
           )}
           <section className="space-y-2">
             <p className="font-bold">햇빛</p>
@@ -144,7 +145,7 @@ export function ModelView({ map, units, mine, model: stored, saved, officer }: {
             </label>
             <p className="text-[13px] text-mute">집 높이와 창은 어림이라 그림자는 참고로만 봐 주세요.</p>
           </section>
-          {officer && saved && !draft && <FileButton className="text-[14px] text-mute underline" busy={busy} onFile={open}>모형 파일 다시 올리기</FileButton>}
+          {officer && saved && !draft && <FileButton className="text-[14px] text-mute underline" busy={busy} onFile={open}>모형 파일(.json) 다시 올리기</FileButton>}
         </div>
       </div>
     </div>

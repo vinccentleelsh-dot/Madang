@@ -15,6 +15,8 @@ export type Scene3d = {
   view: (v: View | { lot: number }) => void;
   select: (lot: number | null) => void;
   labels: (on: boolean) => void;
+  /** 왼쪽 단추나 한 손가락으로 끌 때: turn은 돌리기, move는 보는 자리 옮기기 */
+  drag: (mode: "turn" | "move") => void;
   /** 오른쪽 몇 픽셀을 단추판이 가리는지. 단지가 남은 자리 가운데에 오게 해요 */
   cover: (px: number) => void;
   dispose: () => void;
@@ -33,14 +35,16 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
   renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
-  renderer.domElement.style.cssText = "display:block;touch-action:none;outline:none";
+  renderer.domElement.style.cssText = "display:block;touch-action:none;cursor:grab";
   box.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#ffffff");
   const camera = new THREE.PerspectiveCamera(34, 1, 1, 4000);
   const controls = new OrbitControls(camera, renderer.domElement);
-  Object.assign(controls, { enableDamping: !still, dampingFactor: 0.08, maxPolarAngle: 1.5, minDistance: 14 });
+  Object.assign(controls, { enableDamping: !still, dampingFactor: 0.08, maxPolarAngle: 1.5, minDistance: 14, screenSpacePanning: false, zoomToCursor: true, keyPanSpeed: 30 });
+  renderer.domElement.tabIndex = 0; // 화살표 키로도 옮겨요
+  controls.listenToKeyEvents(renderer.domElement);
   const hemi = new THREE.HemisphereLight("#eaf2ff", "#cfc9b4", 1.5);
   const light = new THREE.DirectionalLight("#fff3df", 3);
   light.castShadow = true;
@@ -421,6 +425,8 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     return { target: target.clone(), from: target.clone().addScaledVector(dir, d), d };
   }
   function view(v: View | { lot: number }, jump = false) {
+    // 세울 단지가 아직 없으면 자리를 셈할 수 없어요. 여기서 NaN이 나오면 OrbitControls가 그 뒤의 움직임을 모두 놓쳐요
+    if (!rim.length) return;
     const tall = camera.aspect < 1;
     const home = typeof v === "object" ? lots[v.lot] : v === "home" ? lots.find((l) => l.unitId && l.unitId === data?.mine) : undefined;
     let target = mid.clone();
@@ -472,7 +478,17 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
   el.addEventListener("pointerdown", down);
   el.addEventListener("click", click);
   controls.addEventListener("start", () => { fly = null; });
-  controls.addEventListener("change", () => { dirty = true; });
+  const ground = v3(0, 0, 0);
+  controls.addEventListener("change", () => {
+    dirty = true;
+    // 옮기다가 단지를 화면 밖으로 잃어버리지 않게
+    ground.copy(controls.target).sub(mid).setY(0);
+    const over = ground.length() - radius * 1.1;
+    if (fly || over <= 0) return;
+    ground.setLength(over);
+    controls.target.sub(ground);
+    camera.position.sub(ground);
+  });
 
   let sized = false;
   let covered = 0;
@@ -529,11 +545,17 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     },
     select,
     labels: (on) => { showLabels = on; labelBox.style.display = on ? "" : "none"; dirty = true; },
+    drag: (mode) => {
+      const [main, other] = mode === "move" ? [THREE.MOUSE.PAN, THREE.MOUSE.ROTATE] : [THREE.MOUSE.ROTATE, THREE.MOUSE.PAN];
+      controls.mouseButtons = { LEFT: main, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: other };
+      controls.touches = mode === "move" ? { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+      el.style.cursor = mode === "move" ? "move" : "grab";
+    },
     cover: (px) => {
       if (px === covered) return;
       covered = px;
       fit();
-      if (sized) view(last, true);
+      if (sized && data) view(last, true);
     },
     dispose: () => {
       cancelAnimationFrame(raf);
