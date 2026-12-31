@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
 import { HEATING, HOUSE_TYPES, STRUCTURES, TIMELINE_KINDS, labelOf } from "@/lib/constants";
 import { Art } from "@/components/art";
+import { ForgetHouse } from "@/components/ForgetHouse";
 import { GardenSummary } from "@/components/Garden";
 import { Badge, Header } from "@/components/ui";
 import { cn, shortDate } from "@/lib/util";
@@ -11,12 +12,14 @@ import { logout } from "@/app/(auth)/actions";
 import { LOGIN_ERRORS, PROVIDER_LABEL, enabledProviders, isProvider } from "@/lib/oauth";
 import { linkedProviders } from "@/lib/socialAuth";
 import { ChevronRight, ShieldCheck } from "lucide-react";
+import { HouseModel } from "./HouseModel";
 import { aiEnabled } from "@/lib/ai";
 import { connectOpenFor } from "@/lib/aiOauth";
 import { currentOf, getMemberships } from "@/lib/complex";
 import { isUsable } from "@/lib/complexChoice";
 import { isOperator, needsApproval } from "@/lib/operator";
-import { hasPlan } from "@/lib/planStore";
+import { getVault } from "@/lib/drawingStore";
+import { planRev } from "@/lib/planStore";
 import { REGISTER_FIELDS, fieldText } from "@/lib/register";
 
 export default async function MyPage({ searchParams }: { searchParams: Promise<{ error?: string; linked?: string }> }) {
@@ -35,7 +38,9 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
     .limit(6);
   const recent = await db.select().from(schema.timeline).where(eq(schema.timeline.homeId, home.id)).orderBy(desc(schema.timeline.date), desc(schema.timeline.createdAt)).limit(5);
   const [{ n: drawings }] = await db.select({ n: count() }).from(schema.drawings).where(and(eq(schema.drawings.homeId, home.id), isNotNull(schema.drawings.info)));
-  const plan = await hasPlan(home.id);
+  // 그려 둔 집이 있을 때만 맨 위에 3D 모형을 보여요
+  const rev = await planRev(home.id);
+  const vault = rev ? await getVault(home.id) : null;
   // 비어 있는 칸은 null: 화면에 '적어 두기' 링크로 보여요
   const facts: [string, string | null][] = [
     ["주소", home.address],
@@ -53,7 +58,9 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <Header title="내 집" right={<Link href="/my/edit" className="text-[14px] font-semibold text-ink">고치기</Link>} />
-      <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] pc:grid-rows-[auto_1fr] pc:gap-x-8 pc:gap-y-5 pc:space-y-0">
+      <main className="reveal page-wide space-y-5 p-4 pc:space-y-8">
+        {vault ? <HouseModel homeId={home.id} vault={vault} rev={rev} /> : <ForgetHouse />}
+        <div className="space-y-5 pc:grid pc:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] pc:grid-rows-[auto_1fr] pc:gap-x-8 pc:gap-y-5 pc:space-y-0">
         <div className="space-y-5">
           <section className="card p-4">
             <p className="text-[13px] text-mute">{user.nickname}님의 집</p>
@@ -128,14 +135,16 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
           </Link>
 
-          <Link href="/my/plan" className="card tap flex items-center gap-3.5 p-5">
-            <Art name="house" size={44} />
-            <span className="flex-1">
-              <span className="block font-bold">우리 집 그림</span>
-              <span className="text-[13px] text-mute">{plan ? "방을 눌러 제품을 보고, 입체로 돌려 봐요" : "도면을 따라 방을 그리면 평면과 입체로 볼 수 있어요"}</span>
-            </span>
-            <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
-          </Link>
+          {!vault && (
+            <Link href="/my/plan" className="card tap flex items-center gap-3.5 p-5">
+              <Art name="house" size={44} />
+              <span className="flex-1">
+                <span className="block font-bold">우리 집 그림</span>
+                <span className="text-[13px] text-mute">도면을 따라 방을 그리면 이 화면에 3D 모형이 보여요</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+            </Link>
+          )}
         </div>
 
         {/* PC에서는 오른쪽 넓은 칸 */}
@@ -269,6 +278,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
             {" · "}
             <Link href="/my/delete" className="underline">회원 탈퇴</Link>
           </p>
+        </div>
         </div>
       </main>
     </>

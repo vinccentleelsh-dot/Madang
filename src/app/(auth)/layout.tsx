@@ -1,9 +1,11 @@
+import { ForgetHouse } from "@/components/ForgetHouse";
 import { Scene } from "@/components/Scene";
 
 /** PC: 왼쪽은 마당 풍경, 오른쪽에 로그인·가입 칸 */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="pc:grid pc:min-h-dvh pc:grid-cols-2 pc:p-5">
+      <ForgetHouse />
       <aside className="hidden pc:block">
         <Scene src="/art/scene-summer-day.svg" tall="always" className="flex h-full flex-col justify-between rounded-[28px] p-12">
           <div className="flex items-center gap-2.5">

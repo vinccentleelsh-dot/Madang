@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { Notice } from "@/components/ui";
 import { MIN_PASSPHRASE, changePassphrase, createVault, openVault, passphraseProblem, type Vault } from "@/lib/drawingCrypto";
 import { openedFiles } from "@/lib/openedFiles";
+import { cn } from "@/lib/util";
 import { resetVault, savePassphrase, saveVault } from "./actions";
 
 // 푼 열쇠와 도면은 이 탭의 메모리에만 둬요. 새로고침하거나 탭을 닫거나 한동안 안 쓰면 다시 잠겨요.
@@ -34,7 +35,8 @@ export function keepFile(key: CryptoKey, id: string, file: Uint8Array<ArrayBuffe
   if (open?.key === key) files.keep(id, file);
 }
 
-function useKey(homeId: string) {
+/** 지금 풀려 있으면 도면 열쇠, 잠겼으면 null */
+export function useVaultKey(homeId: string) {
   const cur = useSyncExternalStore(
     (f) => {
       listeners.add(f);
@@ -55,11 +57,11 @@ function useKey(homeId: string) {
 
 /** 도면 암호를 정하거나 풀어야 안쪽이 보여요. */
 export function VaultGate({ homeId, vault, children }: { homeId: string; vault: Vault | null; children: (key: CryptoKey) => React.ReactNode }) {
-  const key = useKey(homeId);
+  const key = useVaultKey(homeId);
   const [made, setMade] = useState<{ key: CryptoKey; recoveryCode: string } | null>(null);
   if (made) return <RecoveryCode code={made.recoveryCode} onDone={() => { setOpen({ homeId, key: made.key }); setMade(null); }} />;
   if (!vault) return <Setup onMade={setMade} />;
-  if (!key) return <Unlock vault={vault} onOpen={(k) => setOpen({ homeId, key: k })} />;
+  if (!key) return <Unlock homeId={homeId} vault={vault} />;
   return children(key);
 }
 
@@ -148,31 +150,41 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
   );
 }
 
-function Unlock({ vault, onOpen }: { vault: Vault; onOpen: (k: CryptoKey) => void }) {
+/** 암호 칸과 열기. 내 집 화면에서는 한 줄로(inline) */
+export function UnlockForm({ homeId, vault, inline = false }: { homeId: string; vault: Vault; inline?: boolean }) {
   const [p, setP] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setErr("");
+        const key = await openVault(vault, p);
+        setBusy(false);
+        if (key) setOpen({ homeId, key });
+        else setErr("암호가 맞지 않아요. 한/영과 대소문자를 확인해 주세요.");
+      }}
+    >
+      <AccountHint />
+      <div className={inline ? "flex gap-2" : "space-y-3"}>
+        <input type="password" name="passphrase" autoComplete="current-password" aria-label="도면 암호" placeholder={inline ? "도면 암호" : undefined} className={cn("input", inline && "min-w-0 flex-1")} value={p} onChange={(e) => setP(e.target.value)} required autoFocus={!inline} />
+        {err && !inline && <p role="alert" className="text-[13px] text-warn">{err}</p>}
+        <button className={cn("btn-primary", inline ? "shrink-0" : "w-full")} disabled={busy}>{busy ? "여는 중…" : "열기"}</button>
+      </div>
+      {err && inline && <p role="alert" className="text-[13px] text-warn">{err}</p>}
+    </form>
+  );
+}
+
+function Unlock({ homeId, vault }: { homeId: string; vault: Vault }) {
   const [forgot, setForgot] = useState(false);
-  if (forgot) return <Recover vault={vault} onOpen={onOpen} onBack={() => setForgot(false)} />;
+  if (forgot) return <Recover vault={vault} onOpen={(key) => setOpen({ homeId, key })} onBack={() => setForgot(false)} />;
   return (
     <Card icon={LockKeyhole} title="도면 암호로 열기">
-      <form
-        className="space-y-3"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setErr("");
-          const key = await openVault(vault, p);
-          setBusy(false);
-          if (key) onOpen(key);
-          else setErr("암호가 맞지 않아요. 한/영과 대소문자를 확인해 주세요.");
-        }}
-      >
-        <AccountHint />
-        <input type="password" name="passphrase" autoComplete="current-password" aria-label="도면 암호" className="input" value={p} onChange={(e) => setP(e.target.value)} required autoFocus />
-        {err && <p role="alert" className="text-[13px] text-warn">{err}</p>}
-        <button className="btn-primary w-full" disabled={busy}>{busy ? "여는 중…" : "열기"}</button>
-      </form>
+      <UnlockForm homeId={homeId} vault={vault} />
       <button type="button" className="block w-full text-center text-[13px] text-mute underline" onClick={() => setForgot(true)}>암호를 잊었어요</button>
     </Card>
   );

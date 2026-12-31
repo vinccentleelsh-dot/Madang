@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Art, sceneSrc, type ArtName } from "@/components/art";
+import { ForgetHouse } from "@/components/ForgetHouse";
 import { Scene } from "@/components/Scene";
 import { getHome, getUser } from "@/lib/auth";
 
@@ -17,6 +18,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   if (user) redirect((await getHome(user.id)) ? "/home" : "/onboarding");
   return (
     <main className="mx-auto flex min-h-dvh max-w-[1160px] flex-col px-5 pb-8 pt-5 pc:px-8 pc:pb-12">
+      <ForgetHouse />
       <div className="flex h-11 items-center gap-2.5 pc:h-14">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icon.svg" alt="" className="size-8 rounded-[9px]" />

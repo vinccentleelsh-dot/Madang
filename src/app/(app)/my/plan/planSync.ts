@@ -1,4 +1,5 @@
 import { lockPlan, unlockPlan } from "@/lib/drawingCrypto";
+import { refreshCopy } from "@/lib/houseCopy";
 import { MAX_PLAN, readPlan, type HousePlan } from "@/lib/housePlan";
 
 // 그림은 도면 열쇠로 이 기기에서 잠가 보내고, 받아서도 이 기기에서 풀어요.
@@ -15,6 +16,7 @@ export async function loadPlan(key: CryptoKey, homeId: string): Promise<{ plan: 
   if (!got) return { plan: null, rev: 0 };
   const plan = readPlan(JSON.parse(new TextDecoder().decode(got.data)));
   if (!plan) throw new Error("shape");
+  await refreshCopy({ homeId, plan, rev: got.rev });
   return { plan, rev: got.rev };
 }
 
@@ -50,6 +52,7 @@ export function createSaver(key: CryptoKey, homeId: string, rev: number, tell: (
       } else if (r.status !== 200 || !r.rev) throw new Error("save");
       else {
         rev = r.rev;
+        void refreshCopy({ homeId, plan, rev });
         tries = 0;
         if (next === plan) {
           next = null;

@@ -17,7 +17,7 @@ import { createSaver, dropPart, loadPart, loadPlan, saveTrace, type SaveState } 
 const House3D = dynamic(() => import("./House3D").then((m) => m.House3D), { ssr: false, loading: () => <p className="py-24 text-center text-[14px] text-mute">입체로 세우는 중…</p> });
 
 export type PlanProduct = { id: string; name: string; brand: string | null; model: string | null; place: string | null };
-type Props = { homeId: string; vault: Vault | null; drawings: LockedDrawing[]; products: PlanProduct[] };
+type Props = { homeId: string; vault: Vault | null; drawings: LockedDrawing[]; products: PlanProduct[]; start: "view" | "3d" };
 
 export function PlanApp(props: Props) {
   return (
@@ -66,11 +66,11 @@ const SAVE_TEXT: Record<SaveState, string> = {
 };
 const traced = (p: HousePlan | null) => new Set(p?.floors.filter((f) => f.trace).map((f) => f.id));
 
-function Workspace({ cryptoKey, homeId, drawings, products, loaded, onReload }: Props & { cryptoKey: CryptoKey; loaded: Loaded; onReload: () => void }) {
+function Workspace({ cryptoKey, homeId, drawings, products, start, loaded, onReload }: Props & { cryptoKey: CryptoKey; loaded: Loaded; onReload: () => void }) {
   const [plan, setPlan] = useState(loaded.plan);
   const [past, setPast] = useState<HousePlan[]>([]);
   const [future, setFuture] = useState<HousePlan[]>([]);
-  const [mode, setMode] = useState<"view" | "edit" | "3d">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "3d">(start);
   const [floorId, setFloorId] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState | null>(null);
   const [saver] = useState(() => createSaver(cryptoKey, homeId, loaded.rev, setSave));
