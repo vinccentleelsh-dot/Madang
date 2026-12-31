@@ -132,7 +132,7 @@ export function ModelView({ map, units, mine, model: stored, saved, officer }: {
               {unit && <Link href={`/complex/units?unit=${unit.id}`} className="btn-ghost w-full">이 집 정보</Link>}
             </section>
           ) : (
-            <p className="text-[14px] text-mute">끌면 돌아가고, 두 손가락이나 휠로 키워요. 땅을 누르면 번지와 넓이가 나와요.</p>
+            <p className="text-[14px] text-mute">왼쪽 아래 &lsquo;돌리기&rsquo;와 &lsquo;옮기기&rsquo;를 고른 뒤 끌어 보세요. <span className="max-pc:hidden">마우스 오른쪽 단추로 끌어도 옮겨지고, 휠을 굴리면 커져요.</span><span className="pc:hidden">두 손가락으로 벌리면 커져요.</span> 땅을 누르면 번지와 넓이가 나와요.</p>
           )}
           <section className="space-y-2">
             <p className="font-bold">햇빛</p>

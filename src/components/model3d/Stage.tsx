@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Move, Rotate3d } from "lucide-react";
 import type { Scene3d, SceneData, View } from "./scene";
 import { cn } from "@/lib/util";
 
@@ -26,6 +27,7 @@ export function Stage({ data, selected, onPick, month, hour, labels, look, cover
   const pick = useRef(onPick);
   const latest = useRef({ data, selected, month, hour, labels, cover });
   const drawn = useRef<SceneData>(undefined);
+  const [drag, setDrag] = useState<"turn" | "move">("turn");
   const [state, setState] = useState<"wait" | "on" | "fail">("wait");
 
   useEffect(() => {
@@ -42,8 +44,8 @@ export function Stage({ data, selected, onPick, month, hour, labels, look, cover
         const now = latest.current;
         scene.current = s;
         drawn.current = now.data;
-        s.cover(now.cover);
         s.set(now.data);
+        s.cover(now.cover);
         s.sun(now.month, now.hour);
         s.labels(now.labels);
         s.select(now.selected);
@@ -65,12 +67,19 @@ export function Stage({ data, selected, onPick, month, hour, labels, look, cover
   useEffect(() => { scene.current?.sun(month, hour); }, [month, hour]);
   useEffect(() => { scene.current?.labels(labels); }, [labels]);
   useEffect(() => { scene.current?.select(selected); }, [selected]);
+  useEffect(() => { scene.current?.drag(drag); }, [drag]);
   useEffect(() => { scene.current?.cover(cover); }, [cover]);
   useEffect(() => { if (look) scene.current?.view(look.to); }, [look]);
 
   return (
-    <div ref={box} className={cn("relative isolate overflow-hidden rounded-[var(--radius-card)] bg-white shadow-[inset_0_0_0_1px_var(--color-line)]", className)} role="img" aria-label="단지 3D 모형. 끌면 돌아가고, 땅을 누르면 정보가 나와요.">
+    <div ref={box} className={cn("relative isolate overflow-hidden rounded-[var(--radius-card)] bg-white shadow-[inset_0_0_0_1px_var(--color-line)]", className)} role="group" aria-label="단지 3D 모형. 화살표 키로 옮기고, 땅을 누르면 정보가 나와요.">
       <div ref={names} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden />
+      {state === "on" && (
+        <div className="absolute bottom-3 left-3 flex gap-1 rounded-full bg-white p-1 shadow-[0_2px_12px_rgb(0_0_0/0.14)]" role="group" aria-label="끌 때">
+          <button type="button" className={drag === "turn" ? "chip-on" : "chip"} aria-pressed={drag === "turn"} onClick={() => setDrag("turn")}><Rotate3d size={16} strokeWidth={2} aria-hidden />돌리기</button>
+          <button type="button" className={drag === "move" ? "chip-on" : "chip"} aria-pressed={drag === "move"} onClick={() => setDrag("move")}><Move size={16} strokeWidth={2} aria-hidden />옮기기</button>
+        </div>
+      )}
       {state !== "on" && (
         <p className="absolute inset-0 grid place-items-center px-6 text-center text-[14px] text-mute" role="status">
           {state === "wait" ? "단지를 세우는 중이에요" : "3D 화면을 열지 못했어요. 새로고침하거나 다른 브라우저로 열어 보세요."}
