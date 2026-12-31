@@ -75,14 +75,16 @@ export function taskForLog(p: { id: string; speciesKey: string | null }, kind: s
   return care?.some(([m, k]) => k === kind && m === Number(date.slice(5, 7))) ? plantTaskKey(p.id, kind, date.slice(0, 7)) : null;
 }
 
-/** 여러 식물 한 번에 적기: 한 줄에 하나, 쉼표로 이름·위치·수량·심은 해. 예: 배롱나무, 앞마당, 1주, 2021 */
+/** 여러 식물 한 번에 적기: 한 줄에 하나, 쉼표로 이름·위치·수량·심은 때(해, 달, 날 중 아는 만큼). 예: 배롱나무, 앞마당, 1주, 2021년 3월 */
+const PLANTED = /^(\d{4})(?:\s*년|\s*[-./])?(?:\s*(\d{1,2})(?:\s*월|\s*[-./])?(?:\s*(\d{1,2})\s*일?)?)?\.?$/;
 export function parsePlantLines(text: string, today: string) {
   return text
     .split(/\r?\n/)
     .map((line) => {
       const parts = line.split(/[,，\t]/).map((s) => s.trim()).filter(Boolean);
-      const i = parts.findIndex((s, n) => n > 0 && /^\d{4}\s*년?$/.test(s));
-      const planted = i > 0 ? plantedOn(Number(parts[i].slice(0, 4)), null, null, today) : null;
+      const i = parts.findIndex((s, n) => n > 0 && PLANTED.test(s));
+      const [y, m, d] = i > 0 ? PLANTED.exec(parts[i])!.slice(1).map((v) => (v ? Number(v) : null)) : [null, null, null];
+      const planted = plantedOn(y, m, d, today);
       const q = parts.findIndex((s, n) => n > 0 && n !== i && /^\d+(\.\d+)?\s*(주|그루|포기|송이|개|본|구|평|㎡|m2)$/.test(s));
       const rest = parts.filter((_, n) => n !== i && n !== q);
       return { name: (rest[0] ?? "").slice(0, 40), location: rest.slice(1).join(" ").slice(0, 60) || null, quantity: q > 0 ? parts[q].slice(0, 20) : null, plantedOn: planted };
