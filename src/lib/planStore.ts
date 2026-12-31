@@ -1,8 +1,9 @@
 import "server-only";
-import { and, eq, ne, sql, sum } from "drizzle-orm";
+import { and, asc, eq, ne, sql, sum } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { LOCK_OVERHEAD } from "./drawings";
 import { getVault, totalCap } from "./drawingStore";
+import type { GardenPlant } from "./gardenPlan";
 import { MAX_PLAN, MAX_TRACE } from "./housePlan";
 
 const t = schema.housePlanParts;
@@ -22,6 +23,12 @@ export async function planRev(homeId: string) {
   const db = await getDb();
   const [r] = await db.select({ rev: t.rev }).from(t).where(mine(homeId, "plan")).limit(1);
   return r?.rev ?? 0;
+}
+
+/** 그림의 땅에 세울 식물: 기록장에서 이름, 종류, 위치, 수량만 */
+export async function plantsForPlan(homeId: string): Promise<GardenPlant[]> {
+  const db = await getDb(), p = schema.plants;
+  return db.select({ id: p.id, name: p.name, speciesKey: p.speciesKey, location: p.location, quantity: p.quantity }).from(p).where(eq(p.homeId, homeId)).orderBy(asc(p.createdAt)).limit(200);
 }
 
 export async function getPlanPart(homeId: string, part: string) {

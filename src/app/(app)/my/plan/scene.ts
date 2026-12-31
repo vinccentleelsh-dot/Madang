@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { areaOf, bounds, cutWalls, dist, freeEnds, inside, itemRect, labelAt, place, roofsOf, stack, toSegment, wallQuad, type CutWall, type HousePlan, type Item, type Level, type Opening, type Pt, type Roof } from "@/lib/housePlan";
+import { bareZone, layoutGarden, type GardenPlant } from "@/lib/gardenPlan";
+import { plantAll } from "./plants3d";
 
 // 그림을 입체로. 그림의 1mm는 여기서 0.001이고, 그림의 y가 앞뒤(z), 높이가 위아래(y)예요.
 
@@ -18,7 +20,7 @@ const materials = () => ({
 type Mats = ReturnType<typeof materials>;
 type High = [number, number, number];
 
-export type HouseScene = { show: (plan: HousePlan, view: string) => void; dispose: () => void };
+export type HouseScene = { show: (plan: HousePlan, view: string, plants?: GardenPlant[]) => void; dispose: () => void };
 
 /** inPage: 다른 내용과 함께 있는 화면에 넣을 때. 위아래로 밀거나 휠을 굴리면 화면이 넘어가고, 옆으로 밀면 집이 돌아요 */
 export function createScene(canvas: HTMLCanvasElement, labelBox: HTMLElement, { inPage = false } = {}): HouseScene {
@@ -45,7 +47,10 @@ export function createScene(canvas: HTMLCanvasElement, labelBox: HTMLElement, { 
   scene.add(root);
 
   const clear = () => {
-    root.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    root.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+      if (o instanceof THREE.InstancedMesh) o.dispose();
+    });
     extra.splice(0).forEach((x) => x.dispose());
     scene.remove(root);
     root = new THREE.Group();
@@ -76,9 +81,9 @@ export function createScene(canvas: HTMLCanvasElement, labelBox: HTMLElement, { 
   ro.observe(canvas);
 
   return {
-    show(plan, view) {
+    show(plan, view, plants = []) {
       clear();
-      const built = build(root, plan, view, m, extra);
+      const built = build(root, plan, view, m, extra, plants);
       const { x0, y0, x1, y1 } = built.box, [lo, hi] = built.high;
       const mid = new THREE.Vector3((x0 + x1) / 2, (lo + hi) / 2, (y0 + y1) / 2).multiplyScalar(M), { x: cx, y: cy, z: cz } = mid;
       const size = Math.max(6, Math.hypot(x1 - x0, y1 - y0) * M), aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
@@ -95,9 +100,10 @@ export function createScene(canvas: HTMLCanvasElement, labelBox: HTMLElement, { 
         // 화면 한쪽에 작게 들어가니 상자가 아니라 집 모양에 바짝 맞춰요
         root.updateMatrixWorld(true);
         root.traverse((o) => {
-          const at = o instanceof THREE.Mesh && o.material !== m.ground && !(o.material instanceof THREE.ShadowMaterial) && o.geometry.attributes.position;
+          const at = o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && o.material !== m.ground && !(o.material instanceof THREE.ShadowMaterial) && o.geometry.attributes.position;
           if (at) for (let i = 0; i < at.count; i++) fit(new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld));
         });
+        for (const p of built.green) fit(p.clone());
       } else for (const x of [x0, x1]) for (const y of [y0, y1]) for (const h of [lo, hi]) fit(new THREE.Vector3(x, h, y).multiplyScalar(M));
       ctl.target.copy(mid);
       cam.position.copy(mid).addScaledVector(dir, far * 1.06);
@@ -129,10 +135,10 @@ export function createScene(canvas: HTMLCanvasElement, labelBox: HTMLElement, { 
   };
 }
 
-type Built = { box: ReturnType<typeof bounds>; /** 화면에 담을 아래와 위 */ high: [number, number]; labels: { name: string; at: Pt; z: number }[] };
+type Built = { box: ReturnType<typeof bounds>; /** 화면에 담을 아래와 위 */ high: [number, number]; labels: { name: string; at: Pt; z: number }[]; /** 나무와 꽃의 끝 */ green: THREE.Vector3[] };
 
 /** view: "all"이면 지붕까지 전체, 아니면 그 층을 허리 높이에서 자른 모습 */
-function build(root: THREE.Group, plan: HousePlan, view: string, m: Mats, extra: THREE.Material[]): Built {
+function build(root: THREE.Group, plan: HousePlan, view: string, m: Mats, extra: THREE.Material[], plants: GardenPlant[]): Built {
   const levels = stack(plan), at = levels.findIndex((l) => l.floor.id === view), here = at < 0 ? null : levels[at];
   const first = levels.find((l) => !l.floor.under) ?? levels[0];
   const seen = <T extends { on: string[] }>(x: T) => x.on.includes(here ? view : "all");
@@ -326,10 +332,14 @@ function build(root: THREE.Group, plan: HousePlan, view: string, m: Mats, extra:
   }
   const roofs = roofsOf(plan).filter(seen);
   roofs.forEach(roof);
+  // 땅에 심은 것은 지하를 볼 때만 빼고, 옥상에 둔 것은 그 층부터 위에서
+  const garden = layoutGarden(plan, here?.floor.under ? [] : plants);
+  for (const z of garden.zones) if (bareZone(plan, z)) prism(z.poly, first.bottom - 5, first.bottom + 20, m.grass);
+  const green = plantAll(root, garden.placed.filter((x) => !here || !x.zone.floor || levels.find((l) => l.floor.id === x.zone.floor)!.z <= here.z), extra);
 
   const drawn = levels.flatMap((l) => l.floor.rooms.filter((r) => !r.out).flatMap((r) => r.poly));
   const inner = here?.floor.rooms.filter((r) => !r.out).flatMap((r) => r.poly) ?? [];
-  const shown = inner.length ? inner : [...drawn, ...solids.flatMap((s) => s.poly)], box = bounds(shown.length ? shown : [[-3000, -3000], [3000, 3000]]);
+  const shown = inner.length ? inner : [...drawn, ...solids.flatMap((s) => s.poly)], box = bounds([...(shown.length ? shown : ([[-3000, -3000], [3000, 3000]] as Pt[])), ...(here ? [] : green.map((p): Pt => [p.x / M, p.z / M]))]);
   const low = Math.min(...levels.filter((l) => !here || l.z <= here.z).map((l) => l.bottom), ...solids.map((s) => s.z0));
   if (!plan.solids) {
     const g = new THREE.CircleGeometry(Math.max(20_000, dist([box.x0, box.y0], [box.x1, box.y1]) * 1.5) * M, 64);
@@ -345,7 +355,8 @@ function build(root: THREE.Group, plan: HousePlan, view: string, m: Mats, extra:
   }
   return {
     box,
-    high: here ? [here.z, here.z + CUT] : [solids.length ? low : first.bottom, Math.max(levels[levels.length - 1].top, ...roofs.map((r) => r.ridge))],
+    high: here ? [here.z, here.z + CUT] : [solids.length ? low : first.bottom, Math.max(levels[levels.length - 1].top, ...roofs.map((r) => r.ridge), ...green.map((p) => p.y / M))],
+    green,
     labels: here ? here.floor.rooms.filter((r) => r.name && !r.out).sort((a, b) => areaOf(b.poly) - areaOf(a.poly)).map((r) => ({ name: r.name, at: r.at ?? labelAt(r.poly), z: here.z })) : [],
   };
 }

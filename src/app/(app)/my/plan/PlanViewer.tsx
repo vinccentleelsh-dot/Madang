@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronRight, Maximize, Plus } from "lucide-react";
 import { areaOf, areaText, placesOf, type Floor, type HousePlan, type Pt, type Room } from "@/lib/housePlan";
+import { layoutGarden, type GardenPlant } from "@/lib/gardenPlan";
 import { totalArea } from "@/lib/housePlanEdit";
 import { cn } from "@/lib/util";
 import { Canvas } from "./Canvas";
+import { PlantMarks, onFloorOf } from "./GardenSvg";
 import type { PlanProduct } from "./PlanApp";
 import { PlanSvg } from "./PlanSvg";
 
@@ -28,12 +30,13 @@ export const FitButton = ({ onClick }: { onClick: () => void }) => (
   <button type="button" onClick={onClick} aria-label="그림을 화면에 맞추기" className="absolute right-3 top-3 grid size-10 place-items-center rounded-full bg-white shadow-[var(--shadow-raised)] ring-1 ring-line"><Maximize size={17} strokeWidth={2} aria-hidden /></button>
 );
 
-type Props = { plan: HousePlan; floor: Floor; products: PlanProduct[]; onFloor: (id: string) => void; onChange: (p: HousePlan) => void; onEdit: () => void };
+type Props = { plan: HousePlan; plants: GardenPlant[]; floor: Floor; products: PlanProduct[]; onFloor: (id: string) => void; onChange: (p: HousePlan) => void; onEdit: () => void };
 
-export function PlanViewer({ plan, floor, products, onFloor, onChange, onEdit }: Props) {
+export function PlanViewer({ plan, plants, floor, products, onFloor, onChange, onEdit }: Props) {
   const [sel, setSel] = useState<string | null>(null);
   const room = floor.rooms.find((r) => r.id === sel);
   const total = totalArea(floor);
+  const garden = useMemo(() => layoutGarden(plan, plants), [plan, plants]);
   return (
     <div className="space-y-3">
       <FloorTabs plan={plan} floor={floor} onFloor={onFloor} />
@@ -47,7 +50,12 @@ export function PlanViewer({ plan, floor, products, onFloor, onChange, onEdit }:
           onTap={(hit) => setSel(hit.startsWith("room:") && hit.slice(5) !== sel ? hit.slice(5) : null)}
           overlay={(fit) => <FitButton onClick={fit} />}
         >
-          {(v) => <PlanSvg floor={floor} ground={plan.ground} selected={room?.id} k={v.k} />}
+          {(v) => (
+            <>
+              <PlanSvg floor={floor} ground={plan.ground} selected={room?.id} k={v.k} />
+              <g pointerEvents="none"><PlantMarks placed={garden.placed.filter((x) => onFloorOf(plan, x.zone) === floor.id)} /></g>
+            </>
+          )}
         </Canvas>
         {room ? (
           <RoomPanel key={room.id} room={room} floor={floor} products={products} onPlaces={(places) => onChange({ ...plan, floors: plan.floors.map((f) => (f.id === floor.id ? { ...f, rooms: f.rooms.map((r) => (r.id === room.id ? { ...r, places } : r)) } : f)) })} />
