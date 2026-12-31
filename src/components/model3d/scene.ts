@@ -25,7 +25,8 @@ export type Scene3d = {
 type V3 = [number, number, number];
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lot: number | null) => void): Scene3d {
+/** inPage: 글과 함께 있는 화면 속 모형. 휠과 세로로 미는 손가락은 모형이 아니라 화면을 넘겨요 */
+export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lot: number | null) => void, inPage = false): Scene3d {
   const small = Math.min(innerWidth, innerHeight) < 600;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -490,6 +491,11 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     camera.position.sub(ground);
   });
 
+  // 휠은 화면을 넘기게 두고, 크게 볼 때만 Ctrl(두 손가락 벌리기)로
+  const wheel = (e: WheelEvent) => { if (inPage && !e.ctrlKey) e.stopPropagation(); };
+  box.addEventListener("wheel", wheel, { capture: true, passive: true });
+  if (inPage) el.style.touchAction = "pan-y";
+
   let sized = false;
   let covered = 0;
   let last: View | { lot: number } = "all";
@@ -549,6 +555,7 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
       const [main, other] = mode === "move" ? [THREE.MOUSE.PAN, THREE.MOUSE.ROTATE] : [THREE.MOUSE.ROTATE, THREE.MOUSE.PAN];
       controls.mouseButtons = { LEFT: main, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: other };
       controls.touches = mode === "move" ? { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+      el.style.touchAction = inPage && mode === "turn" ? "pan-y" : "none";
       el.style.cursor = mode === "move" ? "move" : "grab";
     },
     cover: (px) => {
@@ -560,6 +567,7 @@ export function createScene(box: HTMLElement, labelBox: HTMLElement, onPick: (lo
     dispose: () => {
       cancelAnimationFrame(raf);
       watch.disconnect();
+      box.removeEventListener("wheel", wheel, true);
       controls.dispose();
       clear();
       glow.geometry.dispose();

@@ -40,8 +40,8 @@ export default async function PlantsPage({ searchParams }: { searchParams: Promi
           <details className="card p-4" open={Boolean(filled)}>
             <summary className="cursor-pointer text-[14px] font-semibold">여러 식물 한 번에 적기</summary>
             <form action={addPlants} key={plants.length} className="mt-3 space-y-3">
-              <p className="text-[13px] text-mute">한 줄에 하나씩, 이름, 위치, 수량, 심은 해를 쉼표로 나눠 적어 주세요. 이름만 적어도 돼요. 이름과 위치가 같은 식물이 이미 있으면 건너뛰어요.</p>
-              <textarea name="list" className={filled ? "input min-h-80" : "input min-h-32"} defaultValue={filled} required maxLength={5000} placeholder={"배롱나무, 앞마당, 1주, 2021\n장미, 대문 옆, 10주\n잔디"} aria-label="식물 목록" />
+              <p className="text-[13px] text-mute">한 줄에 하나씩, 이름, 위치, 수량, 심은 때를 쉼표로 나눠 적어 주세요. 이름만 적어도 돼요. 이름과 위치가 같은 식물이 이미 있으면 비어 있는 칸만 채워요.</p>
+              <textarea name="list" className={filled ? "input min-h-80" : "input min-h-32"} defaultValue={filled} required maxLength={5000} placeholder={"배롱나무, 앞마당, 1주, 2021년 3월\n장미, 대문 옆, 10주\n잔디"} aria-label="식물 목록" />
               <SubmitButton pendingText="추가 중…">모두 추가하기</SubmitButton>
             </form>
           </details>

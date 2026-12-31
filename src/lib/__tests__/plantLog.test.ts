@@ -68,6 +68,11 @@ test("여러 식물 한 번에 적기", () => {
     { name: "남천", location: "옆마당", quantity: "20주", plantedOn: "2022" },
     { name: "수국", location: null, quantity: "1 그루", plantedOn: null },
   ]);
+  const when = (s: string) => parsePlantLines(`잔디, 앞마당, ${s}`, today)[0].plantedOn;
+  for (const s of ["2021년 3월", "2021년3월", "2021-03", "2021.3", "2021. 3.", "2021/3"]) assert.equal(when(s), "2021-03", s);
+  for (const s of ["2021년 3월 5일", "2021-03-05", "2021.3.5", "2021. 3. 5."]) assert.equal(when(s), "2021-03-05", s);
+  assert.equal(when("2021"), "2021");
+  assert.equal(when("2021년 13월"), null);
   assert.deepEqual(parsePlantLines(" , \n", today), []);
 });
 

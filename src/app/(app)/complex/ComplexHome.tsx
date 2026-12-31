@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -9,6 +10,7 @@ import { Badge, Header, Notice } from "@/components/ui";
 import { Art, ArtTile, type ArtName } from "@/components/art";
 import { ComplexMap } from "@/components/ComplexMap";
 import { CopyButton } from "@/components/CopyButton";
+import { MODEL_BOX } from "@/components/model3d/size";
 import { cn, daysFromToday, nowKST, shortDate, todayKST, won } from "@/lib/util";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { complexesAt } from "@/lib/complexSearch";
@@ -16,6 +18,7 @@ import { needsApproval } from "@/lib/operator";
 import { leaveComplex } from "./actions";
 import { ComplexTabs } from "./ComplexTabs";
 import { FindComplex } from "./FindComplex";
+import { HomeModel } from "./HomeModel";
 import { JoinForm } from "./JoinForms";
 import { ChevronRight, Download, Hammer, Hourglass, Megaphone, Pin, Search, Settings, ShieldCheck, Users } from "lucide-react";
 
@@ -128,6 +131,16 @@ export async function ComplexHome(trace: Trace = passThrough) {
           </p>
           <ComplexTabs all={all} current={complex.id} />
 
+          {/* 배치도가 있으면 3D 모형부터 보여 줘요. 모형 자료가 커서 나머지 화면을 먼저 띄우고 이어서 채워요 */}
+          {map && (
+            <section>
+              <SectionHead title="단지 3D 모형" href="/complex/model" link="크게 보기" />
+              <Suspense fallback={<div className={cn(MODEL_BOX, "mb-[52px] grid place-items-center rounded-[var(--radius-card)] bg-sand text-[14px] text-mute")} role="status">단지를 세우는 중이에요</div>}>
+                <HomeModel complexId={complex.id} mine={member.unitId} officer={officer} />
+              </Suspense>
+            </section>
+          )}
+
           {officer && pending > 0 && (
             <Link href="/complex/members" className="tap flex items-center justify-between rounded-[var(--radius-card)] bg-[#ffebe4] p-4">
               <span className="font-bold">가입 요청 {pending}건이 기다려요</span><ChevronRight size={18} aria-hidden />
@@ -165,7 +178,6 @@ export async function ComplexHome(trace: Trace = passThrough) {
             <section>
               <SectionHead title="단지 배치도" href="/complex/units" link="집 찾기" />
               <ComplexMap home map={map.data} units={lots} mine={member.unitId} found={null} mapKey={mapKey} />
-              <Link href="/complex/model" className="btn-soft mt-3 w-full">3D 모형으로 보기</Link>
             </section>
           ) : officer && mapKey ? (
             <section className="space-y-4 rounded-[var(--radius-card)] bg-sand p-5 pc:p-7">
