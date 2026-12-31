@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ChevronRight, FileUp, Pencil, Sofa, type LucideIcon } from "lucide-react";
+import { typeOf } from "@/lib/drawings";
 import { planFromFile, type HousePlan } from "@/lib/housePlan";
 import { newPlan, samplePlan } from "@/lib/housePlanEdit";
 
@@ -22,7 +23,11 @@ export function usePlanFile(onPlan: (p: HousePlan) => void) {
           e.target.value = "";
           if (!f) return;
           const p = f.size < 5_000_000 ? planFromFile(await f.text()) : null;
-          setError(p ? "" : "마당에서 만든 집 그림 파일이 아니에요. 이름이 .json으로 끝나는 그림 파일을 골라 주세요.");
+          setError(
+            p ? ""
+            : typeOf(f.name) ? "도면이나 사진은 여기에 올릴 수 없어요. 고치기의 ‘도면 깔기’에서 밑에 깔고 따라 그려 주세요."
+            : "마당에서 저장한 집 그림 파일이 아니에요. 이름이 .json으로 끝나는 파일을 골라 주세요.",
+          );
           if (p) onPlan(p);
         }}
       />
@@ -52,7 +57,7 @@ export function PlanStart({ onStart }: { onStart: (p: HousePlan, edit: boolean) 
       </div>
       {row(Pencil, "새로 그리기", "가진 도면이나 사진을 밑에 깔고 따라 그릴 수 있어요", () => onStart(newPlan(), true))}
       {row(Sofa, "보기 집으로 연습하기", "다 그려진 집을 이리저리 바꿔 보며 익혀요", () => onStart(samplePlan(), true))}
-      {row(FileUp, "그림 파일 불러오기", "전에 저장해 둔 집 그림 파일이 있을 때", file.open)}
+      {row(FileUp, "그림 파일(.json) 불러오기", "마당에서 저장한 집 그림 파일만 돼요. PDF, 사진, 캐드 도면은 ‘새로 그리기’에서 밑에 깔아 주세요", file.open)}
       {file.node}
     </div>
   );

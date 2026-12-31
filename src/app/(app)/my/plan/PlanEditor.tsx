@@ -503,11 +503,11 @@ function FloorPanel({ plan, floor, onFloor, onChange, onRemoveAll }: { plan: Hou
             setTimeout(() => URL.revokeObjectURL(url), 10_000);
           }}
         >
-          그림 파일로 저장하기
+          그림 파일(.json)로 저장하기
         </button>
-        <button type="button" className="btn-ghost w-full" onClick={file.open}>그림 파일 불러오기</button>
+        <button type="button" className="btn-ghost w-full" onClick={file.open}>그림 파일(.json) 불러오기</button>
         {file.node}
-        <p className="text-[13px] text-mute">저장한 파일은 암호로 잠겨 있지 않아요. 밑에 깐 도면은 파일에 들어가지 않아요.</p>
+        <p className="text-[13px] text-mute">불러오기는 마당에서 저장한 .json 파일만 돼요. PDF, 사진, 캐드 도면은 ‘도면 깔기’에서 올려 주세요. 저장한 파일은 암호로 잠겨 있지 않고, 밑에 깐 도면은 들어가지 않아요.</p>
         <button type="button" className="pt-1 text-[13px] font-semibold text-warn" onClick={() => window.confirm("집 그림을 모두 지울까요?\n밑에 깐 도면도 함께 지워지고 되돌릴 수 없어요.") && onRemoveAll()}>집 그림 모두 지우기</button>
       </div>
     </div>
