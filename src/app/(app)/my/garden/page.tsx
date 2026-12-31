@@ -52,7 +52,7 @@ export default async function GardenPage() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{p.name}</span>
                         <span className="block truncate text-[13px] text-mute">
-                          {[p.location, p.last && `${logLabel(p.last.kind)} ${sinceText(p.last.date, today)}`].filter(Boolean).join(" · ") || "첫 기록을 남겨 보세요"}
+                          {[p.location, p.quantity, p.last && `${logLabel(p.last.kind)} ${sinceText(p.last.date, today)}`].filter(Boolean).join(" · ") || "첫 기록을 남겨 보세요"}
                         </span>
                       </span>
                       {p.next && <span className="shrink-0 text-[12px] text-ink">다음: {p.next.month}월 {p.next.label}</span>}

@@ -35,6 +35,7 @@ export async function addPlant(fd: FormData) {
     name,
     speciesKey: findSpecies(name)?.key ?? null,
     location: optStr(fd, "location")?.slice(0, 60) ?? null,
+    quantity: optStr(fd, "quantity")?.slice(0, 20) ?? null,
     plantedOn: planted(fd),
   });
   await db.insert(schema.timeline).values({ homeId: home.id, kind: "garden", title: `${name} 등록`, date: todayKST() });
@@ -70,6 +71,7 @@ export async function updatePlant(id: string, fd: FormData) {
       name,
       speciesKey: SPECIES.some((s) => s.key === species) ? species : null,
       location: optStr(fd, "location")?.slice(0, 60) ?? null,
+      quantity: optStr(fd, "quantity")?.slice(0, 20) ?? null,
       plantedOn: planted(fd),
       memo: optStr(fd, "memo")?.slice(0, 500) ?? null,
     })

@@ -26,7 +26,10 @@ export default async function PlantsPage() {
             <datalist id="species">
               {SPECIES.map((s) => <option key={s.key} value={s.name} />)}
             </datalist>
-            <input name="location" className="input" placeholder="위치 (선택, 예: 대문 옆)" maxLength={60} />
+            <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2">
+              <input name="location" className="input min-w-0" placeholder="위치 (예: 대문 옆)" maxLength={60} aria-label="위치" />
+              <input name="quantity" className="input min-w-0" placeholder="예: 10주" maxLength={20} aria-label="수량" />
+            </div>
             <PlantedFields />
             <SubmitButton pendingText="추가 중…">추가하기</SubmitButton>
             <p className="text-[12px] text-mute">아는 이름이면 가지치기·방제·비료 시기가 관리의 할 일에 나와요. 지원 {SPECIES.length}종.</p>
@@ -34,8 +37,8 @@ export default async function PlantsPage() {
           <details className="card p-4">
             <summary className="cursor-pointer text-[14px] font-semibold">여러 식물 한 번에 적기</summary>
             <form action={addPlants} key={plants.length} className="mt-3 space-y-3">
-              <p className="text-[13px] text-mute">한 줄에 하나씩, 이름과 위치와 심은 해를 쉼표로 나눠 적어 주세요. 이름만 적어도 돼요.</p>
-              <textarea name="list" className="input min-h-32" required maxLength={5000} placeholder={"배롱나무, 앞마당, 2021\n장미, 대문 옆\n잔디"} aria-label="식물 목록" />
+              <p className="text-[13px] text-mute">한 줄에 하나씩, 이름, 위치, 수량, 심은 해를 쉼표로 나눠 적어 주세요. 이름만 적어도 돼요.</p>
+              <textarea name="list" className="input min-h-32" required maxLength={5000} placeholder={"배롱나무, 앞마당, 1주, 2021\n장미, 대문 옆, 10주\n잔디"} aria-label="식물 목록" />
               <SubmitButton pendingText="추가 중…">모두 추가하기</SubmitButton>
             </form>
           </details>
@@ -50,7 +53,7 @@ export default async function PlantsPage() {
                   <Thumb src={imgSrc(p.imageId)} fallback={plantIcon(p.speciesKey)} className="size-16" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{p.name}</span>
-                    <span className="block truncate text-[13px] text-mute">{[p.location, p.plantedOn && plantedText(p.plantedOn, today)].filter(Boolean).join(" · ") || "위치와 심은 때를 적어 두세요"}</span>
+                    <span className="block truncate text-[13px] text-mute">{[p.location, p.quantity, p.plantedOn && plantedText(p.plantedOn, today)].filter(Boolean).join(" · ") || "위치와 심은 때를 적어 두세요"}</span>
                     <span className="block truncate text-[13px] text-mute">{p.last ? `${logLabel(p.last.kind)} ${sinceText(p.last.date, today)}` : "아직 기록이 없어요"}</span>
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />

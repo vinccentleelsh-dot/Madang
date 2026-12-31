@@ -58,6 +58,12 @@ export default async function PlantPage({ params }: { params: Promise<{ id: stri
               <dd>{plant.plantedOn ? plantedText(plant.plantedOn, today) : <a href="#edit" className="text-mute underline">적어 두기</a>}</dd>
               <dt className="text-mute">위치</dt>
               <dd>{plant.location ?? <a href="#edit" className="text-mute underline">적어 두기</a>}</dd>
+              {plant.quantity && (
+                <>
+                  <dt className="text-mute">수량</dt>
+                  <dd>{plant.quantity}</dd>
+                </>
+              )}
               {plant.memo && (
                 <>
                   <dt className="text-mute">메모</dt>
@@ -170,7 +176,10 @@ export default async function PlantPage({ params }: { params: Promise<{ id: stri
                   {SPECIES.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}
                 </select>
               </label>
-              <input name="location" className="input" defaultValue={plant.location ?? ""} placeholder="위치 (예: 대문 옆)" maxLength={60} aria-label="위치" />
+              <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2">
+                <input name="location" className="input min-w-0" defaultValue={plant.location ?? ""} placeholder="위치 (예: 대문 옆)" maxLength={60} aria-label="위치" />
+                <input name="quantity" className="input min-w-0" defaultValue={plant.quantity ?? ""} placeholder="예: 10주" maxLength={20} aria-label="수량" />
+              </div>
               <PlantedFields value={plant.plantedOn} />
               <textarea name="memo" className="input min-h-20" defaultValue={plant.memo ?? ""} placeholder="메모 (예: 산 곳, 규격)" maxLength={500} aria-label="메모" />
               <SubmitButton>저장</SubmitButton>

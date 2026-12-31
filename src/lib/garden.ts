@@ -30,7 +30,7 @@ export async function getGarden(homeId: string, month: number) {
       const next = SPECIES.find((s) => s.key === p.speciesKey)
         ?.care.map(([m, kind]) => ({ month: m, label: CARE_LABEL[kind], wait: (m - month + 12) % 12 }))
         .sort((a, b) => a.wait - b.wait)[0];
-      return { id: p.id, name: p.name, speciesKey: p.speciesKey, location: p.location, plantedOn: p.plantedOn, next: next ?? null, imageId: mine.find((l) => l.imageIds.length)?.imageIds[0] ?? null, last: mine[0] ? { kind: mine[0].kind, date: mine[0].date } : null };
+      return { id: p.id, name: p.name, speciesKey: p.speciesKey, location: p.location, quantity: p.quantity, plantedOn: p.plantedOn, next: next ?? null, imageId: mine.find((l) => l.imageIds.length)?.imageIds[0] ?? null, last: mine[0] ? { kind: mine[0].kind, date: mine[0].date } : null };
     }),
   };
 }

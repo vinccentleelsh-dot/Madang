@@ -260,6 +260,7 @@ export const plants = pgTable("plants", {
   location: text("location"),
   memo: encText("memo"),
   imageId: text("image_id"),
+  quantity: text("quantity"), // 예: 10주
   plantedOn: text("planted_on"), // 심은 때. 아는 만큼만: 2021 | 2021-04 | 2021-04-05
   createdAt: createdAt(),
 });

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { findSpecies } from "../../content/plants";
 import { isDay, lastByKind, logsByYear, parsePlantLines, parsePlantTask, plantedOn, plantedText, plantTaskKey, sinceText, taskForLog } from "../plantLog";
 
 const today = "2026-12-31";
@@ -58,10 +59,29 @@ test("날짜 확인", () => {
 
 test("여러 식물 한 번에 적기", () => {
   assert.deepEqual(parsePlantLines("배롱나무, 앞마당, 2021\n\n남천\n 장미 , 2020년, 대문 옆 \n잔디\t뒷마당", today), [
-    { name: "배롱나무", location: "앞마당", plantedOn: "2021" },
-    { name: "남천", location: null, plantedOn: null },
-    { name: "장미", location: "대문 옆", plantedOn: "2020" },
-    { name: "잔디", location: "뒷마당", plantedOn: null },
+    { name: "배롱나무", location: "앞마당", quantity: null, plantedOn: "2021" },
+    { name: "남천", location: null, quantity: null, plantedOn: null },
+    { name: "장미", location: "대문 옆", quantity: null, plantedOn: "2020" },
+    { name: "잔디", location: "뒷마당", quantity: null, plantedOn: null },
+  ]);
+  assert.deepEqual(parsePlantLines("남천, 옆마당, 20주, 2022\n수국, 1 그루", today), [
+    { name: "남천", location: "옆마당", quantity: "20주", plantedOn: "2022" },
+    { name: "수국", location: null, quantity: "1 그루", plantedOn: null },
   ]);
   assert.deepEqual(parsePlantLines(" , \n", today), []);
+});
+
+test("이름으로 종류를 찾는다", () => {
+  const key = (n: string) => findSpecies(n)?.key;
+  assert.equal(key("목수국"), "panicle-hydrangea");
+  assert.equal(key("수국"), "hydrangea");
+  assert.equal(key("영국장미"), "rose");
+  assert.equal(key("배롱나무 핑크"), "crape-myrtle");
+  assert.equal(key("배롱"), "crape-myrtle");
+  assert.equal(key("무화과나무"), "fig");
+  assert.equal(key("삼색 버드나무"), "dappled-willow");
+  assert.equal(key("튤립·히아신스·알리움"), "tulip");
+  assert.equal(key("영산홍"), "azalea");
+  assert.equal(key("버드나무"), undefined);
+  assert.equal(key("나무"), undefined);
 });
