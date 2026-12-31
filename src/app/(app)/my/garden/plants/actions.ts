@@ -48,11 +48,21 @@ export async function addPlants(fd: FormData) {
   const listed = parsePlantLines(str(fd, "list"), todayKST());
   if (!listed.length) return;
   const db = await getDb();
-  // 두 번 눌러도 겹치지 않게, 이름과 위치가 같은 식물은 건너뜀
+  // 두 번 눌러도 겹치지 않게, 이름과 위치가 같은 식물은 새로 넣지 않고 비어 있던 수량과 심은 때만 채움
   const same = (p: { name: string; location: string | null }) => `${p.name}\n${p.location ?? ""}`;
-  const have = new Set((await db.select({ name: schema.plants.name, location: schema.plants.location }).from(schema.plants).where(eq(schema.plants.homeId, home.id))).map(same));
-  const rows = listed.filter((r) => !have.has(same(r)));
-  if (!rows.length) redirect("/my/garden/plants");
+  const have = await db.select().from(schema.plants).where(eq(schema.plants.homeId, home.id));
+  for (const p of have) {
+    const r = listed.find((x) => same(x) === same(p));
+    const quantity = p.quantity ?? r?.quantity ?? null;
+    const plantedOn = p.plantedOn ?? r?.plantedOn ?? null;
+    if (quantity !== p.quantity || plantedOn !== p.plantedOn) await db.update(schema.plants).set({ quantity, plantedOn }).where(eq(schema.plants.id, p.id));
+  }
+  const known = new Set(have.map(same));
+  const rows = listed.filter((r) => !known.has(same(r)));
+  if (!rows.length) {
+    refresh();
+    redirect("/my/garden/plants");
+  }
   // 적은 순서가 목록 순서가 되게 만든 때를 조금씩 벌립니다
   const now = Date.now();
   await db.insert(schema.plants).values(rows.map((r, i) => ({ ...r, homeId: home.id, speciesKey: findSpecies(r.name)?.key ?? null, createdAt: new Date(now + i) })));
