@@ -4,11 +4,13 @@ import { AREA_ART, ArtTile } from "@/components/art";
 import { toggleTask } from "@/app/(app)/care/actions";
 import { dueTag } from "@/lib/headline";
 import type { TaskItem } from "@/lib/tasks";
+import { parsePlantTask } from "@/lib/plantLog";
 import { cn, shortDate } from "@/lib/util";
 
 /** 할 일 한 줄: 분야 그림, 내용, 기한, 했어요 단추. 좌우 여백은 감싼 곳에서 정해요 */
 export function TaskRow({ t, today }: { t: TaskItem; today: string }) {
   const tag = t.done ? null : dueTag(t.due, today);
+  const plant = t.done ? parsePlantTask(t.key) : null;
   return (
     <form action={toggleTask.bind(null, t.key, t.title, t.area)} className="flex items-center gap-3.5 py-3">
       <ArtTile name={AREA_ART[t.area] ?? "nail"} className={cn("size-12", t.done && "opacity-40")} size={30} />
@@ -18,6 +20,7 @@ export function TaskRow({ t, today }: { t: TaskItem; today: string }) {
           {shortDate(t.due)}까지 · {t.note}
         </p>
       </div>
+      {plant && <Link href={`/my/garden/plants/${plant.plantId}`} className="shrink-0 text-[12px] font-semibold text-ink">기록장 ›</Link>}
       {t.href && !t.done && (
         <Link href={t.href} className="chip shrink-0 !px-3 !py-1.5 !text-[12px]">
           <Camera size={14} strokeWidth={2} aria-hidden />찍기

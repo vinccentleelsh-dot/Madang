@@ -260,8 +260,30 @@ export const plants = pgTable("plants", {
   location: text("location"),
   memo: encText("memo"),
   imageId: text("image_id"),
+  plantedOn: text("planted_on"), // 심은 때. 아는 만큼만: 2021 | 2021-04 | 2021-04-05
   createdAt: createdAt(),
 });
+
+// ── 식물별 기록장 (물주기·가지치기·비료·방제, 사진과 메모) ───────────────
+export const plantLogs = pgTable(
+  "plant_logs",
+  {
+    id: id(),
+    plantId: text("plant_id")
+      .notNull()
+      .references(() => plants.id, { onDelete: "cascade" }),
+    homeId: text("home_id")
+      .notNull()
+      .references(() => homes.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // src/lib/plantLog.ts의 LOG_KINDS
+    date: date("date").notNull(),
+    memo: encText("memo"),
+    imageIds: jsonb("image_ids").$type<string[]>().notNull().default([]),
+    taskKey: text("task_key"), // 이 기록으로 마친 할 일 (task_done.task_key)
+    createdAt: createdAt(),
+  },
+  (t) => [index("plant_logs_plant_idx").on(t.plantId, t.date), uniqueIndex("plant_logs_task_uniq").on(t.homeId, t.taskKey)],
+).enableRLS();
 
 // ── 정원 사진 기록 (같은 자리를 해마다) ─────────────────────────
 export const gardenSpots = pgTable(

@@ -1,58 +1,64 @@
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { requireHome } from "@/lib/auth";
-import { CARE_LABEL, SPECIES } from "@/content/plants";
-import { Header } from "@/components/ui";
-import { SubmitButton } from "@/components/SubmitButton";
-import { addPlant, removePlant } from "./actions";
+import { SPECIES } from "@/content/plants";
 import { plantIcon } from "@/components/icons";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Empty, Header, Thumb } from "@/components/ui";
+import { getGarden } from "@/lib/garden";
+import { logLabel, plantedText, sinceText } from "@/lib/plantLog";
+import { imgSrc, nowKST, todayKST } from "@/lib/util";
+import { addPlant, addPlants } from "./actions";
+import { PlantedFields } from "./PlantedFields";
 
 export default async function PlantsPage() {
   const { home } = await requireHome();
-  const db = await getDb();
-  const plants = await db.select().from(schema.plants).where(eq(schema.plants.homeId, home.id));
+  const { plants } = await getGarden(home.id, nowKST().month);
+  const today = todayKST();
   return (
     <>
-      <Header title="내 정원 식물" back="/my/garden" />
-      <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-[320px_minmax(0,1fr)] pc:items-start pc:gap-8 pc:space-y-0">
-        <form action={addPlant} className="card space-y-3 p-4">
-          <p className="font-bold">식물 추가</p>
-          <input name="name" list="species" className="input" placeholder="이름만 적어도 돼요 (예: 배롱나무)" required />
-          <datalist id="species">
-            {SPECIES.map((s) => <option key={s.key} value={s.name} />)}
-          </datalist>
-          <input name="location" className="input" placeholder="위치 (선택, 예: 대문 옆)" />
-          <SubmitButton pendingText="추가 중…">추가하고 일정 받기</SubmitButton>
-          <p className="text-[12px] text-mute">아는 이름이면 가지치기·방제·비료 시기가 관리 캘린더에 자동으로 들어가요. 지원 {SPECIES.length}종.</p>
-        </form>
-        <ul className="space-y-2">
-          {plants.map((p) => {
-            const sp = SPECIES.find((s) => s.key === p.speciesKey);
-            return (
-              <li key={p.id} className="card p-4">
-                <div className="flex items-center gap-3">
-                  {(() => { const Icon = plantIcon(sp?.key); return <span className="icon-tile size-11"><Icon size={22} strokeWidth={1.8} aria-hidden /></span>; })()}
-                  <div className="flex-1">
-                    <p className="font-bold">{p.name}</p>
-                    <p className="text-[13px] text-mute">{p.location ?? "위치 미정"}{!sp && " · 일정 정보가 없는 식물이에요"}</p>
-                  </div>
-                  <form action={removePlant.bind(null, p.id)}>
-                    <button className="text-[13px] text-mute">빼기</button>
-                  </form>
-                </div>
-                {sp && (
-                  <ul className="mt-3 flex flex-wrap gap-1.5">
-                    {[...sp.care].sort((a, b) => a[0] - b[0]).map(([m, k, d]) => (
-                      <li key={`${m}${k}${d}`} className="rounded-lg bg-sand px-2 py-1 text-[12px] text-ink" title={d}>
-                        {m}월 {CARE_LABEL[k]}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+      <Header title="심은 식물" back="/my/garden" />
+      <main className="reveal page-wide space-y-5 p-4 pc:grid pc:grid-cols-[340px_minmax(0,1fr)] pc:items-start pc:gap-8 pc:space-y-0">
+        <div className="space-y-3">
+          <form action={addPlant} key={plants.length} className="card space-y-3 p-4">
+            <p className="font-bold">식물 추가</p>
+            <input name="name" list="species" className="input" placeholder="이름만 적어도 돼요 (예: 배롱나무)" required maxLength={40} />
+            <datalist id="species">
+              {SPECIES.map((s) => <option key={s.key} value={s.name} />)}
+            </datalist>
+            <input name="location" className="input" placeholder="위치 (선택, 예: 대문 옆)" maxLength={60} />
+            <PlantedFields />
+            <SubmitButton pendingText="추가 중…">추가하기</SubmitButton>
+            <p className="text-[12px] text-mute">아는 이름이면 가지치기·방제·비료 시기가 관리의 할 일에 나와요. 지원 {SPECIES.length}종.</p>
+          </form>
+          <details className="card p-4">
+            <summary className="cursor-pointer text-[14px] font-semibold">여러 식물 한 번에 적기</summary>
+            <form action={addPlants} key={plants.length} className="mt-3 space-y-3">
+              <p className="text-[13px] text-mute">한 줄에 하나씩, 이름과 위치와 심은 해를 쉼표로 나눠 적어 주세요. 이름만 적어도 돼요.</p>
+              <textarea name="list" className="input min-h-32" required maxLength={5000} placeholder={"배롱나무, 앞마당, 2021\n장미, 대문 옆\n잔디"} aria-label="식물 목록" />
+              <SubmitButton pendingText="추가 중…">모두 추가하기</SubmitButton>
+            </form>
+          </details>
+        </div>
+        {plants.length === 0 ? (
+          <Empty art="leaf" title="아직 적은 식물이 없어요">식물을 추가하면 하나마다 기록장이 생겨요. 심은 날, 사진, 물과 비료 준 날을 모아 볼 수 있어요.</Empty>
+        ) : (
+          <ul className="space-y-2 pc:grid pc:grid-cols-2 pc:gap-3 pc:space-y-0">
+            {plants.map((p) => (
+              <li key={p.id}>
+                <Link href={`/my/garden/plants/${p.id}`} className="card tap flex items-center gap-3.5 p-3.5">
+                  <Thumb src={imgSrc(p.imageId)} fallback={plantIcon(p.speciesKey)} className="size-16" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{p.name}</span>
+                    <span className="block truncate text-[13px] text-mute">{[p.location, p.plantedOn && plantedText(p.plantedOn, today)].filter(Boolean).join(" · ") || "위치와 심은 때를 적어 두세요"}</span>
+                    <span className="block truncate text-[13px] text-mute">{p.last ? `${logLabel(p.last.kind)} ${sinceText(p.last.date, today)}` : "아직 기록이 없어요"}</span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-faint" aria-hidden />
+                </Link>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        )}
       </main>
     </>
   );

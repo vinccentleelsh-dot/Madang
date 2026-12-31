@@ -2,22 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireHome } from "@/lib/auth";
+import { dropImages } from "@/lib/garden";
 import { optStr, str, todayKST } from "@/lib/util";
-
-/** 이웃 글에 함께 올린 사진은 남기고, 나머지 사진 파일만 지웁니다. */
-async function dropImages(db: Awaited<ReturnType<typeof getDb>>, userId: string, ids: string[]) {
-  for (const id of ids) {
-    const [used] = await db
-      .select({ id: schema.posts.id })
-      .from(schema.posts)
-      .where(sql`${schema.posts.imageIds} @> ${JSON.stringify([id])}::jsonb`)
-      .limit(1);
-    if (!used) await db.delete(schema.images).where(and(eq(schema.images.id, id), eq(schema.images.userId, userId)));
-  }
-}
 
 function refresh(spotId?: string) {
   revalidatePath("/my");
