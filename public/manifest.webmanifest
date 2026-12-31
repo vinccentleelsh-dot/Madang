@@ -6,6 +6,15 @@
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",
   "lang": "ko",
+  "share_target": {
+    "action": "/products/new",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "icons": [
     {
       "src": "/icon.svg",
